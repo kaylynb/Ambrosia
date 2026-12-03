@@ -67,6 +67,9 @@ namespace dx {
         // Whether the actor's script Tick runs on the Steady effect clock (light_effects.h):
         // electricity emitters, and laser and beam triggers while confused by EMP.
         bool onEffectClock(UObject* actor);
+        // With settings::repeatMelee on, swings a melee weapon again when a swing ends with the
+        // attack button still held. DeusExWeapon.Finish does so only for weapons with ammo.
+        void weaponStateRan(UObject* player, UObject* weapon, Name before);
         bool renderIterate(World& world, UObject* owner, const std::function<void(UObject* item)>& emit);
 
         // A menu's background art (its clientTextures, textureCols across) being rearranged:

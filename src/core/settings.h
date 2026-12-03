@@ -234,6 +234,8 @@ namespace dx::settings {
         inline constexpr Bool centeredConversations = boolean(video, "CenteredConversations", true, Live, AmbrosiaOnly);
         // Steady, Original.
         inline constexpr Int frameTiming = integer(video, "FrameTiming", 0, { 0, 1 }, Live, AmbrosiaOnly);
+        // Whether holding the attack button keeps swinging a melee weapon (deusex::weaponStateRan).
+        inline constexpr Bool repeatMelee = boolean(video, "RepeatMelee", false, Live, AmbrosiaOnly);
         // Xbox, PlayStation, Switch, Auto (game/menu_options.h). The Switch has no choice of it
         // and always uses its own.
         inline constexpr Int gamepadGlyphs = integer(video, "GamepadGlyphs", PerPlatform { .desktop = 3, .nintendoSwitch = 2 }, { 0, 3 }, Live, AmbrosiaOnly);

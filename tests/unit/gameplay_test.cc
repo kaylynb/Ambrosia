@@ -1,4 +1,5 @@
 #include "core/config.h"
+#include "fixtures.h"
 #include "test_paths.h"
 #include "core/objects.h"
 #include "core/settings.h"
@@ -1076,6 +1077,48 @@ TEST_CASE("the belt slot of the item in hand draws its selection border", "[data
     tick(*world, 60);
     REQUIRE(objectProperty(player, "inHand") == nullptr);
     CHECK(dx::buttonwindow::bButtonPressed(slot(0)) == 0);
+    releaseWorld(world, "01_NYC_UNATCOIsland");
+}
+
+TEST_CASE("holding the attack button repeats melee attacks only with the setting on", "[data]")
+{
+    std::unique_ptr<dx::World> world = freshWorld("01_NYC_UNATCOIsland");
+    dx::test::ConfigSnapshot snapshot;
+    dx::UObject* player = world->player();
+    tick(*world, 5);
+    dx::console::execute(player, "giveitem DeusEx.WeaponCrowbar");
+    dx::UObject* crowbar = nullptr;
+    for (dx::UObject* item : dx::script::inventory(player)) {
+        if (dx::script::isA(item, "WeaponCrowbar")) {
+            crowbar = item;
+        }
+    }
+    REQUIRE(crowbar != nullptr);
+    dx::vm::Call(player, dx::Name("PutInHand")).obj(crowbar).run();
+    tick(*world, 90);
+    REQUIRE(dx::pawn::Weapon(player) == crowbar);
+    REQUIRE(dx::vm::stateName(crowbar) == dx::Name("Idle"));
+
+    // Presses the button, holds it for six seconds and lets go: whether the crowbar was still
+    // swinging over the last three, and whether it stopped once the button was let go.
+    auto hold = [&](bool repeat) {
+        dx::config::system().set(dx::settings::section(dx::settings::repeatMelee.setting.section), "RepeatMelee", repeat ? "True" : "False");
+        dx::pawn::bFire(player) = 1;
+        dx::vm::Call(player, dx::Name("Fire")).f(0).run();
+        CHECK(dx::vm::stateName(crowbar) == dx::Name("NormalFire"));
+        int swinging = 0;
+        for (int i = 0; i < 180; i++) {
+            dx::pawn::bFire(player) = 1;
+            tick(*world, 1);
+            swinging += i >= 90 && dx::vm::stateName(crowbar) == dx::Name("NormalFire") ? 1 : 0;
+        }
+        dx::pawn::bFire(player) = 0;
+        tick(*world, 90);
+        CHECK(dx::vm::stateName(crowbar) == dx::Name("Idle"));
+        return swinging;
+    };
+    CHECK(hold(false) == 0);
+    CHECK(hold(true) == 90);
     releaseWorld(world, "01_NYC_UNATCOIsland");
 }
 

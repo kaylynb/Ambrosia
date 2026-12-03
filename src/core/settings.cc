@@ -51,6 +51,7 @@ namespace dx::settings {
             &conversationFont.setting,
             &centeredConversations.setting,
             &frameTiming.setting,
+            &repeatMelee.setting,
             &gamepadGlyphs.setting,
             &gamepadAimAssist.setting,
             &gamepadGyro.setting,

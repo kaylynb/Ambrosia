@@ -132,7 +132,8 @@ namespace dx::game {
     }
 
     // A Graphics screen, after Display in the settings menu, for the renderer's own settings;
-    // and the display's frame pacing and the UI's size on the Display screen, after its own rows.
+    // the display's frame pacing and the UI's size on the Display screen, after its own rows; and
+    // repeated melee attacks on the Controls screen.
     void Game::addExtraOptions()
     {
         dx::UClass* screen = createOptionsScreen("MenuScreenGraphics", "Graphics");
@@ -158,6 +159,17 @@ namespace dx::game {
             addEnumChoice(display, 11, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto keeps the whole interface on screen. Larger scales can push long conversations and some menus off the screen.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
             addEnumChoice(display, 12, "MenuChoice_ConversationFont", "|&Conversation Text", "Size of speech, names and replies within the scaled UI. Applies to the next conversation.", dx::settings::conversationFont, { "Auto", "Small", "Large" });
             sizeOptionsScreen(display->defaultObject, 13);
+        }
+
+        // On Controls, after the game's four rows.
+        dx::deusex::MenuPatch controlsPatch("the Controls screen's melee choice");
+        dx::UClass* controls = controlsPatch.findClass("DeusEx.MenuScreenControls");
+        needProperties(controlsPatch, controls, { "choiceVerticalGap", "ClientHeight", "helpPosY" });
+        if (controlsPatch.ready()) {
+            addSwitchChoice(controls, 4, "MenuChoice_RepeatMelee", "Repeat Me|&lee Attacks", "If set to Enabled, holding the attack button keeps swinging a melee weapon.", dx::settings::repeatMelee, 77, { "Disabled", "Enabled" });
+            int gap = defaultField<int32_t>(controls->defaultObject, "choiceVerticalGap");
+            defaultField<int32_t>(controls->defaultObject, "ClientHeight") += gap;
+            defaultField<int32_t>(controls->defaultObject, "helpPosY") += gap;
         }
 
         dx::deusex::MenuPatch patch("the Graphics button");

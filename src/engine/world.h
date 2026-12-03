@@ -254,6 +254,9 @@ namespace dx {
             // Under Steady timing, whether this tick the actor's script Tick runs on the effect
             // clock (SteadyEffectRate) instead of every tick.
             bool (*onEffectClock)(UObject* actor) = nullptr;
+            // After the state code of the weapon the local player holds has run for the tick,
+            // with the state it was in before.
+            void (*weaponStateRan)(UObject* player, UObject* weapon, Name before) = nullptr;
         };
 
         GameHooks& gameHooks();

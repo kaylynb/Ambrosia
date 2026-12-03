@@ -2,8 +2,10 @@
 #include "core/log.h"
 #include "core/objects.h"
 #include "core/random.h"
+#include "core/settings.h"
 #include "core/vm.h"
 #include "deusex/deusex.h"
+#include "deusex/script.h"
 #include "deusex/startup.h"
 #include "core/gc.h"
 #include "engine/actor.h"
@@ -851,6 +853,21 @@ namespace dx {
             return false;
         }
 
+        void weaponStateRan(UObject* player, UObject* weapon, Name before)
+        {
+            static const Name nameNormalFire("NormalFire");
+            static const Name nameIdle("Idle");
+            if (before != nameNormalFire || vm::stateName(weapon) != nameIdle || pawn::bFire(player) == 0 || pawn::Weapon(player) != weapon) {
+                return;
+            }
+            // Thrown weapons are hand to hand too, but have a ReloadCount, and repeat by themselves.
+            if (!settings::get(settings::repeatMelee) || !script::flag(weapon, "bHandToHand") || script::integer(weapon, "ReloadCount") != 0) {
+                return;
+            }
+            static const Name nameFire("Fire");
+            vm::Call(weapon, nameFire).f(0).run();
+        }
+
         bool scriptedPawnTick(World& world, UObject* pawn, float deltaSeconds)
         {
             // AScriptedPawn::Tick, with UpdateAgitation and
@@ -1131,6 +1148,7 @@ namespace dx {
             gameHooks().levelLoaded = deusex::levelLoaded;
             gameHooks().scriptedPawnTick = deusex::scriptedPawnTick;
             gameHooks().onEffectClock = deusex::onEffectClock;
+            gameHooks().weaponStateRan = deusex::weaponStateRan;
             static gc::ReleaseHook released([](const gc::ReleasedSet& objects) {
                 std::erase_if(listings(), [&](const auto& entry) { return objects.count(entry.first) != 0; });
                 DeusExState& s = state();

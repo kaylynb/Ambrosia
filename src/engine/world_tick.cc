@@ -99,9 +99,18 @@ namespace dx {
             DX_TIME("Latent actions");
             latent::poll(a, deltaSeconds);
         }
+        auto weaponStateRan = engine::gameHooks().weaponStateRan;
+        bool heldWeapon = weaponStateRan && owner && owner == localPlayer && !owner->destroyed && pawn::Weapon(owner) == a;
+        Name stateBefore = heldWeapon ? vm::stateName(a) : Name();
         vm::runStateCode(a);
         if (a->destroyed) {
             return true;
+        }
+        if (heldWeapon && !owner->destroyed) {
+            weaponStateRan(owner, a, stateBefore);
+            if (a->destroyed) {
+                return true;
+            }
         }
 
         float timerRate = actor::TimerRate(a);

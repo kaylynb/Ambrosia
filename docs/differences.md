@@ -14,6 +14,7 @@ Ambrosia purposely behaves differently from Deus Ex GOTY 1112fm in some areas:
 | Conversation binding | `ownerRefCount` carries over | Reset on level load, as conversations stay loaded between maps |
 | `DumpLocation` natives | Return the location data | Return empty values (debug only) |
 | AI event scoring | Stops after 2 ms of real time per tick; the receivers not reached miss that round | Every receiver every tick, so play does not depend on how fast the machine is |
+| Melee weapons (optional, off by default) | One swing per press of the attack button | Controls' Repeat Melee Attacks row (`RepeatMelee`): holding the button keeps swinging, as it keeps firing guns |
 | Natives | 891 | 834; missing editor brush builders, stat logging, networking, `Console.SaveTimeDemo` and five unused `ScriptedTexture` calls |
 
 ## Script VM
