@@ -16,6 +16,7 @@
 #include <catch_amalgamated.hpp>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace {
     dx::UObject* findActor(dx::World& world, const char* name)
@@ -149,6 +150,8 @@ TEST_CASE("Autologin opens a picker even for one account and logs in on selectio
         }
         CHECK(dx::script::object(top, "winComputer") != screen);
         CHECK(dx::extension::topModal() == top);
+        // The picker leaves the world running, which the security cameras need to move.
+        CHECK_FALSE(dx::script::flag(root, "bUIPaused"));
         if (index == 1) {
             auto* security = dx::script::object(top, "winComputer");
             auto* slider = dx::script::object(dx::script::object(security, "winPanSlider"), "winSlider");
@@ -168,6 +171,44 @@ TEST_CASE("Autologin opens a picker even for one account and logs in on selectio
                 REQUIRE(expected);
                 CHECK(root->focusWindow() == expected);
             }
+            // The pad turns the selected camera and zooms it, without the screen's buttons.
+            auto* view = dx::script::object(security, "selectedCamera");
+            auto* camera = dx::script::object(view, "camera");
+            auto* picture = dx::script::object(view, "winCamera");
+            REQUIRE(camera);
+            auto* desired = dx::script::field<dx::Rotator>(camera, "DesiredRotation");
+            REQUIRE(desired);
+            // The screen's own pan button turns the camera from the first press, without zooming.
+            *dx::script::field<dx::Rotator>(camera, "ReplicatedRotation") = { 0, 1000, 0 };
+            REQUIRE(dx::script::pressButton(security, "btnPanRight"));
+            CHECK(desired->yaw > 1000);
+            CHECK(dx::script::number(picture, "fov") == Catch::Approx(90.0f));
+            // A camera that is on sweeps by itself and leaves the stick alone.
+            REQUIRE(dx::script::flag(camera, "bSwing"));
+            dx::Rotator before = *desired;
+            REQUIRE(dx::terminals::steerCamera(top, { 1, 0 }, 0, 0.1f));
+            CHECK(*desired == before);
+            dx::script::setFlag(camera, "bActive", false);
+            // Frames too short to turn a whole unit each still add up.
+            for (int i = 0; i < 10000; i++) {
+                REQUIRE(dx::terminals::steerCamera(top, { 1, 0 }, 0, 0.00005f));
+            }
+            CHECK(std::abs(desired->yaw - 7400) < 20);
+            CHECK(desired->pitch == 0);
+            REQUIRE(dx::terminals::steerCamera(top, {}, 0, 0.1f));
+            // Up looks up, and stops short of turning over.
+            for (int i = 0; i < 100; i++) {
+                REQUIRE(dx::terminals::steerCamera(top, { 0, -1 }, 0, 0.1f));
+            }
+            CHECK(desired->pitch == 16000);
+            REQUIRE(dx::terminals::steerCamera(top, {}, 1, 0.1f));
+            CHECK(dx::script::number(picture, "fov") == Catch::Approx(85.0f));
+            REQUIRE(dx::terminals::steerCamera(top, {}, 1, 10));
+            CHECK(dx::script::number(picture, "fov") == Catch::Approx(5.0f));
+            REQUIRE(dx::terminals::steerCamera(top, {}, -1, 10));
+            CHECK(dx::script::number(picture, "fov") == Catch::Approx(90.0f));
+        } else {
+            CHECK_FALSE(dx::terminals::steerCamera(top, { 1, 0 }, 1, 0.1f));
         }
         dx::extension::setButtonHook({});
     }

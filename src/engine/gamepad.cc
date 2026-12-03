@@ -90,6 +90,11 @@ namespace dx {
                 { .action = Action::HealAll, .control = { X } },
                 { .action = Action::DeleteNote, .control = { LeftTrigger } },
 
+                // The selected camera, the triggers zooming as far as they are pulled.
+                { .action = Action::PanCamera, .control = { RightStick, Input::Stick } },
+                { .action = Action::ZoomIn, .control = { RightTrigger, Input::Hold } },
+                { .action = Action::ZoomOut, .control = { LeftTrigger, Input::Hold } },
+
                 // Once the Ice Breaker is through, Hack's button goes into the computer.
                 { .action = Action::Hack, .control = { Y } },
                 { .action = Action::Autologin, .control = { X } },

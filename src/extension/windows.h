@@ -574,6 +574,7 @@ namespace dx::extension {
 
     class UViewportWindow : public UWindow {
     public:
+        void initWindow() override;
         void drawWindow(UGC* gc) override;
     };
 

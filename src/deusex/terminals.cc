@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 
 namespace dx::terminals {
@@ -145,7 +146,9 @@ namespace dx::terminals {
         bool showLogins(UObject* top, const std::vector<Login>& logins)
         {
             UObject* root = extension::rootWindow();
-            UObject* popup = vm::Call(root, Name("PushWindow")).obj(objects::findClass("DeusEx.MenuUIScreenWindow")).b(false).result<UObject*>();
+            // Without pausing, as the terminal under it: the root only unpauses once its last
+            // window closes, so the security cameras would stand still until logging out.
+            UObject* popup = vm::Call(root, Name("PushWindow")).obj(objects::findClass("DeusEx.MenuUIScreenWindow")).b(false).b(true).result<UObject*>();
             if (!popup) {
                 return false;
             }
@@ -266,6 +269,30 @@ namespace dx::terminals {
 
         Dial dial;
 
+        // The camera the stick is turning and where to, kept in full until the stick is let go:
+        // a frame's turn may be less than a rotator's unit, and a server's answer takes a while.
+        struct Steering {
+            UObject* camera = nullptr;
+            float pitch = 0;
+            float yaw = 0;
+        };
+
+        Steering steering;
+
+        // The game's own pan buttons, held with the speed slider at its fastest, turn this many
+        // rotator units a second at the widest zoom.
+        constexpr float panSpeed = 12800;
+        // Degrees of view a second.
+        constexpr float zoomSpeed = 50;
+        // Just short of straight up or down, past which the picture would turn over.
+        constexpr float steepestPitch = 16000;
+
+        // A camera that is on sweeps by itself, whatever it is told; off, it can be turned.
+        bool sweeping(UObject* camera)
+        {
+            return script::flag(camera, "bActive") && script::flag(camera, "bSwing");
+        }
+
         // Windows are deleted once their level is gone; nothing here may still point at one.
         gc::ReleaseHook releaseListener([](const gc::ReleasedSet& released) {
             // The popup is forgotten as a whole when any window it names goes, the screens its
@@ -288,6 +315,9 @@ namespace dx::terminals {
             }
             if (released.count(filledScreen)) {
                 filledScreen = nullptr;
+            }
+            if (released.count(steering.camera)) {
+                steering = {};
             }
         });
 
@@ -396,8 +426,54 @@ namespace dx::terminals {
         return gamepad::triggers(gamepad::Action::Autologin, button) && enterLogin(top);
     }
 
+    bool steerCamera(UObject* top, gamepad::Stick stick, float zoom, float deltaSeconds)
+    {
+        UObject* screen = computerScreen(top);
+        if (!script::isA(screen, "ComputerScreenSecurity")) {
+            steering = {};
+            return false;
+        }
+        UObject* view = script::object(screen, "selectedCamera");
+        UObject* camera = script::object(view, "camera");
+        UObject* picture = script::object(view, "winCamera");
+        // A view without a camera shows static.
+        auto* rotation = script::field<Rotator>(camera, "ReplicatedRotation");
+        if (!rotation || !picture) {
+            steering = {};
+            return true;
+        }
+        float fov = script::number(picture, "fov");
+        if (zoom != 0) {
+            // The limits the game's zoom buttons keep to.
+            fov = std::clamp(fov - zoom * zoomSpeed * deltaSeconds, 5.0f, 90.0f);
+            vm::Call(picture, Name("SetFOVAngle")).f(fov).run();
+        }
+        gamepad::Stick pan = gamepad::shapeStick(stick.x, stick.y, 0.2f, 2.0f);
+        if ((pan.x == 0 && pan.y == 0) || sweeping(camera)) {
+            steering = {};
+            return true;
+        }
+        if (steering.camera != camera) {
+            steering = { camera, static_cast<float>(static_cast<int16_t>(rotation->pitch)), static_cast<float>(static_cast<int16_t>(rotation->yaw)) };
+        }
+        float turn = panSpeed * (fov / 90.0f) * deltaSeconds;
+        steering.pitch = std::clamp(steering.pitch - pan.y * turn, -steepestPitch, steepestPitch);
+        steering.yaw = std::remainder(steering.yaw + pan.x * turn, 65536.0f);
+        Rotator target { static_cast<int32_t>(std::lround(steering.pitch)), static_cast<int32_t>(std::lround(steering.yaw)), rotation->roll };
+        vm::Call(script::object(screen, "player"), Name("UpdateCameraRotation")).obj(camera).r(target).run();
+        return true;
+    }
+
     void addPrompts(UObject* top, std::vector<prompts::Prompt>& out)
     {
+        UObject* view = script::object(computerScreen(top), "selectedCamera");
+        if (UObject* camera = script::object(view, "camera")) {
+            if (!sweeping(camera)) {
+                out.push_back({ gamepad::Action::PanCamera, "Look" });
+            }
+            out.push_back({ gamepad::Action::ZoomOut, "" });
+            out.push_back({ gamepad::Action::ZoomIn, "Zoom" });
+        }
         if (UObject* hack = hackWindow(top)) {
             // Once the Ice Breaker is through, the same button goes into the computer.
             out.push_back({ gamepad::Action::Hack, script::flag(hack, "bHacked") ? "Enter" : "Hack" });

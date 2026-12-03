@@ -12,6 +12,7 @@
 #include "deusex/prompts.h"
 #include "deusex/quickslots.h"
 #include "deusex/script.h"
+#include "deusex/terminals.h"
 #include "engine/console.h"
 #include "engine/props_engine.h"
 #include "extension/extension.h"
@@ -799,9 +800,17 @@ namespace dx::game {
             pad.flick.reset();
         }
         if (menu) {
+            // How far an action's trigger is pulled, past the play at its rest.
+            auto triggerOf = [&](Action action) {
+                gamepad::Button which = gamepad::button(action);
+                float pulled = which == gamepad::LeftTrigger ? leftTrigger : (which == gamepad::RightTrigger ? rightTrigger : 0.0f);
+                return gamepad::shapeStick(pulled, 0, 0.1f, 1.0f).x;
+            };
+            // On a security computer the stick that scrolls turns the camera instead.
+            bool camera = terminals::steerCamera(extension::topModal(), stickOf(Action::PanCamera, Input::Stick), triggerOf(Action::ZoomIn) - triggerOf(Action::ZoomOut), timerDelta);
             leftTrigger = 0;
             rightTrigger = 0;
-            updateMenu(stickOf(Action::MenuNavigate, Input::Stick), stickOf(Action::MenuScroll, Input::StickVertical).y, timerDelta);
+            updateMenu(stickOf(Action::MenuNavigate, Input::Stick), camera ? 0.0f : stickOf(Action::MenuScroll, Input::StickVertical).y, timerDelta);
         } else if (radial != Radial::None) {
             // Either stick picks a slice; the player stands still meanwhile.
             int count = static_cast<int>(radialEntries().size());

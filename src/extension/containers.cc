@@ -943,6 +943,14 @@ namespace dx::extension {
         return handled;
     }
 
+    // Scripts read the angle back before ever setting it: a security computer's pan buttons turn
+    // by a part of it, and from 0 the first press would zoom all the way in instead.
+    void UViewportWindow::initWindow()
+    {
+        viewportwindow::FOV(this) = 90.0f;
+        UWindow::initWindow();
+    }
+
     void UViewportWindow::drawWindow(UGC* gc)
     {
         drawBackground(gc);

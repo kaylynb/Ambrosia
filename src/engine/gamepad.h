@@ -113,6 +113,10 @@ namespace dx {
             DowngradeSkill,
             HealAll,
             DeleteNote,
+            // A security computer's cameras.
+            PanCamera,
+            ZoomIn,
+            ZoomOut,
             // Computers and keypads.
             Hack,
             Autologin,
