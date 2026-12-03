@@ -14,6 +14,12 @@ namespace dx::test {
         OffscreenContext(const char* title, int width, int height)
         {
             SDL_SetMainReady();
+#ifndef _WIN32
+            // SDL unloads libEGL, and Mesa's driver with it, when the video subsystem quits. What
+            // the driver keeps in its globals would then be a leak to LeakSanitizer, so this
+            // holds it loaded until the process ends.
+            [[maybe_unused]] static SDL_SharedObject* const egl = SDL_LoadObject("libEGL.so.1");
+#endif
             if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
                 return;
             }
