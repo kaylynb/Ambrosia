@@ -106,6 +106,17 @@ vec4 lightmap()
     vec4 bottom = texture(uLightmap, vec2(c0.x, c1.y)) * s0.x + texture(uLightmap, vec2(c1.x, c1.y)) * s1.x;
     return top * s0.y + bottom * s1.y;
 }
+// As flashlightIllumination in lighting.cc.
+float flashlight(vec3 delta, vec3 normal, vec3 back, float range)
+{
+    float s = min(dot(delta, delta) / (range * range), 1.0);
+    vec3 direction = normalize(delta);
+    float cosine = dot(direction, back);
+    float cone = 0.35 * smoothstep(0.788, 0.927, cosine) + 0.85 * smoothstep(0.927, 0.985, cosine);
+    float near = 0.45 + 0.55 * min(sqrt(s) * 3.5, 1.0);
+    float falloff = near * (1.0 - s) * (1.0 - s) / (1.0 + 1.5 * s);
+    return cone * falloff * (0.35 + 0.65 * abs(dot(direction, normal)));
+}
 vec3 dynamicLight()
 {
     vec3 total = vec3(0.0);
@@ -114,6 +125,11 @@ vec3 dynamicLight()
     {
         vec3 delta = uLightPosition[i].xyz - vWorld;
         float radius = uLightPosition[i].w;
+        if (uLightColor[i].a > 0.5)
+        {
+            total += uLightColor[i].rgb * flashlight(delta, normal, uLightDirection[i].xyz, radius);
+            continue;
+        }
         float index = floor(dot(delta, delta) * 4093.0 / (radius * radius) + 0.5);
         if (index >= 4096.0)
         {
@@ -694,6 +710,7 @@ void main()
             colors[i * 4 + 0] = light.color.x;
             colors[i * 4 + 1] = light.color.y;
             colors[i * 4 + 2] = light.color.z;
+            colors[i * 4 + 3] = light.flashlight ? 1.0f : 0.0f;
             directions[i * 4 + 0] = light.direction.x;
             directions[i * 4 + 1] = light.direction.y;
             directions[i * 4 + 2] = light.direction.z;

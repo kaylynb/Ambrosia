@@ -15,6 +15,14 @@ namespace dx {
         {
             return sameVector(a.location, b.location) && a.radius == b.radius && a.effect == b.effect && sameVector(a.spotDirection, b.spotDirection) && a.outer == b.outer;
         }
+
+        bool sameFlashlight(const std::optional<Flashlight>& a, const std::optional<Flashlight>& b)
+        {
+            if (!a || !b) {
+                return !a && !b;
+            }
+            return sameVector(a->location, b->location) && sameVector(a->direction, b->direction) && sameVector(a->color, b->color);
+        }
     }
 
     void SceneRenderer::litLights(const Vector& low, const Vector& high, bool specialLit, std::vector<uint16_t>& out) const
@@ -22,7 +30,7 @@ namespace dx {
         out.clear();
         for (size_t i = 0; i < dynamicLights.size(); i++) {
             const DynamicLight& light = dynamicLights[i];
-            if (light.specialLit != specialLit) {
+            if (light.specialLit != specialLit || (light.flashlight && drawingSky)) {
                 continue;
             }
             Vector closest { std::clamp(light.location.x, low.x, high.x), std::clamp(light.location.y, low.y, high.y), std::clamp(light.location.z, low.z, high.z) };
@@ -60,6 +68,10 @@ namespace dx {
         actorLights.clear();
         actorLightPrepared.clear();
         actorLightColors.clear();
+        actorFlashlight.reset();
+        if (flashlight && !drawingSky && flashlightReaches(*flashlight, location, extent)) {
+            actorFlashlight = flashlight;
+        }
         for (size_t i = 0; i < lights.size(); i++) {
             const PreparedLight& prepared = lightPrepared[i];
             float reach = prepared.radius + extent;
@@ -76,10 +88,14 @@ namespace dx {
         actorLights.clear();
         actorLightPrepared.clear();
         actorLightColors.clear();
+        actorFlashlight.reset();
         UModel* model = levelData.model;
         int32_t actorLeaf = *reinterpret_cast<int32_t*>(actor::Region(actor) + sizeof(UObject*));
         if (actor::bUnlit(actor) || !model || actorLeaf < 0 || model->leaves.empty() || static_cast<size_t>(actorLeaf) >= model->leaves.size()) {
             return;
+        }
+        if (flashlight && !drawingSky && !actor::bSpecialLit(actor) && flashlightReaches(*flashlight, actor::Location(actor), actorRadius(actor))) {
+            actorFlashlight = flashlight;
         }
         auto cached = actorLightCache.find(actor);
         bool firstSee = cached == actorLightCache.end();
@@ -214,16 +230,53 @@ namespace dx {
         }
     }
 
+    void SceneRenderer::collectFlashlight(const Vector& viewLocation, const Rotator& viewRotation)
+    {
+        static const Name nameBeam("Beam");
+        // Farther than walking sways the view from the eyes.
+        constexpr float eyeDistance = 32.0f;
+        flashlight.reset();
+        if (!options.wideFlashlight) {
+            return;
+        }
+        // AugLight has two Beams: the spot where the player aims, which this stands in for, and a
+        // brighter glow around them, which stays.
+        size_t spot = lights.size();
+        for (size_t i = 0; i < lights.size(); i++) {
+            UObject* light = lights[i];
+            if (actor::bStatic(light) || !light->isA(nameBeam)) {
+                continue;
+            }
+            UObject* owner = actor::Owner(light);
+            if (!owner || owner->destroyed || !owner->data || !owner->isA(namePlayerPawn)) {
+                continue;
+            }
+            Vector eyes = actor::Location(owner) + Vector { 0, 0, pawn::EyeHeight(owner) };
+            if ((eyes - viewLocation).sizeSquared() > eyeDistance * eyeDistance) {
+                continue;
+            }
+            if (spot == lights.size() || actor::LightBrightness(light) < actor::LightBrightness(lights[spot])) {
+                spot = i;
+            }
+        }
+        if (spot == lights.size()) {
+            return;
+        }
+        flashlight = Flashlight { viewLocation, rotationVector(viewRotation), lightColors[spot] };
+        lightColors[spot] = {};
+    }
+
     void SceneRenderer::collectDynamicLights(const Vector& viewLocation)
     {
-        std::vector<std::pair<float, UObject*>> candidates;
-        for (UObject* light : lights) {
+        std::vector<std::pair<float, size_t>> candidates;
+        for (size_t i = 0; i < lights.size(); i++) {
+            UObject* light = lights[i];
             if (((actor::bStatic(light) || actor::bNoDelete(light)) && !actor::bDynamicLight(light)) || actor::LightRadius(light) == 0) {
                 continue;
             }
             float radius = lightRadius(light);
             float distance = (actor::Location(light) - viewLocation).size() - radius;
-            candidates.emplace_back(distance, light);
+            candidates.emplace_back(distance, i);
         }
         std::sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
             return a.first < b.first;
@@ -231,14 +284,24 @@ namespace dx {
         // Every dynamic light, as URender::SetupDynamics gathers them; each draw takes the ones
         // reaching it (litLights). Nearest the view first, should a scene have more than fit.
         dynamicLights.clear();
-        for (const auto& [distance, light] : candidates) {
+        if (flashlight) {
+            DynamicLight entry;
+            entry.location = flashlight->location;
+            entry.radius = FlashlightRange;
+            entry.color = flashlight->color;
+            entry.direction = -flashlight->direction;
+            entry.flashlight = true;
+            dynamicLights.push_back(entry);
+        }
+        for (const auto& [distance, index] : candidates) {
             if (dynamicLights.size() >= MaxSceneDynamicLights) {
                 break;
             }
+            UObject* light = lights[index];
             DynamicLight entry;
             entry.location = actor::Location(light);
             entry.radius = lightRadius(light);
-            entry.color = lightColor(light, static_cast<float>(time));
+            entry.color = lightColors[index];
             entry.specialLit = actor::bSpecialLit(light) != 0;
             uint8_t effect = actor::LightEffect(light);
             if (effect == 8 || effect == 12) {
@@ -282,13 +345,17 @@ namespace dx {
                 lit += actorLightColors[i] * g;
             }
         }
+        if (actorFlashlight) {
+            // With the 1.4 below, twice its colour, as the surface shader doubles its lighting.
+            lit += actorFlashlight->color * (flashlightIllumination(*actorFlashlight, point, normal) * (2.0f / 1.4f));
+        }
         Vector color = lit * (1.4f * scaleGlow) + ambient;
         return { std::min(color.x, 1.0f), std::min(color.y, 1.0f), std::min(color.z, 1.0f) };
     }
 
     bool SceneRenderer::sameLights(const LightState& state) const
     {
-        if (state.actors.size() != actorLights.size()) {
+        if (state.actors.size() != actorLights.size() || !sameFlashlight(state.flashlight, actorFlashlight)) {
             return false;
         }
         for (size_t i = 0; i < actorLights.size(); i++) {
@@ -304,5 +371,6 @@ namespace dx {
         state.actors = actorLights;
         state.prepared = actorLightPrepared;
         state.colors = actorLightColors;
+        state.flashlight = actorFlashlight;
     }
 }

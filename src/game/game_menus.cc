@@ -144,8 +144,9 @@ namespace dx::game {
         addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Filters lightmaps with a bicubic filter to soften blocky shadow edges.", dx::settings::smoothLightmaps);
         addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away detail textures stay visible. Normal matches the original game.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
         addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft contact shadows under characters and objects. Higher levels are smoother and cost more performance. Off matches the original game.", dx::settings::ambientOcclusion, { "Off", "Low", "Medium", "High" });
+        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Wide Beam lights what you are facing instead of a small spot where you aim. Enemies notice both the same.", dx::settings::wideFlashlight, 88, { "Original", "Wide Beam" });
         if (screen) {
-            sizeOptionsScreen(screen->defaultObject, 7);
+            sizeOptionsScreen(screen->defaultObject, 8);
         }
 
         // On Display, after the game's nine rows (some of which go later, as removeIgnoredChoices

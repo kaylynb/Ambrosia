@@ -1,5 +1,6 @@
 #include "render/scene_renderer.h"
 
+#include "core/scoped_value.h"
 #include "engine/props_engine.h"
 #include "render/gpu_profile.h"
 #include "render/gpu_timers.h"
@@ -70,6 +71,7 @@ namespace dx {
         if (!frame.visibility || frame.visibility->backdropSpans.empty()) {
             return;
         }
+        ScopedValue<bool> skyScope(drawingSky, true);
         Coords skyAxes = rotationAxes(actor::Rotation(skyZone));
         Coords axes;
         axes.xAxis = untransformVector(skyAxes, frame.axes.xAxis);

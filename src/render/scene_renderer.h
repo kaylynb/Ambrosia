@@ -16,6 +16,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
@@ -45,6 +46,8 @@ namespace dx {
         float detailDistance = 380;
         float textureRate = 0;
         OcclusionQuality ambientOcclusion = OcclusionQuality::Off;
+        // Draws the light augmentation as a cone from the player's eyes.
+        bool wideFlashlight = false;
     };
 
     // Every object pointer the renderer keeps between calls is a cache entry, so all of them are
@@ -302,6 +305,7 @@ namespace dx {
             std::vector<UObject*> actors;
             std::vector<PreparedLight> prepared;
             std::vector<Vector> colors;
+            std::optional<Flashlight> flashlight;
         };
 
         struct MeshDrawCache {
@@ -469,6 +473,10 @@ namespace dx {
         float actorRadius(UObject* actor) const;
         Vector actorLight(UObject* actor, const Vector& point, const Vector& normal, const Vector& ambient, float scaleGlow, bool unlit, const Vector* eye);
         void collectLights(const std::vector<UObject*>& actors);
+        // Sets flashlight when the view is from the eyes of a player whose light augmentation is
+        // on, and darkens the light it stands in for. From anywhere else, such as a security
+        // camera, it would shine through walls, so there the original lights are drawn.
+        void collectFlashlight(const Vector& viewLocation, const Rotator& viewRotation);
         void collectDynamicLights(const Vector& viewLocation);
         void drawDecal(UObject* actor, const View& view);
         bool sameLights(const LightState& state) const;
@@ -503,6 +511,11 @@ namespace dx {
         std::vector<uint16_t> scratchLitLights;
         std::vector<PreparedLight> actorLightPrepared;
         std::vector<Vector> actorLightColors;
+        // The flashlight of the drawSceneRect in progress, and as it reaches the actor being lit.
+        std::optional<Flashlight> flashlight;
+        std::optional<Flashlight> actorFlashlight;
+        // The sky is a room elsewhere in the level, which the flashlight must not reach.
+        bool drawingSky = false;
 
         struct LightSender {
             UObject* light = nullptr;

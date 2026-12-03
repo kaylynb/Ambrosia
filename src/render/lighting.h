@@ -51,6 +51,20 @@ namespace dx {
     int32_t lightIntensity(const PreparedLight& light, const Vector& point, const Vector& normal, float time, int32_t source);
     bool isLightSource(UObject* actor);
 
+    // The light augmentation's beam as a cone from the player's eyes (RenderOptions::wideFlashlight).
+    struct Flashlight {
+        Vector location;
+        Vector direction;
+        Vector color;
+    };
+
+    // A little farther than the original, which aims up to 1024 units away, as this fades on the way.
+    constexpr float FlashlightRange = 1400.0f;
+    // How brightly it lights a point, up to about 1 in the middle of the beam. The surface shader has
+    // its own copy (gl_shader.cc).
+    float flashlightIllumination(const Flashlight& light, const Vector& point, const Vector& normal);
+    bool flashlightReaches(const Flashlight& light, const Vector& center, float radius);
+
     struct VolumetricLight {
         Vector location;
         float radius = 0;

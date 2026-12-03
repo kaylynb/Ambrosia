@@ -564,6 +564,42 @@ namespace dx {
         return appFloor(scaled) & 0xff;
     }
 
+    // Dimmer within 400 units, where with the glow around the player it would wash surfaces out.
+    float flashlightIllumination(const Flashlight& light, const Vector& point, const Vector& normal)
+    {
+        auto smoothstep = [](float low, float high, float value) {
+            float t = std::clamp((value - low) / (high - low), 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        };
+        Vector delta = light.location - point;
+        float s = delta.sizeSquared() / (FlashlightRange * FlashlightRange);
+        if (s >= 1.0f) {
+            return 0;
+        }
+        Vector direction = delta.normal();
+        float cosine = -direction.dot(light.direction);
+        float cone = 0.35f * smoothstep(0.788f, 0.927f, cosine) + 0.85f * smoothstep(0.927f, 0.985f, cosine);
+        float near = 0.45f + 0.55f * std::min(std::sqrt(s) * 3.5f, 1.0f);
+        float falloff = near * (1.0f - s) * (1.0f - s) / (1.0f + 1.5f * s);
+        return cone * falloff * (0.35f + 0.65f * std::abs(direction.dot(normal)));
+    }
+
+    bool flashlightReaches(const Flashlight& light, const Vector& center, float radius)
+    {
+        // The cone's edge, where flashlightIllumination reaches nothing.
+        constexpr float edgeCosine = 0.788f;
+        constexpr float edgeSine = 0.6157f;
+        Vector delta = center - light.location;
+        float lengthSquared = delta.sizeSquared();
+        float reach = FlashlightRange + radius;
+        if (lengthSquared >= reach * reach) {
+            return false;
+        }
+        float along = delta.dot(light.direction);
+        float across = std::sqrt(std::max(lengthSquared - along * along, 0.0f));
+        return across * edgeCosine - along * edgeSine < radius;
+    }
+
     VolumetricLight prepareVolumetric(const Vector& relativeLocation, uint8_t volumeRadius, float brightness, uint8_t volumeBrightness)
     {
         VolumetricLight light;

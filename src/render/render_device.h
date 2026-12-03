@@ -34,6 +34,8 @@ namespace dx {
         Vector direction;
         float cone = 2;
         bool specialLit = false;
+        // Shaped as flashlightIllumination (lighting.h) instead of by radius and cone.
+        bool flashlight = false;
     };
 
     // A texture the cache made, which deletes it (TextureCache); others borrow the name with id().

@@ -85,6 +85,7 @@ namespace dx::game {
         render.detailDistance = detailDistances[dx::settings::get(dx::settings::detailDistance)];
         render.textureRate = dx::settings::get(dx::settings::frameTiming) == 0 ? dx::steadyTextureRate : 0.0f;
         render.ambientOcclusion = static_cast<dx::OcclusionQuality>(dx::settings::get(dx::settings::ambientOcclusion));
+        render.wideFlashlight = dx::settings::get(dx::settings::wideFlashlight);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));
         int face = settings::get(settings::conversationFont);

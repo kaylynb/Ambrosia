@@ -244,6 +244,7 @@ namespace dx {
         {
             DX_ZONE_NAMED("Collect lights");
             collectLights(actors);
+            collectFlashlight(location, rotation);
             collectDynamicLights(location);
         }
         int bottom = frameHeight - y - height;
@@ -309,6 +310,8 @@ namespace dx {
         if (fullFrame && !debugBatches.empty()) {
             drawDebugMeshes(view);
         }
+        // Not on the weapon in hand (drawActorOverlay), which it would wash out from so near.
+        flashlight.reset();
         device->setCulling(false);
         device->setDepthTest(false);
         if (!fullFrame) {
