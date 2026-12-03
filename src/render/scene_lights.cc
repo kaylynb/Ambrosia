@@ -136,10 +136,16 @@ namespace dx {
         int32_t numStaticVisible = 0;
         int32_t threshold = -1;
         World* world = sceneWorld;
+        static const Name nameConLight("ConLight");
         for (UObject* light : lightConsider) {
             bool isStatic = actor::bStatic(light) != 0;
             bool visible = false;
-            if (actor::LightingTag(light) < threshold || (isStatic ? numStaticVisible : numVisible) >= 8) {
+            if (!isStatic && light->isA(nameConLight)) {
+                // The light a conversation puts on each speaker's face. The original drops it when
+                // brighter lights outrank it: it fades out, is forgotten, then comes back at full
+                // strength, so the speakers pulse.
+                visible = true;
+            } else if (actor::LightingTag(light) < threshold || (isStatic ? numStaticVisible : numVisible) >= 8) {
                 visible = false;
             } else if (!isStatic && actor::bMovable(light)) {
                 visible = true;

@@ -62,6 +62,7 @@ None of these changes gameplay.
 | Area | Original | Ambrosia |
 |---|---|---|
 | `Actor.LastRenderTime` | Set by software span-buffer occlusion | GPU occlusion queries, a frame late; `bDisappear`, AI events and the light augmentation see it a frame late |
+| Conversation lights (`ConLight`) | Pulse on the speakers when brighter lights nearby outrank them | Stay on |
 | Reverb | SSE or MMX filter by CPU, and EAX hardware reverb | SSE filter only; no EAX |
 | Reverb send | Every sound, interface and infolink included | Interface sounds and the infolink stay dry, like music |
 | HRTF (optional) | Stereo panning, or 3D sound hardware | Sound Settings' Audio Mixer row, Stereo or HRTF (`AmbrosiaHRTF`): Steam Audio binaural rendering for headphones |

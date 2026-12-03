@@ -14,6 +14,7 @@
 #include <catch_amalgamated.hpp>
 #include <glad/gl.h>
 
+#include <algorithm>
 #include <vector>
 
 namespace {
@@ -99,4 +100,50 @@ TEST_CASE("a burning barrel lights the far wall of the Smuggler's basement while
     INFO("nearer barrels " << nearer << ", pixels the barrel brightens " << brighter);
     CHECK(brighter > 1000);
     dx::objects::unloadPackage(dx::Name("02_NYC_Smug"));
+}
+
+TEST_CASE("a conversation's light on a speaker stays on when brighter lights outrank it", "[data]")
+{
+    dx::test::OffscreenContext gl("conversation light", frameWidth, frameHeight);
+    if (!gl.context) {
+        SKIP("no OpenGL 3.3 context");
+    }
+    dx::engine::initialize(dx::test::gameData());
+    dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOHQ"));
+    dx::World world;
+    REQUIRE(world.loadMap("01_NYC_UNATCOHQ"));
+    dx::UObject* player = world.player();
+    REQUIRE(player != nullptr);
+    dx::UClass* crateClass = dx::objects::findClass("DeusEx.CrateUnbreakableSmall");
+    dx::UClass* lightClass = dx::objects::findClass("ConSys.ConLight");
+    dx::objects::flushLoads();
+    REQUIRE(crateClass != nullptr);
+    REQUIRE(lightClass != nullptr);
+
+    // The crate stands in for the speaker.
+    dx::Vector forward = dx::rotationAxes(dx::actor::Rotation(player)).xAxis;
+    dx::Vector front = dx::actor::Location(player) + forward * 60.0f;
+    dx::UObject* speaker = world.spawn(crateClass, nullptr, dx::Name(), front, dx::Rotator {}, nullptr, true);
+    dx::UObject* light = world.spawn(lightClass, nullptr, dx::Name(), front - forward * 30.0f, dx::Rotator {}, nullptr, true);
+    REQUIRE(speaker != nullptr);
+    REQUIRE(light != nullptr);
+    dx::actor::LightType(light) = 1;
+    dx::actor::LightBrightness(light) = 1;
+
+    dx::Vector eye = dx::actor::Location(player) + dx::Vector { 0, 0, 30 };
+    dx::Rotator rotation { 0, dx::actor::Rotation(player).yaw, 0 };
+    dx::SceneRenderer renderer;
+    int lowest = 255;
+    for (int frame = 0; frame < 40; frame++) {
+        renderer.setOptions(dx::RenderOptions {});
+        renderer.setTime(1.0 + frame / 30.0);
+        renderer.beginFrame(frameWidth, frameHeight);
+        renderer.drawScene(&world, world.level, world.actors, eye, rotation, 90.0f, player);
+        renderer.endFrame();
+        // Lit by it at all, then how far it has faded, out of 255.
+        REQUIRE(dx::actor::LightingTag(light) > 0);
+        lowest = std::min(lowest, static_cast<int>(dx::actor::SpecialTag(light)));
+    }
+    CHECK(lowest == 255);
+    dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOHQ"));
 }
