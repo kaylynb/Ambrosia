@@ -47,7 +47,7 @@ namespace dx {
         float textureRate = 0;
         OcclusionQuality ambientOcclusion = OcclusionQuality::Off;
         // Draws the light augmentation as a cone from the player's eyes.
-        bool wideFlashlight = false;
+        bool modernFlashlight = false;
     };
 
     // Every object pointer the renderer keeps between calls is a cache entry, so all of them are

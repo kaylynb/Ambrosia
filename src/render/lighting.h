@@ -51,7 +51,7 @@ namespace dx {
     int32_t lightIntensity(const PreparedLight& light, const Vector& point, const Vector& normal, float time, int32_t source);
     bool isLightSource(UObject* actor);
 
-    // The light augmentation's beam as a cone from the player's eyes (RenderOptions::wideFlashlight).
+    // The light augmentation's beam as a cone from the player's eyes (RenderOptions::modernFlashlight).
     struct Flashlight {
         Vector location;
         Vector direction;

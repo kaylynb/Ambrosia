@@ -144,21 +144,23 @@ namespace dx::game {
         addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Filters lightmaps with a bicubic filter to soften blocky shadow edges.", dx::settings::smoothLightmaps);
         addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away detail textures stay visible. Normal matches the original game.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
         addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft contact shadows under characters and objects. Higher levels are smoother and cost more performance. Off matches the original game.", dx::settings::ambientOcclusion, { "Off", "Low", "Medium", "High" });
-        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Wide Beam lights what you are facing instead of a small spot where you aim. Enemies notice both the same.", dx::settings::wideFlashlight, 88, { "Original", "Wide Beam" });
+        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Modern lights what you are facing instead of a small spot where you aim. Enemies notice both the same.", dx::settings::modernFlashlight, 88, { "Original", "Modern" });
         if (screen) {
             sizeOptionsScreen(screen->defaultObject, 8);
         }
 
-        // On Display, after the game's nine rows (some of which go later, as removeIgnoredChoices
-        // takes out what Ambrosia ignores and the platform what it has no use for).
+        // On Display, from the last of the game's nine rows on: the screen holds 13, and Ambrosia
+        // ignores that one, Decals. Others go later, as removeIgnoredChoices takes out what Ambrosia
+        // ignores and the platform what it has no use for.
         dx::deusex::MenuPatch displayPatch("the Display screen's frame rate and UI scale");
         dx::UClass* display = displayPatch.findClass("DeusEx.MenuScreenDisplay");
         needProperties(displayPatch, display, { "choiceVerticalGap", "ClientHeight", "helpPosY" });
         if (displayPatch.ready()) {
-            addEnumChoice(display, 9, "MenuChoice_VSync", "|&Vertical Sync", "Waits for the display refresh. Adaptive skips the wait when a frame is late.", dx::settings::vsync, { "Off", "On", "Adaptive" });
-            addEnumChoice(display, 10, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Caps the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
-            addEnumChoice(display, 11, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto keeps the whole interface on screen. Larger scales can push long conversations and some menus off the screen.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
-            addEnumChoice(display, 12, "MenuChoice_ConversationFont", "|&Conversation Text", "Size of speech, names and replies within the scaled UI. Smooth is Large drawn at the full screen resolution. Applies to the next conversation.", dx::settings::conversationFont, { "Auto", "Small", "Large", "Smooth" });
+            addEnumChoice(display, 8, "MenuChoice_VSync", "|&Vertical Sync", "Waits for the display refresh. Adaptive skips the wait when a frame is late.", dx::settings::vsync, { "Off", "On", "Adaptive" });
+            addEnumChoice(display, 9, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Caps the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
+            addEnumChoice(display, 10, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto keeps the whole interface on screen. Larger scales can push long conversations and some menus off the screen.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
+            addEnumChoice(display, 11, "MenuChoice_ConversationTextSize", "|&Conversation Text", "Size of speech, names and replies within the scaled UI. Applies to the next conversation.", dx::settings::conversationTextSize, { "Auto", "Small", "Large" });
+            addSwitchChoice(display, 12, "MenuChoice_ConversationFont", "Conversation Fo|&nt", "Font of speech, names and replies. Sharp is drawn at the full screen resolution. Applies to the next conversation.", dx::settings::sharpConversationFont, 88, { "Original", "Sharp" });
             sizeOptionsScreen(display->defaultObject, 13);
         }
 

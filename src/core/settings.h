@@ -228,11 +228,12 @@ namespace dx::settings {
         inline constexpr Int frameRateLimit = integer(video, "FrameRateLimit", 0, { 0, std::size(frameRates) }, Live, AmbrosiaOnly);
         // Off, Low, Medium, High.
         inline constexpr Int ambientOcclusion = integer(video, "AmbientOcclusion", 0, { 0, 3 }, Live, AmbrosiaOnly);
-        inline constexpr Bool wideFlashlight = boolean(video, "WideFlashlight", false, Live, AmbrosiaOnly);
+        inline constexpr Bool modernFlashlight = boolean(video, "ModernFlashlight", false, Live, AmbrosiaOnly);
         // Auto, 1x to 4x.
         inline constexpr Int uiScale = integer(video, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);
-        // Auto, Small, Large, Smooth.
-        inline constexpr Int conversationFont = integer(video, "ConversationFont", 0, { 0, 3 }, NextUse, AmbrosiaOnly);
+        // Auto, Small, Large.
+        inline constexpr Int conversationTextSize = integer(video, "ConversationTextSize", 0, { 0, 2 }, NextUse, AmbrosiaOnly);
+        inline constexpr Bool sharpConversationFont = boolean(video, "SharpConversationFont", false, NextUse, AmbrosiaOnly);
         inline constexpr Bool centeredConversations = boolean(video, "CenteredConversations", true, Live, AmbrosiaOnly);
         // Steady, Original.
         inline constexpr Int frameTiming = integer(video, "FrameTiming", 0, { 0, 1 }, Live, AmbrosiaOnly);

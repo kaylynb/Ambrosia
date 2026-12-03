@@ -236,7 +236,7 @@ namespace dx {
         // Farther than walking sways the view from the eyes.
         constexpr float eyeDistance = 32.0f;
         flashlight.reset();
-        if (!options.wideFlashlight) {
+        if (!options.modernFlashlight) {
             return;
         }
         // AugLight has two Beams: the spot where the player aims, which this stands in for, and a

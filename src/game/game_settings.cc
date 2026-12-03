@@ -6,7 +6,7 @@
 #include "deusex/ui.h"
 #include "deusex/gamepad_layout.h"
 #include "deusex/glyphs.h"
-#include "deusex/smooth_text.h"
+#include "deusex/conversation_font.h"
 #include "extension/extension.h"
 #include "game/platform.h"
 #include "render/procedural.h"
@@ -85,17 +85,14 @@ namespace dx::game {
         render.detailDistance = detailDistances[dx::settings::get(dx::settings::detailDistance)];
         render.textureRate = dx::settings::get(dx::settings::frameTiming) == 0 ? dx::steadyTextureRate : 0.0f;
         render.ambientOcclusion = static_cast<dx::OcclusionQuality>(dx::settings::get(dx::settings::ambientOcclusion));
-        render.wideFlashlight = dx::settings::get(dx::settings::wideFlashlight);
+        render.modernFlashlight = dx::settings::get(dx::settings::modernFlashlight);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));
-        int face = settings::get(settings::conversationFont);
-        if (face == 0) {
-            face = frameWidth > 800 ? 2 : 1;
-        }
-        if (face != appliedConversationFont) {
-            bool smooth = face == 3;
-            bool large = face >= 2;
-            dx::extension::setSmoothGlyphs(smooth ? dx::extension::SmoothGlyphs(dx::smoothtext::glyph) : nullptr);
+        int size = settings::get(settings::conversationTextSize);
+        bool large = size == 0 ? frameWidth > 800 : size == 2;
+        bool sharp = settings::get(settings::sharpConversationFont);
+        if (std::pair face { large, sharp }; face != appliedConversationFont) {
+            dx::extension::setSmoothGlyphs(sharp ? dx::extension::SmoothGlyphs(dx::conversationfont::glyph) : nullptr);
             // ConPlay is spawned for each conversation. Its original resolution test
             // falls back to the small font at 1280 and above. Both slots should use
             // the chosen face so speech, names and replies measure what they draw.

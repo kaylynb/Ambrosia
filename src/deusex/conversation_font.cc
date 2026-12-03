@@ -1,4 +1,4 @@
-#include "deusex/smooth_text.h"
+#include "deusex/conversation_font.h"
 
 #include "deusex/references.h"
 #include "deusex/text_input.h"
@@ -19,7 +19,7 @@ namespace dx::assets {
     std::span<const std::pair<std::string_view, std::span<const unsigned char>>> fonts();
 }
 
-namespace dx::smoothtext {
+namespace dx::conversationfont {
     namespace {
         struct Face {
             int scale = 0;
@@ -152,17 +152,33 @@ namespace dx::smoothtext {
 
     const extension::SmoothGlyph* glyph(UObject* font, uint8_t character, int scale)
     {
-        static Face regular;
-        static Face bold;
-        UFont* regularFont = ui::font("DeusExUI.FontConversationLarge");
-        UFont* boldFont = ui::font("DeusExUI.FontConversationLargeBold");
-        if (!font || (font != regularFont && font != boldFont)) {
+        struct Replacement {
+            const char* font;
+            const char* file;
+            Face face;
+        };
+
+        static std::array<Replacement, 4> replacements { {
+            { "DeusExUI.FontConversation", "NimbusSansNarrow-Regular", {} },
+            { "DeusExUI.FontConversationBold", "NimbusSansNarrow-Bold", {} },
+            { "DeusExUI.FontConversationLarge", "NimbusSansNarrow-Regular", {} },
+            { "DeusExUI.FontConversationLargeBold", "NimbusSansNarrow-Bold", {} },
+        } };
+        // Every character drawn comes here, so other fonts are told apart by name first.
+        if (!font || !font->name.str().starts_with("FontConversation")) {
             return nullptr;
         }
-        Face& face = font == boldFont ? bold : regular;
-        if (face.scale != scale || !face.atlas.object) {
-            build(face, font == boldFont ? *boldFont : *regularFont, font == boldFont ? "NimbusSansNarrow-Bold" : "NimbusSansNarrow-Regular", scale);
+        for (Replacement& replacement : replacements) {
+            UFont* original = ui::font(replacement.font);
+            if (!original || original != font) {
+                continue;
+            }
+            Face& face = replacement.face;
+            if (face.scale != scale || !face.atlas.object) {
+                build(face, *original, replacement.file, scale);
+            }
+            return face.atlas.object && face.present[character] ? &face.glyphs[character] : nullptr;
         }
-        return face.atlas.object && face.present[character] ? &face.glyphs[character] : nullptr;
+        return nullptr;
     }
 }

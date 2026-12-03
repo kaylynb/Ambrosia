@@ -633,7 +633,7 @@ namespace dx::padlayout {
             float textLeft = (diagramWidth * scale - width) * 0.5f;
             shapes.title.add(textLeft / scale, py, (textLeft + width) / scale, py + textHeight(font, scale) / scale);
             if (paint) {
-                drawText(canvas, font, label, x + textLeft, y + py * scale, color, BlendStyle::Masked, 0, scale);
+                drawText(canvas, font, label, std::round(x + textLeft), std::round(y + py * scale), color, BlendStyle::Masked, 0, scale);
             }
         };
         auto line = [&](Point a, Point b) {
@@ -760,15 +760,16 @@ namespace dx::padlayout {
                     glyphs::draw(canvas, glyphs::image(mapping.control), x + glyphX * scale, y + rowY * scale, 16 * scale, theme.text);
                 }
                 float textEdge = onRight ? 488.0f : 131.0f;
-                float labelX = x + textEdge * scale - (onRight ? 0 : textWidth(labelFont, row.label, 0, scale));
-                float detailX = x + textEdge * scale - (onRight ? 0 : textWidth(font, row.detail, 0, scale));
+                float labelX = std::round(x + textEdge * scale - (onRight ? 0 : textWidth(labelFont, row.label, 0, scale)));
+                float detailX = std::round(x + textEdge * scale - (onRight ? 0 : textWidth(font, row.detail, 0, scale)));
                 // Center the text block on the button icon: one line on its own, two lines as a
-                // block, so a row with a hold action stays balanced with the rows around it.
+                // block, so a row with a hold action stays balanced with the rows around it. On whole
+                // pixels: between two, each letter of the game's fonts lands on either.
                 float labelHeight = textHeight(labelFont, scale);
                 float detailHeight = textHeight(font, scale);
                 float gap = row.detail.empty() ? 0.0f : std::max(0.0f, 13.0f * scale - labelHeight);
                 float blockHeight = labelHeight + (row.detail.empty() ? 0.0f : gap + detailHeight);
-                float textTop = y + (rowY + 8.0f) * scale - blockHeight * 0.5f;
+                float textTop = std::round(y + (rowY + 8.0f) * scale - blockHeight * 0.5f);
                 // The row's glyph and text, for the box the backdrop sets them in.
                 float textWide = std::max(textWidth(labelFont, row.label, 0, scale), row.detail.empty() ? 0.0f : textWidth(font, row.detail, 0, scale)) / scale;
                 Box box;
@@ -780,7 +781,7 @@ namespace dx::padlayout {
                 }
                 drawText(canvas, labelFont, row.label, labelX, textTop, theme.text, BlendStyle::Masked, 0, scale);
                 if (!row.detail.empty()) {
-                    drawText(canvas, font, row.detail, detailX, textTop + labelHeight + gap, detail, BlendStyle::Masked, 0, scale);
+                    drawText(canvas, font, row.detail, detailX, std::round(textTop + labelHeight + gap), detail, BlendStyle::Masked, 0, scale);
                 }
             };
             for (const Callout& row : left) {
@@ -828,7 +829,7 @@ namespace dx::padlayout {
                     rowX += 16 + glyphGap;
                     float textY = y + (rowY + 8) * scale - textHeight(font, scale) * 0.5f;
                     if (paint) {
-                        drawText(canvas, font, entry.label, x + rowX * scale, textY, theme.text, BlendStyle::Masked, 0, scale);
+                        drawText(canvas, font, entry.label, std::round(x + rowX * scale), std::round(textY), theme.text, BlendStyle::Masked, 0, scale);
                     }
                     rowX += textWidth(font, entry.label, 0, 1) + entryGap;
                 }

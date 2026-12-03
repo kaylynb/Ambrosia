@@ -19,8 +19,9 @@ The original game data is required and is not included.
 - Widescreen support with Hor+ field of view.
 - [Extensive gamepad support](#gamepads).
 - 3D headphone audio (HRTF) on 64-bit Windows and Linux.
-- Many effects are no longer tied to framerate (texture animations, flickering lights, electrical arcs, etc.).
+- Many effects are no longer tied to framerate ([texture animations, flickering lights, electrical arcs, etc.](#frame-timing)).
 - [Automatic login and keypad entry](#computers-and-keypads).
+- [Optional modern flashlight](#flashlight).
 - [A bunch of fixes](#other-fixes).
 
 ## Game Data
@@ -63,12 +64,30 @@ Gamepad options are in **Settings -> Gamepad**:
 - Full inventory support (can move items, apply upgrades, etc. and autosort).
 - Gyro controls: player or local gyro space & flick stick option.
 
+<img src="docs/images/radial-menu.webp" alt="The belt's radial menu, with the d-pad quickslots in the corner">
+
+<img src="docs/images/controller-layout.webp" alt="The Controller Layout screen, showing what each button does">
+
 ## Computers and keypads
 
 On a login screen, **Autologin** opens a window with known login info. Keypads
-have a button to enter a code you already know. The coverage for mapping
-conversations/datacubes/etc to known logins is currently only partially mapped
-out and has not been hand-verified for each one.
+have a button to enter a code you already know.
+
+<img src="docs/images/autologin.webp" alt="A login screen with an Autologin button"> <img src="docs/images/keypad.webp" alt="A keypad with a button that enters the known code">
+
+## Flashlight
+
+**Settings -> Graphics -> Flashlight** can change the light augmentation from
+the original small spot to a wide cone of light. It's off by default.
+
+<img src="docs/images/flashlight.webp" alt="The same dark room lit by the original flashlight, then by the modern one">
+
+## Frame timing
+
+In the original, many effects run faster the higher the framerate is. Ambrosia
+runs them at a steady rate.
+
+<img src="docs/images/frame-timing-water.webp" alt="Liberty Island's water at 144 fps, moving faster in the original than in Ambrosia">
 
 ## Enhancement Goals
 
@@ -112,6 +131,8 @@ lights flicker.
 DentEd is Ambrosia's level editor. It opens a game map by name or a `.dx` file
 and edits it with the engine's own renderer.
 
+<img src="docs/images/dented.webp" alt="DentEd with a Hong Kong street open">
+
 ## License
 
 Ambrosia is licensed under the [GNU Affero General Public License](LICENSE).
@@ -130,7 +151,7 @@ The editor uses the fonts embedded in Dear ImGui:
 [ProggyClean](https://github.com/bluescan/proggyfonts) by Tristan Grimmer and
 [ProggyForever](https://github.com/ocornut/proggyforever) by Disco Hello and
 Tristan Grimmer, both under the MIT License. The game's own text uses the
-fonts in the Deus Ex data, except smooth conversation text, which uses
+fonts in the Deus Ex data, except the sharp conversation font, which is
 [Nimbus Sans Narrow](https://github.com/ArtifexSoftware/urw-base35-fonts) by
 URW++ under the GNU AGPL. See `assets/fonts/LICENSE`.
 

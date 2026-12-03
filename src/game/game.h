@@ -19,7 +19,9 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dx::game {
@@ -200,7 +202,8 @@ namespace dx::game {
         int appliedVSync = -1;
         uint64_t frameDeadline = 0;
         int monitorHz = 60;
-        int appliedConversationFont = -1;
+        // Whether it was the large one, and the sharp one.
+        std::optional<std::pair<bool, bool>> appliedConversationFont;
         // The last windowed size the game set or saved, to tell a user's resize from its own.
         dx::resolutions::Size appliedWindow;
         // When a user's resize is saved, or 0 with none waiting.
