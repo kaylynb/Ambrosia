@@ -2,6 +2,8 @@
 
 #include "core/object.h"
 
+#include <optional>
+
 namespace dx::hud {
     // The player the root window belongs to, whose color theme overlays use.
     UObject* viewer();
@@ -13,4 +15,23 @@ namespace dx::hud {
     // With a pad, hides the HUD's object belt and augmentation bar, whose jobs the radials and
     // the d-pad quick slots take over; without one, restores the player's settings.
     void layout(bool gamepadMode);
+
+    // While it lives, the player has their normal field of view if poison, drink or drugs are
+    // narrowing it, for drawing the item in hand: Weapon.RenderOverlays takes any other for a
+    // scope's and draws nothing. Does nothing while a scope or the binoculars are in use.
+    class HeldItemView {
+    public:
+        explicit HeldItemView(UObject* player);
+        ~HeldItemView();
+        HeldItemView(const HeldItemView&) = delete;
+        HeldItemView& operator=(const HeldItemView&) = delete;
+
+        // The field of view to draw the item with, or nothing to draw it with the scene's.
+        std::optional<float> fov() const;
+
+    private:
+        UObject* player = nullptr;
+        float fovAngle = 0;
+        float desiredFov = 0;
+    };
 }

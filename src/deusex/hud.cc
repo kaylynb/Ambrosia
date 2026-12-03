@@ -2,8 +2,12 @@
 
 #include "core/vm.h"
 #include "deusex/script.h"
+#include "engine/props_engine.h"
+#include "engine/props_extension.h"
 #include "extension/extension.h"
 #include "extension/windows.h"
+
+#include <utility>
 
 namespace dx::hud {
     namespace {
@@ -52,5 +56,38 @@ namespace dx::hud {
                 vm::Call(hud, Name("UpdateSettings")).obj(player).run();
             }
         }
+    }
+
+    HeldItemView::HeldItemView(UObject* viewed)
+    {
+        // DeusExPlayer.DrugEffects gives the HUD a background for as long as it changes the view.
+        auto* hud = cast<extension::UWindow>(hudWindow());
+        if (!viewed || viewed != viewer() || !hud || !window::Background(hud)) {
+            return;
+        }
+        if (script::flag(script::object(extension::rootWindow(), "scopeView"), "bViewVisible")) {
+            return;
+        }
+        float* desired = script::field<float>(viewed, "DesiredFOV");
+        float* normal = script::field<float>(viewed, "DefaultFOV");
+        if (!desired || !normal) {
+            return;
+        }
+        player = viewed;
+        fovAngle = std::exchange(pawn::FovAngle(player), *normal);
+        desiredFov = std::exchange(*desired, *normal);
+    }
+
+    HeldItemView::~HeldItemView()
+    {
+        if (float* desired = script::field<float>(player, "DesiredFOV")) {
+            pawn::FovAngle(player) = fovAngle;
+            *desired = desiredFov;
+        }
+    }
+
+    std::optional<float> HeldItemView::fov() const
+    {
+        return player ? std::optional<float>(pawn::FovAngle(player)) : std::nullopt;
     }
 }

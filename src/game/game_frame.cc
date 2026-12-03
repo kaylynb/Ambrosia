@@ -5,10 +5,12 @@
 #include "core/log.h"
 #include "core/settings.h"
 #include "core/objects.h"
+#include "core/scoped_value.h"
 #include "core/sdl_handles.h"
 #include "core/profile.h"
 #include "core/vm.h"
 #include "deusex/deusex.h"
+#include "deusex/hud.h"
 #include "deusex/reading.h"
 #include "deusex/terminals.h"
 #include "engine/actor.h"
@@ -144,6 +146,9 @@ namespace dx::game {
                     }
                     if (viewActor) {
                         DX_ZONE_NAMED("HUD RenderOverlays");
+                        dx::hud::HeldItemView itemView(viewActor);
+                        std::optional<float> itemFov = itemView.fov();
+                        dx::ScopedValue<float> overlayFov(viewFov, itemFov ? displayFov(*itemFov, width, height) : viewFov);
                         dx::vm::Call(viewActor, dx::Name("RenderOverlays")).obj(canvasActor).run();
                     }
                     {

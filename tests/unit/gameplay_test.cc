@@ -6,11 +6,13 @@
 #include "core/vm.h"
 #include "deusex/deusex.h"
 #include "deusex/gamepad_menus.h"
+#include "deusex/hud.h"
 #include "deusex/pad_inventory.h"
 #include "deusex/prompts.h"
 #include "deusex/script.h"
 #include "deusex/startup.h"
 #include "engine/actor.h"
+#include "engine/canvas_hooks.h"
 #include "engine/console.h"
 #include "engine/input.h"
 #include "engine/props_engine.h"
@@ -26,7 +28,9 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 
 namespace {
     std::unique_ptr<dx::World> freshWorld(const std::string& map)
@@ -1119,6 +1123,67 @@ TEST_CASE("holding the attack button repeats melee attacks only with the setting
     };
     CHECK(hold(false) == 0);
     CHECK(hold(true) == 90);
+    releaseWorld(world, "01_NYC_UNATCOIsland");
+}
+
+TEST_CASE("the weapon in hand is drawn while poisoned, but not through a scope", "[data]")
+{
+    std::unique_ptr<dx::World> world = freshWorld("01_NYC_UNATCOIsland");
+    dx::UObject* player = world->player();
+    tick(*world, 5);
+    dx::console::execute(player, "giveitem DeusEx.WeaponCrowbar");
+    dx::UObject* crowbar = nullptr;
+    for (dx::UObject* item : dx::script::inventory(player)) {
+        if (dx::script::isA(item, "WeaponCrowbar")) {
+            crowbar = item;
+        }
+    }
+    REQUIRE(crowbar != nullptr);
+    dx::vm::Call(player, dx::Name("PutInHand")).obj(crowbar).run();
+    tick(*world, 90);
+    REQUIRE(dx::pawn::Weapon(player) == crowbar);
+
+    dx::UObject* canvas = dx::objects::newObject(dx::engineClasses().canvas, dx::objects::packageObject(dx::Name("Transient")), dx::Name("HeldItemCanvas"), 0);
+    int drawn = 0;
+    auto drawActor = std::exchange(dx::canvasHooks().drawActor, [&](dx::UObject* actor, bool) { drawn += actor == crowbar ? 1 : 0; });
+    auto draws = [&](bool steady) {
+        drawn = 0;
+        std::optional<dx::hud::HeldItemView> view;
+        if (steady) {
+            view.emplace(player);
+        }
+        dx::vm::Call(player, dx::Name("RenderOverlays")).obj(canvas).run();
+        return drawn == 1;
+    };
+    CHECK(draws(true));
+    CHECK_FALSE(dx::hud::HeldItemView(player).fov());
+
+    dx::vm::Call(player, dx::Name("StartPoison")).obj(nullptr).i(1).run();
+    *dx::script::field<float>(player, "drugEffectTimer") = 20;
+    tick(*world, 30);
+    float fov = dx::pawn::FovAngle(player);
+    float desired = dx::script::number(player, "DesiredFOV");
+    CHECK(fov < 60);
+    CHECK_FALSE(draws(false));
+    CHECK(draws(true));
+    // The narrowed view itself is left as it was.
+    CHECK(dx::pawn::FovAngle(player) == fov);
+    CHECK(dx::script::number(player, "DesiredFOV") == desired);
+
+    dx::UObject* scope = dx::script::object(dx::extension::rootWindow(), "scopeView");
+    REQUIRE(scope != nullptr);
+    dx::vm::Call(scope, dx::Name("ActivateView")).i(20).b(false).b(false).run();
+    CHECK_FALSE(draws(true));
+    dx::vm::Call(scope, dx::Name("DeactivateView")).run();
+
+    // Drawn on every frame as the effect wears off.
+    *dx::script::field<float>(player, "drugEffectTimer") = 0.5f;
+    for (int i = 0; i < 30; i++) {
+        tick(*world, 1);
+        CHECK(draws(true));
+    }
+    CHECK_FALSE(dx::hud::HeldItemView(player).fov());
+    dx::canvasHooks().drawActor = drawActor;
     releaseWorld(world, "01_NYC_UNATCOIsland");
 }
 
