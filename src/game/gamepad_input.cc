@@ -740,6 +740,7 @@ namespace dx::game {
         float step = std::max(0.0f, deltaSeconds) / rampSeconds;
         radialPause = std::clamp(radialPause + (radial == Radial::None ? -step : step), 0.0f, 1.0f);
         hud::layout(usingGamepad);
+        quickslots::prune(host.player());
         bool calibrating = calibration.state() == gyro::Calibration::State::Measuring;
         calibration.tick(std::clamp(deltaSeconds, 0.0f, 0.1f));
         if (calibrating && calibration.state() != gyro::Calibration::State::Measuring) {

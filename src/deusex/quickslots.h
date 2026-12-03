@@ -21,14 +21,14 @@ namespace dx::quickslots {
     std::array<std::string, Count> assigned();
     // Puts an item or aug on a slot, taking it off any other slot it was on.
     void assign(Slot slot, const std::string& id);
-    // Discards invalid slots on load; known inventory items need not be in stock.
+    // Empties the slots whose item or aug the player no longer has, as the belt does.
     void prune(UObject* player);
     // Uses what the slot holds: an item goes in hand as from the belt, an aug toggles.
     void use(UObject* player, Slot slot);
     // Shared by the d-pad and belt wheel. Empty for items without ammo or a stack.
     std::string itemBadge(UObject* item);
     void drawBadge(Canvas2D& canvas, const std::string& badge, float right, float bottom, float width, float height, LinearColor color);
-    // The d-pad cross on the HUD that stands in for the belt and aug bar with a pad.
+    // The d-pad cross on the HUD that stands in for the belt with a pad.
     void draw(Canvas2D& canvas, UObject* player);
     // The top edge of that cross, for placing things above it.
     float top(const Canvas2D& canvas);

@@ -269,3 +269,33 @@ TEST_CASE("a menu backdrop's pixels are the same on every platform", "[menu]")
     dx::deusex::Backdrop art = dx::deusex::generateBackdrop(soundLayout(), 1);
     CHECK(fnv(art.bgra) == 0x034cff0785d35296ull);
 }
+
+TEST_CASE("a small panel's traces keep off its box and never cross", "[menu]")
+{
+    constexpr int w = 61;
+    constexpr int h = 54;
+    const dx::deusex::MenuSlot box { Kind::Button, 9, 2, 44, 50 };
+    CHECK(dx::deusex::generateTraces(w, h, box, 3) == dx::deusex::generateTraces(w, h, box, 3));
+    CHECK(dx::deusex::generateTraces(w, h, box, 3) != dx::deusex::generateTraces(w, h, box, 4));
+    for (uint64_t seed = 1; seed <= 40; seed++) {
+        std::vector<uint8_t> traces = dx::deusex::generateTraces(w, h, box, seed);
+        REQUIRE(traces.size() == static_cast<size_t>(w * h));
+        auto at = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && traces[static_cast<size_t>(y * w + x)] != 0; };
+        int inBox = 0;
+        int crossings = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (!at(x, y)) {
+                    continue;
+                }
+                inBox += x >= box.x && x < box.x + box.width && y >= box.y && y < box.y + box.height ? 1 : 0;
+                // Lines meeting, other than at the thick bar, whose pixels have diagonal neighbours.
+                int ways = at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1);
+                bool bar = at(x - 1, y - 1) || at(x + 1, y - 1) || at(x - 1, y + 1) || at(x + 1, y + 1);
+                crossings += ways > 2 && !bar ? 1 : 0;
+            }
+        }
+        CHECK(inBox == 0);
+        CHECK(crossings == 0);
+    }
+}

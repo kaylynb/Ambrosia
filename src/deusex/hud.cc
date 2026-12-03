@@ -15,11 +15,60 @@ namespace dx::hud {
         {
             return script::object(extension::rootWindow(), "hud");
         }
+
+        // Shows the icons the HUD's augmentation display should have. With a pad those are the
+        // active ones without their keys, as if its option were set to "Active"; otherwise the
+        // player's option decides. The option itself is saved with the settings, so it is only read.
+        void layoutAugs(UObject* hud, bool gamepadMode)
+        {
+            UObject* display = script::object(hud, "activeItems");
+            UObject* border = script::object(display, "winAugsContainer");
+            int32_t* iconCount = script::field<int32_t>(border, "iconCount");
+            if (!iconCount) {
+                return;
+            }
+            bool all = !gamepadMode && script::flag(viewer(), "bHUDShowAllAugs");
+            int32_t count = 0;
+            bool changed = false;
+            for (UObject* icon = script::object(script::object(border, "winIcons"), "firstChild"); icon; icon = script::object(icon, "nextSibling")) {
+                auto* window = cast<extension::UWindow>(icon);
+                auto* key = script::field<std::string>(icon, "hotKeyString");
+                if (!window || !key) {
+                    continue;
+                }
+                if (gamepadMode) {
+                    key->clear();
+                } else {
+                    vm::Call(icon, Name("SetKeyNum")).i(script::integer(icon, "hotKeyNum")).run();
+                }
+                UObject* aug = script::object(icon, "clientObject");
+                bool show = script::flag(aug, "bHasIt") && (all || script::flag(aug, "bIsActive"));
+                if (window->visible() != show) {
+                    // Hidden icons miss the script's own updates of their color.
+                    vm::Call(icon, Name("UpdateAugIconStatus")).run();
+                    window->show(show);
+                    changed = true;
+                }
+                count += show ? 1 : 0;
+            }
+            if (changed || *iconCount != count) {
+                *iconCount = count;
+                if (auto* frame = cast<extension::UWindow>(border)) {
+                    frame->show(count > 0);
+                }
+                vm::Call(display, Name("AskParentForReconfigure")).run();
+            }
+        }
     }
 
     UObject* viewer()
     {
         return script::object(extension::rootWindow(), "parentPawn");
+    }
+
+    UObject* belt()
+    {
+        return script::object(hudWindow(), "belt");
     }
 
     bool shown()
@@ -42,16 +91,16 @@ namespace dx::hud {
             return;
         }
         if (gamepadMode) {
-            for (const char* field : { "belt", "activeItems" }) {
-                auto* bar = cast<extension::UWindow>(script::object(hud, field));
-                if (bar && bar->visible()) {
-                    bar->show(false);
-                }
+            auto* bar = cast<extension::UWindow>(belt());
+            if (bar && bar->visible()) {
+                bar->show(false);
             }
+            layoutAugs(hud, true);
             hidden = true;
         } else if (hidden) {
             // Back to the player's own choices for which HUD parts show.
             hidden = false;
+            layoutAugs(hud, false);
             if (UObject* player = viewer()) {
                 vm::Call(hud, Name("UpdateSettings")).obj(player).run();
             }

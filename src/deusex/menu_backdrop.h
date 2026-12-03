@@ -24,6 +24,11 @@ namespace dx::deusex {
     // only adds, multiplies and divides, in this file compiled without fused multiply-adds.
     Backdrop generateBackdrop(const MenuLayout& layout, uint64_t seed);
 
+    // Just traces, for a small panel with one box on it, in the style of the HUD belt's: a byte a
+    // pixel, 1 along them. They run in the margins left and right of the box, between it and the
+    // panel's edges, and never cross. The same seed gives the same traces on every platform.
+    std::vector<uint8_t> generateTraces(int width, int height, const MenuSlot& box, uint64_t seed);
+
     // The seed a screen's backdrop is made with: picked by hand for some screens, else from the
     // screen's name, so it stays the same from one build to the next.
     uint64_t backdropSeed(std::string_view screen);

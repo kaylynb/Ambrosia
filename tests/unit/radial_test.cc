@@ -2,6 +2,7 @@
 #include "test_paths.h"
 #include "core/objects.h"
 #include "core/vm.h"
+#include "deusex/hud.h"
 #include "deusex/quickslots.h"
 #include "deusex/radial.h"
 #include "deusex/script.h"
@@ -184,10 +185,57 @@ TEST_CASE("augmentation icons use translucent blending in both radials and quick
                 CHECK(tile.style == dx::BlendStyle::Masked);
             }
         }
-        CHECK(augDraws == 2); // Assigned slot and active augmentation row.
+        CHECK(augDraws == 1);
         for (int i = 0; i < dx::quickslots::Count; i++) {
             dx::quickslots::assign(static_cast<dx::quickslots::Slot>(i), previous[static_cast<size_t>(i)]);
         }
+    }
+    dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
+}
+
+TEST_CASE("with a pad the HUD shows only active augmentations, without their keys", "[gamepad][data]")
+{
+    dx::engine::initialize(dx::test::gameData());
+    dx::config::system().set("Engine.Engine", "Root", "DeusEx.DeusExRootWindow");
+    dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
+    {
+        dx::World world;
+        REQUIRE(world.loadMap("01_NYC_UNATCOIsland"));
+        dx::UObject* player = world.player();
+        bool option = dx::script::flag(player, "bHUDShowAllAugs");
+        dx::script::setFlag(player, "bHUDShowAllAugs", true);
+        dx::console::execute(player, "loadout");
+        dx::vm::Call(dx::script::object(player, "AugmentationSystem"), dx::Name("RefreshAugDisplay")).run();
+        dx::UObject* hud = dx::script::object(dx::script::object(player, "rootWindow"), "hud");
+        dx::UObject* border = dx::script::object(dx::script::object(hud, "activeItems"), "winAugsContainer");
+        REQUIRE(border != nullptr);
+        // The keys on the icons shown, as "F3 F4 ", or "- " for one without.
+        auto keys = [border] {
+            std::string out;
+            dx::UObject* icon = dx::script::object(dx::script::object(border, "winIcons"), "firstChild");
+            for (; icon; icon = dx::script::object(icon, "nextSibling")) {
+                if (dx::script::flag(icon, "bIsVisible")) {
+                    std::string key = dx::script::string(icon, "hotKeyString");
+                    out += (key.empty() ? "-" : key) + " ";
+                }
+            }
+            return out;
+        };
+        std::string before = keys();
+        CHECK(dx::script::integer(border, "iconCount") == 10);
+        dx::hud::layout(true);
+        CHECK(keys().empty());
+        CHECK(dx::script::integer(border, "iconCount") == 0);
+        std::string toggle = dx::radial::augEntries(player)[0].command;
+        dx::console::execute(player, toggle);
+        dx::hud::layout(true);
+        CHECK(keys() == "- ");
+        CHECK(dx::script::integer(border, "iconCount") == 1);
+        CHECK(dx::script::flag(player, "bHUDShowAllAugs"));
+        dx::hud::layout(false);
+        CHECK(keys() == before);
+        CHECK(dx::script::integer(border, "iconCount") == 10);
+        dx::script::setFlag(player, "bHUDShowAllAugs", option);
     }
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
@@ -246,22 +294,32 @@ TEST_CASE("quick slots put an item in hand and toggle an augmentation", "[data]"
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
 
-TEST_CASE("a depleted grenade quick slot survives load cleanup and works after restocking", "[gamepad][data]")
+TEST_CASE("a quick slot is emptied when its item is gone", "[gamepad][data]")
 {
     dx::engine::initialize(dx::test::gameData());
+    dx::config::system().set("Engine.Engine", "Root", "DeusEx.DeusExRootWindow");
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
-    dx::World world;
-    REQUIRE(world.loadMap("01_NYC_UNATCOIsland"));
-    auto* player = world.player();
-    dx::quickslots::assign(dx::quickslots::Left, "item:WeaponLAM");
-    dx::quickslots::prune(player);
-    CHECK(dx::quickslots::assigned()[dx::quickslots::Left] == "item:WeaponLAM");
-    dx::quickslots::use(player, dx::quickslots::Left);
-    CHECK_FALSE(dx::script::object(player, "inHandPending"));
-    dx::console::execute(player, "loadout");
-    dx::quickslots::use(player, dx::quickslots::Left);
-    CHECK(dx::script::isA(dx::script::object(player, "inHandPending"), "WeaponLAM"));
-    dx::quickslots::assign(dx::quickslots::Left, "");
+    {
+        dx::World world;
+        REQUIRE(world.loadMap("01_NYC_UNATCOIsland"));
+        auto* player = world.player();
+        dx::console::execute(player, "loadout");
+        dx::quickslots::assign(dx::quickslots::Left, "item:WeaponCrowbar");
+        dx::quickslots::assign(dx::quickslots::Right, "item:WeaponPistol");
+        dx::quickslots::prune(player);
+        CHECK(dx::quickslots::assigned()[dx::quickslots::Left] == "item:WeaponCrowbar");
+        for (dx::UObject* item : dx::script::inventory(player)) {
+            if (dx::script::isA(item, "WeaponCrowbar")) {
+                dx::vm::Call(player, dx::Name("DeleteInventory")).obj(item).run();
+                break;
+            }
+        }
+        dx::quickslots::prune(player);
+        CHECK(dx::quickslots::assigned()[dx::quickslots::Left].empty());
+        CHECK(dx::quickslots::assigned()[dx::quickslots::Right] == "item:WeaponPistol");
+        dx::quickslots::assign(dx::quickslots::Right, "");
+    }
+    dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
 
 TEST_CASE("the belt and augmentation wheels list the loadout's slots and hotkeyed augs", "[data]")

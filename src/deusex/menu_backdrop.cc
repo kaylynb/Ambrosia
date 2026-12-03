@@ -1621,6 +1621,68 @@ namespace dx::deusex {
         return out;
     }
 
+    std::vector<uint8_t> generateTraces(int width, int height, const MenuSlot& box, uint64_t seed)
+    {
+        Random rng(seed);
+        // As close together as the belt's: a pixel between traces.
+        Routing rc;
+        rc.clear = 1;
+        rc.turn = 12;
+        rc.nearCost = 4;
+        Canvas cv(width, height);
+        Item item;
+        item.x = box.x;
+        item.y = box.y;
+        item.w = box.width;
+        item.h = box.height;
+        cv.addItem(item);
+        // Clear of the panel's rounded corners.
+        constexpr int corner = 6;
+        for (int y = 0; y < corner; y++) {
+            for (int x = 0; x < corner; x++) {
+                cv.drawn.at(x, y) = cv.drawn.at(width - 1 - x, y) = 1;
+                cv.drawn.at(x, height - 1 - y) = cv.drawn.at(width - 1 - x, height - 1 - y) = 1;
+            }
+        }
+        // On one side the belt's thick bar, joined to the box by a few short lines.
+        Side barred = rng.chance(0.5) ? Side::Left : Side::Right;
+        int barHeight = rng.range(9, 19);
+        int barY = rng.range(corner, height - corner - barHeight);
+        int barX = barred == Side::Left ? box.x - 7 : box.x + box.width + 3;
+        cv.rectHole(barX, barY, barX + 3, barY + barHeight);
+        cv.setKeep(barX, barY, barX + 3, barY + barHeight);
+        for (int y = barY + rng.range(1, 4); y < barY + barHeight - 1; y += 2 * rng.range(1, 4)) {
+            int x = barred == Side::Left ? barX + 3 : box.x + box.width;
+            int length = barred == Side::Left ? box.x - x : barX - x;
+            cv.rectHole(x, y, x + length, y + 1);
+            cv.setKeep(x, y, x + length, y + 1);
+        }
+        Router router(cv, rc);
+        for (Side side : { Side::Left, Side::Right }) {
+            for (int wanted = side == barred ? 2 : 4, attempt = 0; wanted > 0 && attempt < 30; attempt++) {
+                router.refresh();
+                std::optional<Port> a = router.port(item, side, rng.range(corner, height - corner));
+                // Out to the panel's edge, or back into the box further along.
+                int to = rng.range(corner, height - corner);
+                std::optional<Port> b = rng.chance(0.7) ? router.edgePort(side, to) : router.port(item, side, to);
+                // One in from the edge may start on a trace, which it would cross.
+                if (!a || !b || a->start.y == b->start.y || cv.hole.at(b->start.x * rc.pitch, b->start.y * rc.pitch)) {
+                    continue;
+                }
+                if (std::optional<Polyline> line = router.route(*a, &*b, 1.5, false)) {
+                    cv.plot(*line);
+                    wanted--;
+                }
+            }
+        }
+        for (int y = box.y; y < box.y + box.height; y++) {
+            for (int x = box.x; x < box.x + box.width; x++) {
+                cv.hole.at(x, y) = 0;
+            }
+        }
+        return cv.hole.bits;
+    }
+
     uint64_t backdropSeed(std::string_view screen)
     {
         // Seeds picked by looking (--dump-menu-layouts writes each screen's art); any other

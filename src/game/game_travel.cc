@@ -7,7 +7,6 @@
 #include "core/url.h"
 #include "core/vm.h"
 #include "deusex/map_lookup.h"
-#include "deusex/quickslots.h"
 #include "engine/actor.h"
 #include "engine/console.h"
 #include "engine/level_release.h"
@@ -138,8 +137,6 @@ namespace dx::game {
         logLevelMemory(dx::maplookup::mapName(target));
         if (loading) {
             world->url = world->level->url;
-            // Keep item assignments even when the save has none in stock.
-            dx::quickslots::prune(world->player());
         }
         dx::console::resetInput(world->player());
         return true;
