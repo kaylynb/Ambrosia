@@ -195,6 +195,10 @@ endif()
 add_library(stb_image STATIC ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.c)
 target_include_directories(stb_image SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/vendor/stb)
 
+# stb_truetype, from the copy Dear ImGui carries (and keeps to itself)
+add_library(stb_truetype STATIC ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.c)
+target_include_directories(stb_truetype SYSTEM PUBLIC ${CMAKE_SOURCE_DIR}/vendor/imgui)
+
 # CLI11, the programs' command lines. A single header, included only by the files that parse them.
 add_library(cli11 INTERFACE)
 target_include_directories(cli11 SYSTEM INTERFACE ${CMAKE_SOURCE_DIR}/vendor/CLI11-2.7.2)

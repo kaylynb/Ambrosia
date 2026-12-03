@@ -11,6 +11,7 @@
 
 namespace dx {
     class UObject;
+    class UTexture;
 
     namespace extension {
         struct ViewportRequest {
@@ -62,6 +63,24 @@ namespace dx {
         // it, so a game window can be given a stronger background than its script draws.
         using WindowBackdrop = std::function<bool(UObject* window, Color& fill, std::vector<BackdropTile>& tiles)>;
 
+        // A character of a font drawn from an outline instead of the font's own pixels, all in
+        // framebuffer pixels: its place in a texture whose alpha is the shape, where that goes
+        // from the pen position at the top of the line, and how far the pen moves on.
+        struct SmoothGlyph {
+            UTexture* texture = nullptr;
+            int u = 0;
+            int v = 0;
+            int width = 0;
+            int height = 0;
+            int left = 0;
+            int top = 0;
+            int advance = 0;
+        };
+
+        // Asked for each character windows measure and draw, with the framebuffer pixels per
+        // root window unit; null leaves the character to the font.
+        using SmoothGlyphs = std::function<const SmoothGlyph*(UObject* font, uint8_t character, int scale)>;
+
         void registerNatives();
         void tick(float deltaSeconds);
         void render(Canvas2D& canvas);
@@ -99,6 +118,7 @@ namespace dx {
         using NavigationWrap = std::function<bool(UObject* modal)>;
         void setNavigationWrap(NavigationWrap wrap);
         void setWindowBackdrop(WindowBackdrop backdrop);
+        void setSmoothGlyphs(SmoothGlyphs glyphs);
         // Drawn over every window, under the gamepad's focus outline and the cursor: for
         // screens drawn natively over a window of their own, as the controller diagram is.
         using OverlayDrawer = std::function<void(Canvas2D& canvas)>;

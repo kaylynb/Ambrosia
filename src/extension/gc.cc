@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 
 namespace dx::extension {
@@ -65,6 +66,7 @@ namespace dx::extension {
             float v = 0;
             float width = 0;
             float height = 0;
+            const SmoothGlyph* smooth = nullptr;
         };
 
         Glyph glyphOf(UObject* fontObject, char c)
@@ -80,6 +82,13 @@ namespace dx::extension {
                 result.v = static_cast<float>(glyph->v);
                 result.width = static_cast<float>(glyph->width);
                 result.height = static_cast<float>(glyph->height);
+                if (state().smoothGlyphs) {
+                    float scale = virtualScale();
+                    result.smooth = state().smoothGlyphs(font, static_cast<uint8_t>(c), static_cast<int>(scale));
+                    if (result.smooth) {
+                        result.width = static_cast<float>(result.smooth->advance) / scale;
+                    }
+                }
             }
             return result;
         }
@@ -344,6 +353,8 @@ namespace dx::extension {
             outWidth = std::max(outWidth, line.width);
             outHeight += lineGlyphHeight(context, text, line, state) + context.vSpacing;
         });
+        // Smooth glyphs end between whole units, and drawText wraps at a whole one.
+        outWidth = std::ceil(outWidth);
     }
 
     std::vector<TextRow> textRows(const TextContext& context, float wrapWidth, const std::string& text)
@@ -367,16 +378,10 @@ namespace dx::extension {
     {
         width = 0;
         height = 0;
-        UFont* value = fontOf(font);
-        if (!value) {
-            return;
-        }
         for (char c : text) {
-            const FontCharacter* glyph = value->glyph(static_cast<uint8_t>(c), nullptr);
-            if (glyph) {
-                width += static_cast<float>(glyph->width);
-                height = std::max(height, static_cast<float>(glyph->height));
-            }
+            Glyph glyph = glyphOf(font, c);
+            width += glyph.width;
+            height = std::max(height, glyph.height);
         }
     }
 
@@ -565,12 +570,36 @@ namespace dx::extension {
         measureText(textContext(), destWidth, text, outWidth, outHeight);
     }
 
+    // One texel to a framebuffer pixel, where drawTile keeps to whole units.
+    void UGC::drawSmoothGlyph(const SmoothGlyph& glyph, float x, float y, const Color& color)
+    {
+        Canvas2D* canvas = state().canvas;
+        if (!canvas || !glyph.texture || !gc::bDrawEnabled(this)) {
+            return;
+        }
+        float scale = virtualScale();
+        float glyphLeft = std::round(x * scale) + static_cast<float>(glyph.left);
+        float glyphTop = std::round(y * scale) + static_cast<float>(glyph.top);
+        float left = std::max(glyphLeft, std::round(clipLeft * scale));
+        float top = std::max(glyphTop, std::round(clipTop * scale));
+        float right = std::min(glyphLeft + static_cast<float>(glyph.width), std::round(clipRight * scale));
+        float bottom = std::min(glyphTop + static_cast<float>(glyph.height), std::round(clipBottom * scale));
+        if (right <= left || bottom <= top) {
+            return;
+        }
+        canvas->drawTile(glyph.texture, left, top, right - left, bottom - top, static_cast<float>(glyph.u) + left - glyphLeft, static_cast<float>(glyph.v) + top - glyphTop, right - left, bottom - top, toLinear(color), BlendStyle::Alpha, false);
+    }
+
     float UGC::drawChar(UObject* font, char c, const Color& color, bool underline, float x, float y)
     {
         Glyph glyph = glyphOf(font, c);
         BlendStyle style = textStyle();
         if (glyph.texture && glyph.width > 0 && glyph.height > 0) {
-            drawTile(glyph.texture, std::trunc(x + 0.1f), std::trunc(y + 0.1f), glyph.width, glyph.height, glyph.u, glyph.v, glyph.width, glyph.height, color, style, false);
+            if (glyph.smooth) {
+                drawSmoothGlyph(*glyph.smooth, x, y, color);
+            } else {
+                drawTile(glyph.texture, std::trunc(x + 0.1f), std::trunc(y + 0.1f), glyph.width, glyph.height, glyph.u, glyph.v, glyph.width, glyph.height, color, style, false);
+            }
             if (underline && gc::underlineHeight(this) > 0) {
                 UObject*& solid = state().solid;
                 if (!solid) {

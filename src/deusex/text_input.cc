@@ -68,16 +68,18 @@ namespace dx::textinput {
         return result;
     }
 
+    uint32_t codePoint(uint8_t character)
+    {
+        return character >= 0x80 && character < 0xa0 ? windows1252[character - 0x80u] : character;
+    }
+
     std::string toUtf8(std::string_view text)
     {
         std::string result;
         for (char c : text) {
-            uint32_t code = static_cast<uint8_t>(c);
-            if (code >= 0x80 && code < 0xa0) {
-                code = windows1252[code - 0x80];
-                if (code == 0) {
-                    continue;
-                }
+            uint32_t code = codePoint(static_cast<uint8_t>(c));
+            if (code == 0 && c != 0) {
+                continue;
             }
             if (code < 0x80) {
                 result.push_back(static_cast<char>(code));

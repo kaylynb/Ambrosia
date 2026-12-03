@@ -64,6 +64,7 @@ namespace dx::extension {
         NavigationSkip ownFocusLook;
         NavigationWrap navigationWrap;
         WindowBackdrop windowBackdrop;
+        SmoothGlyphs smoothGlyphs;
         OverlayDrawer overlayDrawer;
         ButtonHook buttonHook;
         MouseReleaseHook mouseReleaseHook;

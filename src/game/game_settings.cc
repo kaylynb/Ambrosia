@@ -6,6 +6,7 @@
 #include "deusex/ui.h"
 #include "deusex/gamepad_layout.h"
 #include "deusex/glyphs.h"
+#include "deusex/smooth_text.h"
 #include "extension/extension.h"
 #include "game/platform.h"
 #include "render/procedural.h"
@@ -91,16 +92,19 @@ namespace dx::game {
             face = frameWidth > 800 ? 2 : 1;
         }
         if (face != appliedConversationFont) {
+            bool smooth = face == 3;
+            bool large = face >= 2;
+            dx::extension::setSmoothGlyphs(smooth ? dx::extension::SmoothGlyphs(dx::smoothtext::glyph) : nullptr);
             // ConPlay is spawned for each conversation. Its original resolution test
             // falls back to the small font at 1280 and above. Both slots should use
             // the chosen face so speech, names and replies measure what they draw.
             if (UClass* cls = objects::findClass("DeusEx.ConPlay")) {
                 for (int i = 0; i < 2; i++) {
                     if (auto* speech = script::field<UObject*>(cls->defaultObject, "ConversationSpeechFonts", i)) {
-                        *speech = ui::font(face == 2 ? "DeusExUI.FontConversationLarge" : "DeusExUI.FontConversation");
+                        *speech = ui::font(large ? "DeusExUI.FontConversationLarge" : "DeusExUI.FontConversation");
                     }
                     if (auto* name = script::field<UObject*>(cls->defaultObject, "ConversationNameFonts", i)) {
-                        *name = ui::font(face == 2 ? "DeusExUI.FontConversationLargeBold" : "DeusExUI.FontConversationBold");
+                        *name = ui::font(large ? "DeusExUI.FontConversationLargeBold" : "DeusExUI.FontConversationBold");
                     }
                 }
             }

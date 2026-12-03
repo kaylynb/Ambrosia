@@ -631,6 +631,7 @@ namespace dx::extension {
         void drawRect(float destX, float destY, float destWidth, float destHeight, const Color& color, BlendStyle style);
         void drawText(float destX, float destY, float destWidth, float destHeight, const std::string& text);
         void drawTextRow(float destX, float destY, const std::string& text, const TextRow& row);
+        void drawSmoothGlyph(const SmoothGlyph& glyph, float x, float y, const Color& color);
         float drawChar(UObject* font, char c, const Color& color, bool underline, float x, float y);
         TextContext textContext();
         void textExtent(float destWidth, const std::string& text, float& outWidth, float& outHeight);

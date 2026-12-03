@@ -59,7 +59,7 @@ dx_license_section("glad (OpenGL loader) and the Khronos headers" "https://githu
     "${dx_vendor}/glad-gl33/LICENSE")
 dx_license_section("miniaudio" "https://miniaud.io" "every program"
     "${dx_vendor}/miniaudio/LICENSE")
-dx_license_section("stb_image" "https://github.com/nothings/stb" "the game and the editor"
+dx_license_section("stb_image and stb_truetype" "https://github.com/nothings/stb" "the game and the editor"
     "${dx_vendor}/stb/LICENSE")
 dx_license_section("Dear ImGui" "https://github.com/ocornut/imgui" "the editor and the game's developer overlay"
     "${dx_vendor}/imgui/LICENSE.txt")
@@ -73,6 +73,9 @@ if(NOT NINTENDO_SWITCH)
     dx_license_section("Tabler Icons (a subset)" "https://tabler.io/icons" "the editor"
         "${dx_vendor}/icons/LICENSE")
 endif()
+dx_license_section("Nimbus Sans Narrow by URW++" "https://github.com/ArtifexSoftware/urw-base35-fonts" "the game's smooth conversation text"
+    "${CMAKE_SOURCE_DIR}/assets/fonts/LICENSE"
+    "${CMAKE_SOURCE_DIR}/assets/fonts/COPYING")
 dx_license_section("Input Prompts by Kenney" "https://www.kenney.nl" "the game's controller button prompts"
     "${dx_gamepad}/prompts/LICENSE-kenney.txt")
 dx_license_section("Controller illustrations by Zacksly" "https://zacksly.itch.io/" "the game's Controller Layout screen"

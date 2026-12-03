@@ -38,7 +38,7 @@ if(AMBROSIA_DATA_TESTS)
     list(APPEND UNIT_TESTS editor-scripts)
 endif()
 # The licences the build ships (cmake/licenses.cmake), checked by section heading.
-set(DX_LICENSE_SECTIONS "Ambrosia (GNU AGPL, version 3 or later)" "OpenDE by jarmitage99, the code Ambrosia started from (MIT)" "SDL 3" "miniaudio" "Dear ImGui" "ImPlot" "ImGuizmo" "Input Prompts by Kenney" "Controller illustrations by Zacksly")
+set(DX_LICENSE_SECTIONS "Ambrosia (GNU AGPL, version 3 or later)" "OpenDE by jarmitage99, the code Ambrosia started from (MIT)" "SDL 3" "miniaudio" "Dear ImGui" "ImPlot" "ImGuizmo" "Nimbus Sans Narrow by URW++" "Input Prompts by Kenney" "Controller illustrations by Zacksly")
 if(AMBROSIA_STEAM_AUDIO)
     list(APPEND DX_LICENSE_SECTIONS "Steam Audio")
 endif()

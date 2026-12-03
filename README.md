@@ -130,7 +130,9 @@ The editor uses the fonts embedded in Dear ImGui:
 [ProggyClean](https://github.com/bluescan/proggyfonts) by Tristan Grimmer and
 [ProggyForever](https://github.com/ocornut/proggyforever) by Disco Hello and
 Tristan Grimmer, both under the MIT License. The game's own text uses the
-fonts in the Deus Ex data.
+fonts in the Deus Ex data, except smooth conversation text, which uses
+[Nimbus Sans Narrow](https://github.com/ArtifexSoftware/urw-base35-fonts) by
+URW++ under the GNU AGPL. See `assets/fonts/LICENSE`.
 
 Vendored libraries, each under its own license in `vendor/`:
 [SDL](https://www.libsdl.org) (zlib),
