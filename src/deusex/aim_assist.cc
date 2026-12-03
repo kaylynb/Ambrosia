@@ -13,6 +13,8 @@
 namespace dx::aimassist {
     namespace {
         constexpr float maxRange = 3000.0f;
+        // Planted explosives count only this near, a little over twice the reach for using things.
+        constexpr float explosiveRange = 256.0f;
         constexpr uint8_t allianceHostile = 2;
         // How far, as a share of the current target's cone, a target held from the last frame
         // keeps counting, and how much nearer the crosshair (as a share of its cone) another must
@@ -86,8 +88,9 @@ namespace dx::aimassist {
             return point;
         }
 
+        // An enemy or a planted explosive, or no object for no target.
         struct Target {
-            UObject* pawn = nullptr;
+            UObject* object = nullptr;
             Vector aimPoint;
             // How far off the crosshair the aim point is, and how far off it may be to count,
             // both in radians.
@@ -110,8 +113,15 @@ namespace dx::aimassist {
             return std::acos(std::clamp(delta.dot(forward) / distance, -1.0f, 1.0f));
         }
 
+        // How far off the crosshair a target may be. Its pull reaches a little past its body, so
+        // a far one still has some.
+        float coneOf(UObject* object, float distance)
+        {
+            return std::clamp(std::atan((actor::CollisionRadius(object) * 2.0f + 16.0f) / distance), 2.5f * Pi / 180.0f, 12.0f * Pi / 180.0f);
+        }
+
         // p as a target, aimed at its chest or, when it has one and it is nearer the crosshair,
-        // its head; with an empty pawn when it is out of reach. coneScale widens its cone.
+        // its head; or no target when it is out of reach. coneScale widens its cone.
         Target measure(UObject* p, const Vector& eye, const Vector& forward, float coneScale)
         {
             float distance = 0;
@@ -129,8 +139,7 @@ namespace dx::aimassist {
                     angle = headAngle;
                 }
             }
-            // A target's pull reaches a little past its body, so a far enemy still has some.
-            float cone = coneScale * std::clamp(std::atan((actor::CollisionRadius(p) * 2.0f + 16.0f) / distance), 2.5f * Pi / 180.0f, 12.0f * Pi / 180.0f);
+            float cone = coneScale * coneOf(p, distance);
             if (angle >= cone) {
                 return {};
             }
@@ -155,7 +164,7 @@ namespace dx::aimassist {
                     continue;
                 }
                 Target target = measure(p, eye, forward, 1.0f);
-                if (!target.pawn || (best.pawn && target.share() >= best.share())) {
+                if (!target.object || (best.object && target.share() >= best.share())) {
                     continue;
                 }
                 if (!reachable(p, player)) {
@@ -166,12 +175,45 @@ namespace dx::aimassist {
             return best;
         }
 
+        // Whether using the explosive would disarm it, as ThrownProjectile.Frob decides it. The
+        // player's own are left alone.
+        bool disarmable(UObject* explosive, UObject* player)
+        {
+            return script::isA(explosive, "ThrownProjectile") && actor::Owner(explosive) != player && !actor::bHidden(explosive)
+                && script::flag(explosive, "bProximityTriggered") && script::flag(explosive, "bArmed") && !script::flag(explosive, "bDisabled")
+                && script::number(explosive, "skillTime") >= 0;
+        }
+
+        Target nearestExplosive(World& world, UObject* player, const Vector& eye, const Vector& forward)
+        {
+            Target best;
+            for (UObject* a : world.actors) {
+                if (!a || a->destroyed) {
+                    continue;
+                }
+                const Vector& location = actor::Location(a);
+                float distance = 0;
+                float angle = angleTo(location, eye, forward, distance);
+                if (distance < 1.0f || distance > explosiveRange) {
+                    continue;
+                }
+                Target target { a, location, angle, coneOf(a, distance) };
+                if (target.share() >= (best.object ? best.share() : 1.0f)) {
+                    continue;
+                }
+                if (disarmable(a, player) && world.fastLineCheck(location, eye)) {
+                    best = target;
+                }
+            }
+            return best;
+        }
+
         // What the last frame's assist was on, so it can keep the same target and follow how
         // that target moved across the view since.
         struct Memory {
             World* world = nullptr;
             UObject* player = nullptr;
-            UObject* pawn = nullptr;
+            UObject* object = nullptr;
             Direction seen;
             float time = 0;
         };
@@ -182,21 +224,21 @@ namespace dx::aimassist {
             return m;
         }
 
-        // The last frame's target while it still counts, in a cone a little wider than a new
-        // one's; or an empty pawn.
+        // The last frame's enemy while it still counts, in a cone a little wider than a new
+        // one's; or no target.
         Target heldTarget(const Memory& last, World* world, UObject* player, const Vector& eye, const Vector& forward)
         {
-            if (last.world != world || last.player != player || !last.pawn) {
+            if (last.world != world || last.player != player || !last.object) {
                 return {};
             }
             // The pawn may have been freed since; it is used only if it is still in the level.
             for (UObject* p = levelinfo::PawnList(world->levelInfo); p; p = pawn::nextPawn(p)) {
-                if (p == last.pawn) {
+                if (p == last.object) {
                     if (!candidate(p, player)) {
                         return {};
                     }
                     Target target = measure(p, eye, forward, holdConeScale);
-                    return target.pawn && reachable(p, player) ? target : Target {};
+                    return target.object && reachable(p, player) ? target : Target {};
                 }
             }
             return {};
@@ -206,10 +248,10 @@ namespace dx::aimassist {
         {
             Target held = heldTarget(last, world, player, eye, forward);
             Target best = nearestTarget(*world, player, eye, forward);
-            if (!held.pawn) {
+            if (!held.object) {
                 return best;
             }
-            if (best.pawn && best.pawn != held.pawn && best.share() < switchMargin * held.share()) {
+            if (best.object && best.object != held.object && best.share() < switchMargin * held.share()) {
                 return best;
             }
             return held;
@@ -219,28 +261,36 @@ namespace dx::aimassist {
     float apply(World* world, UObject* player, float look, float move, float deltaSeconds)
     {
         Memory& last = memory();
-        if (!player || !world || !world->levelInfo || pawn::Health(player) <= 0 || !pawn::Weapon(player)) {
+        if (!player || !world || !world->levelInfo || pawn::Health(player) <= 0) {
             last = {};
             return 1.0f;
         }
         Rotator& view = pawn::ViewRotation(player);
         Vector eye = actor::Location(player);
         eye.z += pawn::EyeHeight(player);
-        Target target = chooseTarget(last, world, player, eye, rotationVector(view));
+        Vector forward = rotationVector(view);
+        // Enemies only with a weapon in hand, and before any explosive, which needs none.
+        Target target;
+        if (pawn::Weapon(player)) {
+            target = chooseTarget(last, world, player, eye, forward);
+        }
+        if (!target.object) {
+            target = nearestExplosive(*world, player, eye, forward);
+        }
         float now = levelinfo::TimeSeconds(world->levelInfo);
-        if (!target.pawn) {
+        if (!target.object) {
             last = { world, player, nullptr, {}, now };
             return 1.0f;
         }
         // Followed by the chest whichever point is aimed at, so moving between the head and
         // the chest is not taken for the target moving.
-        Direction seen = direction(chestPoint(target.pawn) - eye);
-        bool following = last.world == world && last.player == player && last.pawn == target.pawn && now >= last.time && now - last.time <= trackingGap;
+        Direction seen = direction(chestPoint(target.object) - eye);
+        bool following = last.world == world && last.player == player && last.object == target.object && now >= last.time && now - last.time <= trackingGap;
         Direction moved;
         if (following) {
             moved = { angleDifference(seen.yaw, last.seen.yaw), angleDifference(seen.pitch, last.seen.pitch) };
         }
-        last = { world, player, target.pawn, seen, now };
+        last = { world, player, target.object, seen, now };
 
         // Only while the player is aiming or moving, so a still stick never steers the view.
         float strength = std::min(1.0f, look * 0.7f + move * 0.5f);

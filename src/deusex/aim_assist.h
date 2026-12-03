@@ -14,7 +14,8 @@ namespace dx::aimassist {
     // the enemy moves across it (its movement and the player's) and drifts gently toward it.
     // It aims at the head, for a pawn that takes headshots, when that is nearer the crosshair
     // than the chest, and keeps the last frame's enemy until it leaves a slightly wider cone or
-    // another is much nearer the crosshair. look and move are how far each stick is pushed, 0
+    // another is much nearer the crosshair. With no enemy there, a planted explosive close by
+    // that the player can disarm is assisted the same way, weapon or not. look and move are how far each stick is pushed, 0
     // to 1. Returns the factor for the look stick, 1 when nothing is near. world is the world
     // in play, or null when there is none; called once a frame, as it remembers the last one.
     float apply(World* world, UObject* player, float look, float move, float deltaSeconds);

@@ -197,6 +197,60 @@ TEST_CASE("aim assist slows turning over a hostile target, follows it and drifts
     unloadWorld(world, "01_NYC_UNATCOIsland");
 }
 
+TEST_CASE("aim assist helps aim at a planted explosive the player can disarm", "[gamepad][data]")
+{
+    std::unique_ptr<dx::World> world = loadWorld("01_NYC_UNATCOIsland");
+    dx::UObject* player = world->player();
+    tick(*world, 2);
+    dx::UClass* lamClass = dx::objects::findClass("DeusEx.LAM");
+    dx::objects::flushLoads();
+    REQUIRE(lamClass != nullptr);
+    dx::Vector eye = dx::actor::Location(player);
+    eye.z += dx::pawn::EyeHeight(player);
+    dx::Rotator& view = dx::pawn::ViewRotation(player);
+    view = { 0, dx::actor::Rotation(player).yaw & 65535, 0 };
+    dx::Vector forward = dx::rotationVector(view);
+    dx::UObject* lam = world->spawn(lamClass, nullptr, dx::Name(), eye + forward * 80.0f, {}, nullptr, true);
+    REQUIRE(lam != nullptr);
+    dx::script::setFlag(lam, "bProximityTriggered", true);
+    dx::script::setFlag(lam, "bArmed", true);
+    auto assist = [&](float look) {
+        return dx::aimassist::apply(world.get(), player, look, 0.0f, 0.1f);
+    };
+    // Nothing in hand, as disarming needs no weapon.
+    REQUIRE(dx::pawn::Weapon(player) == nullptr);
+
+    SECTION("turning slows over it and the view drifts toward it")
+    {
+        CHECK(assist(0.0f) == Catch::Approx(0.5f).margin(0.05f));
+        int32_t wanted = view.yaw;
+        view.yaw = (wanted + 300) & 65535;
+        assist(1.0f);
+        CHECK(std::abs(angleBetween(wanted, view.yaw)) < 300);
+    }
+    SECTION("not once it is disarmed")
+    {
+        dx::script::setFlag(lam, "bDisabled", true);
+        CHECK(assist(1.0f) == 1.0f);
+    }
+    SECTION("not before it is armed")
+    {
+        dx::script::setFlag(lam, "bArmed", false);
+        CHECK(assist(1.0f) == 1.0f);
+    }
+    SECTION("not the player's own")
+    {
+        dx::actor::Owner(lam) = player;
+        CHECK(assist(1.0f) == 1.0f);
+    }
+    SECTION("not from across a room")
+    {
+        dx::actor::Location(lam) = eye + forward * 300.0f;
+        CHECK(assist(1.0f) == 1.0f);
+    }
+    unloadWorld(world, "01_NYC_UNATCOIsland");
+}
+
 TEST_CASE("reading a datacube and hearing an infolink are recorded as read", "[gamepad][data]")
 {
     std::unique_ptr<dx::World> world = loadWorld("01_NYC_UNATCOIsland");
