@@ -141,6 +141,10 @@ namespace dx {
         // only while it is the value shown, which is when the raytraced mode was already on as
         // the screen opened. Called each frame.
         void syncMixerChoice();
+        // Makes Restore Defaults on the Keyboard/Mouse screen show the default bindings, which OK
+        // saves and Cancel drops. The game's own only forgets the changes not saved yet. True when
+        // the button pressed was that one.
+        bool restoreKeysPressed(UObject* button);
         void syncAimAssistChoice();
         void registerConversationLayout();
     }

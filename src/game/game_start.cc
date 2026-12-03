@@ -327,7 +327,7 @@ namespace dx::game {
                 pad.startGyroCalibration();
                 return true;
             }
-            return dx::padlayout::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
+            return dx::deusex::restoreKeysPressed(button) || dx::padlayout::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
         });
         dx::extension::setMouseReleaseHook(dx::padinventory::mouseReleased);
         dx::gamestate::install();

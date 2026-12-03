@@ -16,6 +16,7 @@
 #include "engine/world.h"
 #include "core/text.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -42,7 +43,7 @@ namespace dx {
             };
 
             struct InputState {
-                std::array<std::string, 256> bindings;
+                Bindings bindings;
                 std::array<bool, 256> down {};
                 std::array<float, 256> analog {};
                 std::vector<std::pair<std::string, float>> heldAxes;
@@ -305,6 +306,24 @@ namespace dx {
                 }
                 settings::write(config::user(), entries);
             }
+        }
+
+        Bindings defaultBindings()
+        {
+            Bindings bindings;
+            for (const auto& [key, command] : config::defaultKeys()) {
+                bindings[keyFromName(key)] = command;
+            }
+            for (const gamepad::Binding& entry : gamepad::defaultBindings()) {
+                bindings[entry.key] = entry.command;
+            }
+            return bindings;
+        }
+
+        void previewBindings(const Bindings& bindings, const std::function<void()>& show)
+        {
+            ScopedValue<Bindings> shown(input().bindings, bindings);
+            show();
         }
 
         std::string execute(UObject* context, const std::string& command)
@@ -664,7 +683,10 @@ namespace dx {
                 return {};
             }
             if (iequals(word, "keyname")) {
-                return keyName(static_cast<uint8_t>(std::atoi(rest.c_str())));
+                // The game's scripts list the keys bound to things with this. The controller's are
+                // not for its key screen to show or clear.
+                auto key = static_cast<uint8_t>(std::atoi(rest.c_str()));
+                return std::ranges::contains(gamepad::defaultBindings(), key, &gamepad::Binding::key) ? std::string() : keyName(key);
             }
             if (iequals(word, "keybinding")) {
                 return binding(keyFromName(rest));

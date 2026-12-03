@@ -296,12 +296,84 @@ namespace dx {
             return directory;
         }
 
-        void loadPreferred(Ini& ini, const std::filesystem::path& userFile, const std::filesystem::path& gameFile, const std::filesystem::path& fallbackFile)
+        // Returns whether neither the user's file nor the game's was there.
+        bool loadPreferred(Ini& ini, const std::filesystem::path& userFile, const std::filesystem::path& gameFile, const std::filesystem::path& fallbackFile)
         {
-            if (!ini.load(userFile) && !ini.load(gameFile)) {
+            bool found = ini.load(userFile) || ini.load(gameFile);
+            if (!found) {
                 ini.load(fallbackFile);
             }
             ini.path = userFile;
+            return !found;
+        }
+
+        std::span<const std::pair<const char*, const char*>> defaultKeys()
+        {
+            // The function keys keep the original's: the HUD and the game's screens name them. Tab
+            // moves between a menu's controls, so it has none.
+            static constexpr std::pair<const char*, const char*> keys[] = {
+                { "LeftMouse", "ParseLeftClick|Fire" },
+                { "RightMouse", "ParseRightClick" },
+                { "MiddleMouse", "DropItem" },
+                { "MouseWheelUp", "PrevBeltItem" },
+                { "MouseWheelDown", "NextBeltItem" },
+                { "MouseX", "Axis aMouseX Speed=6.0" },
+                { "MouseY", "Axis aMouseY Speed=6.0" },
+                { "W", "MoveForward" },
+                { "S", "MoveBackward" },
+                { "A", "StrafeLeft" },
+                { "D", "StrafeRight" },
+                { "Up", "MoveForward" },
+                { "Down", "MoveBackward" },
+                { "Left", "StrafeLeft" },
+                { "Right", "StrafeRight" },
+                { "Q", "LeanLeft" },
+                { "E", "LeanRight" },
+                { "Space", "Jump" },
+                { "C", "Duck" },
+                { "Ctrl", "Duck" },
+                { "Shift", "Walking" },
+                { "CapsLock", "ToggleWalk" },
+                { "F", "ParseRightClick" },
+                { "Enter", "ParseLeftClick|Fire" },
+                { "R", "ReloadWeapon" },
+                { "X", "SwitchAmmo" },
+                { "Z", "ToggleScope" },
+                { "V", "ToggleLaser" },
+                { "G", "DropItem" },
+                { "H", "PutInHand" },
+                { "I", "ShowInventoryWindow" },
+                { "J", "ShowGoalsWindow" },
+                { "M", "ShowImagesWindow" },
+                { "Home", "QuickSave" },
+                { "End", "QuickLoad" },
+                { "GreyStar", "Shot" },
+                { "Pause", "Pause" },
+                { "Escape", "ShowMainMenu" },
+                { "0", "ActivateBelt 0" },
+                { "1", "ActivateBelt 1" },
+                { "2", "ActivateBelt 2" },
+                { "3", "ActivateBelt 3" },
+                { "4", "ActivateBelt 4" },
+                { "5", "ActivateBelt 5" },
+                { "6", "ActivateBelt 6" },
+                { "7", "ActivateBelt 7" },
+                { "8", "ActivateBelt 8" },
+                { "9", "ActivateBelt 9" },
+                { "F1", "ShowInventoryWindow" },
+                { "F2", "ShowGoalsWindow" },
+                { "F3", "ActivateAugmentation 0" },
+                { "F4", "ActivateAugmentation 1" },
+                { "F5", "ActivateAugmentation 2" },
+                { "F6", "ActivateAugmentation 3" },
+                { "F7", "ActivateAugmentation 4" },
+                { "F8", "ActivateAugmentation 5" },
+                { "F9", "ActivateAugmentation 6" },
+                { "F10", "ActivateAugmentation 7" },
+                { "F11", "ActivateAugmentation 8" },
+                { "F12", "ActivateAugmentation 9" },
+            };
+            return keys;
         }
 
         void initialize(const std::filesystem::path& systemDirectory)
@@ -310,7 +382,17 @@ namespace dx {
             s.systemDirectory = systemDirectory;
             std::filesystem::path userDir = userDirectory();
             loadPreferred(s.system, userDir / "DeusEx.ini", systemDirectory / "DeusEx.ini", systemDirectory / "Default.ini");
-            loadPreferred(s.user, userDir / "User.ini", systemDirectory / "User.ini", systemDirectory / "DefUser.ini");
+            if (loadPreferred(s.user, userDir / "User.ini", systemDirectory / "User.ini", systemDirectory / "DefUser.ini")) {
+                // Nobody's own bindings: Ambrosia's replace the game's.
+                for (const auto& [key, command] : s.user.section("Engine.Input")) {
+                    if (!key.starts_with("Aliases[")) {
+                        s.user.set("Engine.Input", key, "");
+                    }
+                }
+                for (const auto& [key, command] : defaultKeys()) {
+                    s.user.set("Engine.Input", key, command);
+                }
+            }
             // What Ambrosia writes leaves out the keys and sections nothing reads (settings.h).
             s.system.leaveOut = [](std::string_view section, std::string_view key) { return settings::leftOut(settings::File::System, section, key); };
             s.user.leaveOut = [](std::string_view section, std::string_view key) { return settings::leftOut(settings::File::User, section, key); };

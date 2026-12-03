@@ -1229,7 +1229,7 @@ TEST_CASE("a crouching player walks off the edge of a crate", "[data]")
     dx::console::execute(player, "teleport 688 -395 -50 0");
     tick(*world, 20);
     REQUIRE(dx::actor::Location(player).z == Catch::Approx(-51.6f).margin(1.0f));
-    uint8_t duck = dx::console::keyFromName("X");
+    uint8_t duck = dx::console::keyFromName(dx::console::execute(nullptr, "KEYBINDING C") == "Duck" ? "C" : "X");
     uint8_t forward = dx::console::keyFromName("W");
     dx::console::key(duck, dx::IST_Press, 0);
     dx::console::key(forward, dx::IST_Press, 0);
@@ -1240,6 +1240,45 @@ TEST_CASE("a crouching player walks off the edge of a crate", "[data]")
     dx::console::key(duck, dx::IST_Release, 0);
     CHECK(location.x > 760.0f);
     CHECK(location.z == Catch::Approx(-123.2f).margin(1.0f));
+    releaseWorld(world, "01_NYC_UNATCOIsland");
+}
+
+TEST_CASE("Restore Defaults on the key screen shows the default keys, which OK saves and Cancel drops", "[data]")
+{
+    std::unique_ptr<dx::World> world = freshWorld("01_NYC_UNATCOIsland");
+    tick(*world, 5);
+    dx::console::Bindings before = dx::console::defaultBindings();
+    dx::console::previewBindings(before, [&] {
+        auto bound = [](const char* key) { return dx::console::binding(dx::console::keyFromName(key)); };
+        dx::console::execute(nullptr, "SET InputExt R LookUp");
+        dx::console::execute(nullptr, "SET InputExt N Jump");
+        dx::extension::setButtonHook(dx::deusex::restoreKeysPressed);
+        for (const char* close : { "CancelScreen", "SaveSettings" }) {
+            auto* root = dx::extension::rootWindow();
+            auto* screen = dx::vm::Call(root, dx::Name("InvokeMenuScreen")).obj(dx::objects::findClass("DeusEx.MenuScreenCustomizeKeys")).result<dx::UObject*>();
+            REQUIRE(dx::extension::topModal() == screen);
+            dx::UProperty* buttons = screen->cls->findProperty(dx::Name("actionButtons"));
+            dx::UProperty* window = buttons->structType->findProperty(dx::Name("btn"));
+            auto* restore = dx::cast<dx::extension::UButtonWindow>(*reinterpret_cast<dx::UObject**>(screen->propertyAddress(dx::Name("actionButtons"), 2) + window->offset));
+            REQUIRE(restore != nullptr);
+            restore->activate(dx::IK_Enter);
+            // Row 23 is Reload Weapon.
+            CHECK(*dx::script::field<std::string>(screen, "MenuValues1", 23) == "R");
+            CHECK(dx::script::field<std::string>(screen, "MenuValues2", 23)->empty());
+            CHECK(bound("R") == "LookUp");
+            dx::vm::Call(screen, dx::Name(close)).run();
+            if (std::string(close) == "CancelScreen") {
+                CHECK(bound("R") == "LookUp");
+                CHECK(bound("N") == "Jump");
+            } else {
+                CHECK(bound("R") == "ReloadWeapon");
+                CHECK(bound("N").empty());
+                CHECK(dx::config::user().get("Engine.Input", "R") == "ReloadWeapon");
+                dx::vm::Call(root, dx::Name("PopWindow")).run();
+            }
+        }
+        dx::extension::setButtonHook({});
+    });
     releaseWorld(world, "01_NYC_UNATCOIsland");
 }
 

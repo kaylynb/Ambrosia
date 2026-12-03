@@ -2,6 +2,7 @@
 
 #include "core/object.h"
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -10,6 +11,12 @@ namespace dx {
     namespace console {
         std::string execute(UObject* context, const std::string& command);
         void loadBindings();
+        // The command bound to each key.
+        using Bindings = std::array<std::string, 256>;
+        // The default bindings of the keyboard, mouse and controller.
+        Bindings defaultBindings();
+        // Runs `show` with these bindings in place of the player's, which come back after it.
+        void previewBindings(const Bindings& bindings, const std::function<void()>& show);
         bool key(uint8_t key, uint8_t action, float delta);
         // Current position of an analog input such as a gamepad stick; readInput feeds it to
         // the key's binding each tick as value * deltaSeconds.

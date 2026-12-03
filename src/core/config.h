@@ -7,8 +7,10 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace dx {
@@ -41,6 +43,9 @@ namespace dx {
         std::filesystem::path findGameRoot();
         std::filesystem::path userDirectory();
         void initialize(const std::filesystem::path& systemDirectory);
+        // The keyboard and mouse's default bindings, as [Engine.Input] keeps them. A key not here
+        // has none.
+        std::span<const std::pair<const char*, const char*>> defaultKeys();
         Ini& system();
         Ini& user();
         Ini* forName(Name configName);

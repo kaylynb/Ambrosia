@@ -51,6 +51,7 @@ None of these changes gameplay.
 | Layout | Immediate | Once a frame, so script reads of `x`, `y`, `width` or `height` right after a change see the old values (delays `CreditsScrollWindow`'s end check by a frame) |
 | Conversations | Speech and replies start at the left edge of the lower letterbox, with no scrolling | Speech is centered as a short line or a limited-width column; replies share a left edge in a centered column, and the letterbox scrolls, with a slim scrollbar, to keep the focused reply visible without moving the 3D view. `CenteredConversations=False` in the video section, or `set ini:Engine.Engine.ViewportManager CenteredConversations False` in the console, restores the original layout |
 | Right-click in lists | Doesn't select | Selects rows |
+| Default keys | 2000's layout | Modern layout; keys imported from the original are kept until Restore Defaults |
 | Console line (console, `Say`) | Typed only | Ctrl+V pastes the system clipboard as one line: line breaks and tabs become spaces, `~` and `` ` `` are dropped |
 | Game Options | UI/Menu Background row (`UIBackground`) | Row removed; menus draw over the 3D view. A saved non-zero `UIBackground` still applies. |
 | Sound Settings | Sample Rate, Sound Quality, Reverse Stereo, Dolby Surround, 3D Hardware Support | Removed and their ini keys ignored; mixing is at the device's rate. Where Steam Audio loads, the Audio Mixer row (HRTF, below) takes Sample Rate's place. |

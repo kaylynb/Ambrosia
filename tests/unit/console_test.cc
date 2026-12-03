@@ -1,4 +1,5 @@
 #include "core/config.h"
+#include "fixtures.h"
 #include "test_paths.h"
 #include "core/objects.h"
 #include "core/vm.h"
@@ -59,6 +60,27 @@ TEST_CASE("SET InputExt rebinds a key and saves it to the user ini", "[data]")
     CHECK(sectionValue(dx::config::user().path, "Engine.Input", "N") == "ShowGoalsWindow");
     dx::console::execute(nullptr, "SET InputExt N " + original);
     CHECK(sectionValue(dx::config::user().path, "Engine.Input", "N") == original);
+}
+
+TEST_CASE("a first run takes Ambrosia's keys, or those imported from the original's User.ini", "[data]")
+{
+    dx::engine::initialize(dx::test::gameData());
+    {
+        dx::test::ConfigSnapshot settings;
+        dx::test::TempDir system("first-run");
+        std::error_code ignored;
+        std::filesystem::remove(dx::config::userDirectory() / "User.ini", ignored);
+        std::ofstream(system / "DefUser.ini") << "[Engine.Input]\nR=LookUp\nTab=DropItem\n";
+        dx::config::user() = {};
+        dx::config::initialize(system.path());
+        CHECK(dx::config::user().get("Engine.Input", "R") == "ReloadWeapon");
+        CHECK(dx::config::user().get("Engine.Input", "Tab") == "");
+        std::ofstream(system / "User.ini") << "[Engine.Input]\nR=LookUp\n";
+        dx::config::user() = {};
+        dx::config::initialize(system.path());
+        CHECK(dx::config::user().get("Engine.Input", "R") == "LookUp");
+        dx::config::initialize(dx::test::gameData() + "/System");
+    }
 }
 
 TEST_CASE("set of a config property updates the class default and persists it", "[data]")

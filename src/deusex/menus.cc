@@ -7,6 +7,7 @@
 #include "deusex/script.h"
 #include "deusex/ui.h"
 #include "core/gc.h"
+#include "engine/console.h"
 #include "engine/resources.h"
 #include "extension/extension.h"
 #include "extension/windows.h"
@@ -487,6 +488,39 @@ namespace dx::deusex {
                 removeIgnoredChoices(screen->defaultObject);
             }
         }
+    }
+
+    bool restoreKeysPressed(UObject* button)
+    {
+        UObject* screen = extension::topModal();
+        if (!button || !script::isA(screen, "MenuScreenCustomizeKeys")) {
+            return false;
+        }
+        UProperty* buttons = screen->cls->findProperty(Name("actionButtons"));
+        UProperty* action = buttons && buttons->structType ? buttons->structType->findProperty(Name("action")) : nullptr;
+        UProperty* window = buttons && buttons->structType ? buttons->structType->findProperty(Name("btn")) : nullptr;
+        if (!action || !window) {
+            return false;
+        }
+        constexpr uint8_t reset = 3; // AB_Reset
+        bool pressed = false;
+        for (int i = 0; i < buttons->arrayDim; i++) {
+            uint8_t* entry = screen->propertyAddress(Name("actionButtons"), i);
+            pressed |= entry[action->offset] == reset && *reinterpret_cast<UObject**>(entry + window->offset) == button;
+        }
+        if (!pressed) {
+            return false;
+        }
+        // The screen lists the bindings in effect, and saves the commands pending on OK.
+        console::Bindings defaults = console::defaultBindings();
+        console::previewBindings(defaults, [&] { vm::Call(screen, Name("ResetToDefaults")).run(); });
+        for (size_t i = 1; i < defaults.size(); i++) {
+            auto key = static_cast<uint8_t>(i);
+            if (console::binding(key) != defaults[i]) {
+                vm::Call(screen, Name("AddPending")).s("SET InputExt " + console::keyName(key) + " " + defaults[i]).run();
+            }
+        }
+        return true;
     }
 
     namespace {
