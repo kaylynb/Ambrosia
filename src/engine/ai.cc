@@ -735,17 +735,7 @@ namespace dx {
 
     uint32_t aiEventHash(Name eventName)
     {
-        const std::array<uint32_t, 256>& table = crcTable;
-        uint32_t crc = 0;
-        for (const char* text = eventName.c_str(); *text; text++) {
-            uint32_t c = static_cast<unsigned char>(*text);
-            if (c >= 'a' && c <= 'z') {
-                c -= 0x20;
-            }
-            crc = (crc >> 8) ^ table[(crc ^ (c & 0xff)) & 0xff];
-            crc = (crc >> 8) ^ table[(crc ^ (c >> 8)) & 0xff];
-        }
-        return crc;
+        return nameHash(eventName.str());
     }
 
     UEventManager* aiEventManager()

@@ -1,5 +1,6 @@
 #include "extension/windows.h"
 
+#include "core/crc.h"
 #include "core/objects.h"
 #include "core/reader.h"
 
@@ -67,14 +68,14 @@ namespace dx::extension {
             "rotatorValue",
         };
 
-        int32_t bucketOf(Name name)
+        int32_t hashOf(Name name)
         {
-            const std::string& text = name.str();
-            uint32_t hash = 0;
-            for (char c : text) {
-                hash = hash * 31u + static_cast<uint32_t>(std::tolower(static_cast<unsigned char>(c)));
-            }
-            return static_cast<int32_t>(hash % HashSize);
+            return static_cast<int32_t>(nameHash(name.str()));
+        }
+
+        int32_t bucketOf(int32_t hash)
+        {
+            return hash & (HashSize - 1);
         }
 
         UFlagBase* self(UObject* object)
@@ -82,14 +83,38 @@ namespace dx::extension {
             return cast<UFlagBase>(object);
         }
 
+        // Where a flag is in the table, or where it would go: the link that leads to it.
+        struct Place {
+            UObject*& link;
+            UObject* flag;
+        };
+
+        // XFlagBase::FindName. Saved games hold the table as it is, and the original only finds
+        // a flag in the bucket of its name's hash, in a chain ordered by hash and then type.
+        Place findPlace(UObject* base, Name name, int32_t hash, uint8_t type)
+        {
+            UObject** link = &flagbase::hashTable(base, bucketOf(hash));
+            while (UObject* flag = *link) {
+                int32_t flagHash = flag::flagHash(flag);
+                if (flagHash > hash) {
+                    break;
+                }
+                if (flagHash == hash && flag::FlagName(flag) == name) {
+                    if (flag::flagType(flag) == type) {
+                        return { *link, flag };
+                    }
+                    if (flag::flagType(flag) > type) {
+                        break;
+                    }
+                }
+                link = &flag::nextFlag(flag);
+            }
+            return { *link, nullptr };
+        }
+
         UObject* findFlag(UObject* base, Name name, uint8_t type)
         {
-            for (UObject* flag = flagbase::hashTable(base, bucketOf(name)); flag; flag = flag::nextFlag(flag)) {
-                if (flag::FlagName(flag) == name && flag::flagType(flag) == type) {
-                    return flag;
-                }
-            }
-            return nullptr;
+            return findPlace(base, name, hashOf(name), type).flag;
         }
 
         uint8_t* valueOf(UObject* flag, uint8_t type)
@@ -102,7 +127,8 @@ namespace dx::extension {
 
         UObject* obtainFlag(UObject* base, Name name, uint8_t type, bool add, bool hasExpiration, int32_t expiration)
         {
-            UObject* flag = findFlag(base, name, type);
+            int32_t hash = hashOf(name);
+            UObject* flag = findPlace(base, name, hash, type).flag;
             if (flag) {
                 if (hasExpiration) {
                     flag::expiration(flag) = expiration;
@@ -117,20 +143,20 @@ namespace dx::extension {
                 return nullptr;
             }
             flag = objects::newObject(cls, base, Name(), RF_Transient);
-            int32_t bucket = bucketOf(name);
             flag::FlagName(flag) = name;
-            flag::flagHash(flag) = bucket;
+            flag::flagHash(flag) = hash;
             flag::FlagBase(flag) = base;
             flag::flagType(flag) = type;
             flag::expiration(flag) = hasExpiration ? expiration : flagbase::defaultFlagExpiration(base);
-            flag::nextFlag(flag) = flagbase::hashTable(base, bucket);
-            flagbase::hashTable(base, bucket) = flag;
+            UObject*& link = findPlace(base, name, hash, type).link;
+            flag::nextFlag(flag) = link;
+            link = flag;
             return flag;
         }
 
         bool deleteFlag(UObject* base, Name name, uint8_t type)
         {
-            int32_t bucket = bucketOf(name);
+            int32_t bucket = bucketOf(hashOf(name));
             UObject* previous = nullptr;
             for (UObject* flag = flagbase::hashTable(base, bucket); flag; flag = flag::nextFlag(flag)) {
                 if (flag::FlagName(flag) == name && flag::flagType(flag) == type) {

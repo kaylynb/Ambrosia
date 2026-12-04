@@ -1,3 +1,4 @@
+#include "core/crc.h"
 #include "core/objects.h"
 #include "test_paths.h"
 #include "core/package_writer.h"
@@ -714,5 +715,58 @@ TEST_CASE("a conversation finished after a save plays again once the save is loa
             }
         }
         CHECK(notes == 0);
+    }
+}
+
+namespace {
+    // Whether the flags are where the original looks for them: in the bucket of the name's hash,
+    // ordered by hash.
+    void checkFlagTable(dx::UObject* base, int& count)
+    {
+        for (int bucket = 0; bucket < 64; bucket++) {
+            dx::UObject* previous = nullptr;
+            for (dx::UObject* flag = dx::flagbase::hashTable(base, bucket); flag; flag = dx::flag::nextFlag(flag)) {
+                int32_t hash = static_cast<int32_t>(dx::nameHash(dx::flag::FlagName(flag).str()));
+                INFO(dx::flag::FlagName(flag).str());
+                CHECK(dx::flag::flagHash(flag) == hash);
+                CHECK((hash & 63) == bucket);
+                if (previous) {
+                    CHECK(dx::flag::flagHash(previous) <= hash);
+                }
+                previous = flag;
+                count++;
+            }
+        }
+    }
+}
+
+TEST_CASE("a save has its flags where the original looks for them", "[data]")
+{
+    const char* map = "01_NYC_UNATCOIsland";
+    dx::test::SaveRoot saves("savegame-flags");
+    dx::test::PackageGuard maps(map);
+    dx::test::LevelChanges game;
+    REQUIRE(game.open(map, false));
+
+    dx::UObject* player = game.world->player();
+    REQUIRE(player != nullptr);
+    dx::UObject* base = prop<dx::UObject*>(player, "FlagBase");
+    for (int i = 0; i < 200; i++) {
+        dx::vm::Call(base, dx::Name("SetBool")).n(dx::Name("SaveFlag" + std::to_string(i))).b(true).b(true).run();
+    }
+    int count = 0;
+    checkFlagTable(base, count);
+    REQUIRE(count >= 200);
+
+    REQUIRE(dx::savegame::saveGame(*game.world, 5, "flags"));
+
+    REQUIRE(game.load(5));
+    player = game.world->player();
+    REQUIRE(player != nullptr);
+    int restored = 0;
+    checkFlagTable(prop<dx::UObject*>(player, "FlagBase"), restored);
+    CHECK(restored >= 200);
+    for (int i = 0; i < 200; i++) {
+        CHECK(flagValue(player, ("SaveFlag" + std::to_string(i)).c_str()));
     }
 }

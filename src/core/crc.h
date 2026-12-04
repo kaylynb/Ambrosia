@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace dx {
     // Unreal's CRC table (GCRCTable): the CRC-32 polynomial 0x04C11DB7 worked most significant
@@ -17,4 +18,19 @@ namespace dx {
         }
         return table;
     }();
+
+    // Unreal's hash of a name (appStrihash): the CRC of its upper-cased characters, two bytes each.
+    constexpr uint32_t nameHash(std::string_view text)
+    {
+        uint32_t crc = 0;
+        for (char character : text) {
+            uint32_t c = static_cast<unsigned char>(character);
+            if (c >= 'a' && c <= 'z') {
+                c -= 0x20;
+            }
+            crc = (crc >> 8) ^ crcTable[(crc ^ c) & 0xff];
+            crc = (crc >> 8) ^ crcTable[crc & 0xff];
+        }
+        return crc;
+    }
 }
