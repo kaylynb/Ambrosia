@@ -11,7 +11,6 @@ Ambrosia purposely behaves differently from Deus Ex GOTY 1112fm in some areas:
 | `ULevel::MoveActor` | Sends `BumpWall` | Doesn't (unused by Deus Ex) |
 | `AActor::physMovingBrush` | Clamps `KeyNum` above 7 to 8 | Clamps to 7; no map reaches it |
 | BSP traces and point checks | Single precision | Double precision; only matters exactly on a boundary |
-| Conversation binding | `ownerRefCount` carries over | Read again on level load, with everything else playing a conversation sets, as conversations stay loaded between maps |
 | `DumpLocation` natives | Return the location data | Return empty values (debug only) |
 | AI event scoring | Stops after 2 ms of real time per tick; the receivers not reached miss that round | Every receiver every tick, so play does not depend on how fast the machine is |
 | Melee weapons (optional, off by default) | One swing per press of the attack button | Controls' Repeat Melee Attacks row (`RepeatMelee`): holding the button keeps swinging, as it keeps firing guns |
