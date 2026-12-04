@@ -1709,7 +1709,8 @@ namespace dx {
             return 0;
         }
 
-        bool directionReachable(UObject* self, const Vector& focus, int32_t yaw, int32_t pitch, float minDist, float maxDist, Vector* bestDest)
+        // focus is a copy: callers pass the pawn's own location, which changes as it is walked here.
+        bool directionReachable(UObject* self, Vector focus, int32_t yaw, int32_t pitch, float minDist, float maxDist, Vector* bestDest)
         {
             float minimumSquared = minDist * minDist;
             float maximumSquared = maxDist * maxDist;

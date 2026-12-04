@@ -343,6 +343,28 @@ TEST_CASE("AIDirectionReachable walks the direction until it is between the dist
     CHECK(best == dx::Vector { 1, 2, 3 });
 }
 
+TEST_CASE("AIPickRandomDestination measures the distances from where the pawn started", "[data]")
+{
+    Island island;
+    dx::UObject* player = island.world->player();
+    dx::actor::Physics(player) = dx::PHYS_Walking;
+    dx::Vector start = dx::actor::Location(player);
+    REQUIRE(island.world->fastLineCheck(start + dx::Vector { 400, 0, 0 }, start));
+    // A distribution of 1 always gives the central direction. A multiplier below 1 looks further
+    // and then walks back to that part of the way.
+    for (float multiplier : { 1.0f, 0.5f }) {
+        dx::Vector best = start;
+        dx::vm::Call call(player, dx::Name("AIPickRandomDestination"));
+        call.f(100.0f).f(200.0f).i(0).f(1.0f).i(0).f(1.0f).i(1).f(multiplier).v(best).run();
+        best = *reinterpret_cast<dx::Vector*>(call.parameter(8));
+        CHECK(boolResult(call));
+        double distance = std::sqrt((best.x - start.x) * (best.x - start.x) + (best.y - start.y) * (best.y - start.y));
+        CHECK(distance >= 100.0);
+        CHECK(distance <= 225.0);
+        CHECK(dx::actor::Location(player) == start);
+    }
+}
+
 TEST_CASE("FindStairRotation eases the view pitch toward level on flat ground", "[data]")
 {
     Island island;
