@@ -636,3 +636,83 @@ TEST_CASE("a saved level whose data runs past the end of the file makes loadMap 
     unloadMaps();
     dx::savegame::deleteCurrent();
 }
+
+namespace {
+    template <typename T>
+    T& prop(dx::UObject* object, const char* name)
+    {
+        uint8_t* address = object->propertyAddress(dx::Name(name));
+        REQUIRE(address != nullptr);
+        return *reinterpret_cast<T*>(address);
+    }
+}
+
+TEST_CASE("a conversation finished after a save plays again once the save is loaded", "[data]")
+{
+    const char* map = "01_NYC_UNATCOHQ";
+    dx::test::SaveRoot saves("savegame-conversation");
+    dx::test::PackageGuard maps(map);
+    dx::test::LevelChanges game;
+    REQUIRE(game.open(map, false));
+
+    // Manderley's briefing starts only by coming near him, which the scripts refuse for ten
+    // seconds after it last ended.
+    auto briefing = [&game]() -> dx::UObject* {
+        constexpr uint8_t IM_Radius = 3;
+        dx::vm::Call call(game.world->player(), dx::Name("GetActiveConversation"));
+        REQUIRE(call.valid());
+        return call.obj(findActor(*game.world, "JosephManderley0")).byte(IM_Radius).result<dx::UObject*>();
+    };
+    {
+        dx::UObject* player = game.world->player();
+        REQUIRE(player != nullptr);
+        dx::UObject* manderley = findActor(*game.world, "JosephManderley0");
+        REQUIRE(manderley != nullptr);
+        dx::actor::Location(player) = dx::actor::Location(manderley) + dx::Vector { 60.0f, 0.0f, 0.0f };
+        dx::vm::Call(prop<dx::UObject*>(player, "FlagBase"), dx::Name("SetBool")).n(dx::Name("M01ReadyForBriefing")).b(true).b(true).run();
+    }
+    dx::UObject* conversation = briefing();
+    REQUIRE(conversation != nullptr);
+    REQUIRE(prop<dx::Name>(conversation, "conName") == dx::Name("M02Briefing"));
+    int32_t radius = prop<int32_t>(conversation, "radiusDistance");
+    REQUIRE(dx::savegame::saveGame(*game.world, 5, "before the briefing"));
+
+    for (int round = 0; round < 2; round++) {
+        INFO("load " << round);
+        dx::UObject* player = game.world->player();
+        // As if the briefing ended 100 seconds after the save.
+        dx::levelinfo::TimeSeconds(game.world->levelInfo) += 100.0f;
+        dx::UClass* playClass = dx::objects::findClass("DeusEx.ConPlay");
+        dx::objects::flushLoads();
+        dx::UObject* play = game.world->spawn(playClass, nullptr, dx::Name(), dx::actor::Location(player), {}, nullptr, true);
+        REQUIRE(play != nullptr);
+        dx::vm::Call(play, dx::Name("SetConversation")).obj(conversation).run();
+        prop<dx::UObject*>(play, "player") = player;
+        dx::vm::Call(play, dx::Name("SetPlayedFlag")).run();
+        REQUIRE(prop<float>(conversation, "lastPlayedTime") > 0.0f);
+        REQUIRE(briefing() != conversation);
+        // What a load in the middle of a conversation leaves, and what its events keep.
+        prop<int32_t>(conversation, "radiusDistance") = 17;
+        int notes = 0;
+        for (dx::UObject* event = prop<dx::UObject*>(conversation, "eventList"); event; event = prop<dx::UObject*>(event, "nextEvent")) {
+            if (event->isA(dx::Name("ConEventAddNote"))) {
+                prop<uint32_t>(event, "bNoteAdded") = 1;
+                notes++;
+            }
+        }
+
+        REQUIRE(game.load(5));
+        conversation = briefing();
+        REQUIRE(conversation != nullptr);
+        CHECK(prop<dx::Name>(conversation, "conName") == dx::Name("M02Briefing"));
+        CHECK(prop<float>(conversation, "lastPlayedTime") == 0.0f);
+        CHECK(prop<int32_t>(conversation, "radiusDistance") == radius);
+        for (dx::UObject* event = prop<dx::UObject*>(conversation, "eventList"); event; event = prop<dx::UObject*>(event, "nextEvent")) {
+            if (event->isA(dx::Name("ConEventAddNote"))) {
+                CHECK(prop<uint32_t>(event, "bNoteAdded") == 0);
+                notes--;
+            }
+        }
+        CHECK(notes == 0);
+    }
+}

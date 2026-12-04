@@ -935,6 +935,14 @@ namespace dx {
             }
         }
 
+        void reload(UObject* object)
+        {
+            if (object && object->linker && object->exportRef > 0) {
+                object->loaded = false;
+                ensureLoaded(object);
+            }
+        }
+
         // A fresh property block for the object, laid out by layout and copied from defaults
         // unless the object is those defaults. A block it already had is torn down first, by the
         // class that built it.

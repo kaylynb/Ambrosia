@@ -110,6 +110,10 @@ namespace dx {
         // The table, by slot. Slots of deleted objects hold None.
         const std::vector<UObject*>& all();
         void ensureLoaded(UObject* object);
+        // Reads a package's object again, so its properties are what the package gives it and
+        // nothing set since remains. An object made in play, which has no package to read from,
+        // is left as it is.
+        void reload(UObject* object);
         void flushLoads();
         // Loads every export of a package, then whatever loading them queued.
         void loadAllExports(Linker* linker);

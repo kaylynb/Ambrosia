@@ -33,6 +33,8 @@ namespace dx::extension {
     public:
         void serialize(Reader& reader, Linker&) override
         {
+            // Conversations are read again with each level.
+            labels.clear();
             int32_t count = reader.index();
             for (int32_t i = 0; i < count; i++) {
                 labels.push_back(reader.string());

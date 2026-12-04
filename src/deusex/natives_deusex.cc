@@ -750,10 +750,13 @@ namespace dx {
                 if (!conversation) {
                     continue;
                 }
-                objects::ensureLoaded(conversation);
-                // The original loads the conversations afresh with each map, so no owners are counted yet.
-                if (int32_t* count = ownerRefCount(conversation)) {
-                    *count = 0;
+                // The original loads the conversations afresh with each map. Here they stay
+                // loaded, so what playing them set is put back: when one last ended, which is in
+                // the future once an earlier save is loaded and keeps it from starting, its owner
+                // count, and the notes its events have added.
+                objects::reload(conversation);
+                for (UObject* event = objectField(conversation, "eventList"); event; event = objectField(event, "nextEvent")) {
+                    objects::reload(event);
                 }
                 uint8_t* eventList = field(conversation, "eventList");
                 if (!eventList) {
