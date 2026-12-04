@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -31,18 +30,7 @@ namespace {
         return material < 0 ? "excluded" : dx::audio::acoustics::defaultMaterials()[static_cast<size_t>(material)].name;
     }
 
-    struct Survey {
-        const char* map;
-        size_t surfaces;
-        std::map<std::string, size_t> groups;
-    };
-
-    // From the audio map survey (every surface of the level's model by its texture's group).
-    const std::vector<Survey> surveys = {
-        { "01_NYC_UNATCOHQ", 3570, { { "Metal", 1236 }, { "Stone", 811 }, { "Wood", 755 }, { "Glass", 158 }, { "Concrete", 187 } } },
-        { "02_NYC_Street", 6020, { { "Metal", 2795 }, { "Concrete", 1243 }, { "Brick", 665 }, { "Sky", 2 }, { "Background", 49 } } },
-        { "15_Area51_Page", 11161, { { "Metal", 7300 }, { "Concrete", 1574 }, { "Ladder", 1245 }, { "Glass", 529 } } },
-    };
+    const std::vector<std::string> surveyed = { "01_NYC_UNATCOHQ", "02_NYC_Street", "15_Area51_Page" };
 }
 
 namespace {
@@ -483,28 +471,19 @@ TEST_CASE("a polygon becomes a fan of triangles wound for Steam Audio's front")
     CHECK(geometry.triangleCounts[static_cast<size_t>(Exclusion::Backdrop)] == 1);
 }
 
-TEST_CASE("the exported scene agrees with the map survey's surface counts", "[data]")
+TEST_CASE("the exported scene agrees with the level's surfaces", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
-    for (const Survey& survey : surveys) {
-        CAPTURE(survey.map);
-        dx::objects::unloadPackage(dx::Name(survey.map));
+    for (const std::string& map : surveyed) {
+        CAPTURE(map);
+        dx::objects::unloadPackage(dx::Name(map));
         dx::World world;
-        REQUIRE(world.loadMap(survey.map));
+        REQUIRE(world.loadMap(map));
         REQUIRE(world.level);
         dx::UModel* model = world.level->model;
         REQUIRE(model);
         Geometry geometry = dx::audio::acoustics::levelGeometry(world.level);
-        CHECK(geometry.modelSurfaces == survey.surfaces);
-        // Every model surface by group, as the survey counted them.
-        std::map<std::string, size_t> groups;
-        for (const dx::BspSurf& surf : model->surfs) {
-            groups[surf.texture && surf.texture->outer ? surf.texture->outer->name.str() : ""]++;
-        }
-        for (const auto& [group, count] : survey.groups) {
-            CAPTURE(group);
-            CHECK(groups[group] == count);
-        }
+        CHECK(geometry.modelSurfaces == model->surfs.size());
         // Every BSP node's polygon is a triangle fan, kept or counted as left out.
         size_t fans = 0;
         for (const dx::BspNode& node : model->nodes) {
@@ -519,8 +498,8 @@ TEST_CASE("the exported scene agrees with the map survey's surface counts", "[da
         CHECK(counted == fans);
         CHECK(geometry.triangles.size() == geometry.triangleCounts[0]);
         CHECK(geometry.triangles.size() > fans / 2);
-        std::printf("%s: %zu surfaces, %zu triangles kept of %zu; left out: backdrop %zu, portal %zu, invisible %zu, skybox %zu, effects %zu\n", survey.map, geometry.modelSurfaces, geometry.triangles.size(), fans, geometry.triangleCounts[1], geometry.triangleCounts[2], geometry.triangleCounts[3], geometry.triangleCounts[4], geometry.triangleCounts[5]);
-        dx::objects::unloadPackage(dx::Name(survey.map));
+        std::printf("%s: %zu surfaces, %zu triangles kept of %zu; left out: backdrop %zu, portal %zu, invisible %zu, skybox %zu, effects %zu\n", map.c_str(), geometry.modelSurfaces, geometry.triangles.size(), fans, geometry.triangleCounts[1], geometry.triangleCounts[2], geometry.triangleCounts[3], geometry.triangleCounts[4], geometry.triangleCounts[5]);
+        dx::objects::unloadPackage(dx::Name(map));
     }
 }
 

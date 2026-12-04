@@ -1081,11 +1081,16 @@ TEST_CASE("modulated GC style leaves text drawing unmodulated", "[data]")
 TEST_CASE("Conversation sound length uses the first MP3 frame bitrate over the whole data size", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
-    dx::UObject* sound = dx::objects::loadObject("DeusExConAudioMission01.ConAudioMission01_576", nullptr);
+    dx::UClass* soundClass = dx::objects::findClass("Engine.Sound");
     dx::UClass* eventClass = dx::objects::findClass("ConSys.ConEventSpeech");
-    dx::objects::flushLoads();
-    REQUIRE(sound != nullptr);
+    REQUIRE(soundClass != nullptr);
     REQUIRE(eventClass != nullptr);
+    dx::USound* sound = dx::cast<dx::USound>(dx::objects::newObject(soundClass, dx::objects::packageObject(dx::Name("Transient")), dx::Name("SoundLengthSound"), 0));
+    REQUIRE(sound != nullptr);
+    // MPEG 1 layer 3 at 48 kbit/s, then data a later frame's bitrate would be read from.
+    sound->bytes.assign(61464, 0xff);
+    sound->bytes[1] = 0xfb;
+    sound->bytes[2] = 0x30;
     dx::UObject* event = dx::objects::newObject(eventClass, dx::objects::packageObject(dx::Name("Transient")), dx::Name("SoundLengthEvent"), 0);
     dx::vm::Call call(event, dx::Name("GetSoundLength"));
     call.obj(sound);

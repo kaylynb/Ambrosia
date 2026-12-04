@@ -129,7 +129,14 @@ TEST_CASE("exported floats that six decimals cannot represent keep full precisio
     dx::UClass* cat = dx::objects::findClass("DeusEx.Cat");
     REQUIRE(cat != nullptr);
     dx::UClass* parent = cat->superClass();
+    dx::UProperty* property = cat->findProperty(dx::Name("WalkingSpeed"));
+    REQUIRE(property != nullptr);
+    // A ninth, which the stock game has here but mods' rebuilt scripts round to 0.111111.
+    float& speed = *reinterpret_cast<float*>(cat->defaultObject->data + property->offset);
+    float shipped = speed;
+    speed = 1.0f / 9.0f;
     std::string text = dx::compiler::exportProperties(cat, cat->defaultObject->data, parent, parent->defaultObject->data, 4);
+    speed = shipped;
     std::string key = "     WalkingSpeed=";
     size_t at = text.find(key);
     REQUIRE(at != std::string::npos);

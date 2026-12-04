@@ -296,13 +296,14 @@ TEST_CASE("shipped conversations exported to .con round trip byte for byte throu
     dx::test::PackageGuard conText("DeusExConText");
     std::filesystem::path root = scratch("roundtrip") / "DeusExConversations";
     std::vector<std::string> files = dx::compiler::packageConFiles("DeusExConversations");
-    REQUIRE(files.size() == 35);
-    CHECK(files.front() == "Mission0.Con");
+    // The stock game has 35; mods add their own.
+    REQUIRE(files.size() >= 35);
     dx::Linker* textLinker = dx::objects::loadPackage(dx::Name("DeusExConText"));
     REQUIRE(textLinker != nullptr);
     std::map<int32_t, int32_t> types;
     for (const char* name : { "Intro.Con", "Mission0.Con", "Mission0_Infolink.Con", "NYC_Clinic_Shared.Con", "Mission2_Infolink.Con" }) {
         INFO(name);
+        CHECK(std::find(files.begin(), files.end(), name) != files.end());
         std::vector<std::string> log;
         REQUIRE(dx::compiler::exportPackageConFile("DeusExConversations", name, root, log));
         std::vector<uint8_t> original = readBytes(root / name);
