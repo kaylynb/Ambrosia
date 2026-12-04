@@ -1,6 +1,6 @@
 # Fonts
 
-`NimbusSansNarrow-Regular.ttf` and `NimbusSansNarrow-Bold.ttf` are by URW++, unmodified from
-[ArtifexSoftware/urw-base35-fonts](https://github.com/ArtifexSoftware/urw-base35-fonts), under the
-GNU AGPL version 3 (`LICENSE` and `COPYING`). They stand in for the game's own conversation fonts
-when Conversation Font is Sharp (`src/deusex/conversation_font.cc`).
+`Share-Regular.ttf` and `Share-Bold.ttf` are by Ralph du Carrois (Carrois Type Design), unmodified
+from [google/fonts](https://github.com/google/fonts/tree/main/ofl/share), under the SIL Open Font
+License 1.1 (`OFL.txt`). They resemble the game's small conversation font, and stand in for its
+conversation fonts when Conversation Font is Sharp (`src/deusex/conversation_font.cc`).

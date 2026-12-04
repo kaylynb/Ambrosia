@@ -122,8 +122,8 @@ file(GLOB DX_GAMEPAD_GLYPHS CONFIGURE_DEPENDS
 embed_files(${CMAKE_CURRENT_BINARY_DIR}/gamepad_glyphs.cc gamepadGlyphs ${DX_GAMEPAD_GLYPHS})
 embed_files(${CMAKE_CURRENT_BINARY_DIR}/known_logins.cc knownLogins ${CMAKE_SOURCE_DIR}/assets/deusex/known_logins.tsv)
 embed_files(${CMAKE_CURRENT_BINARY_DIR}/fonts.cc fonts
-  ${CMAKE_SOURCE_DIR}/assets/fonts/NimbusSansNarrow-Regular.ttf
-  ${CMAKE_SOURCE_DIR}/assets/fonts/NimbusSansNarrow-Bold.ttf)
+  ${CMAKE_SOURCE_DIR}/assets/fonts/Share-Regular.ttf
+  ${CMAKE_SOURCE_DIR}/assets/fonts/Share-Bold.ttf)
 add_library(dx-deusex STATIC ${DX_DEUSEX_SOURCES} ${CMAKE_CURRENT_BINARY_DIR}/fonts.cc ${CMAKE_CURRENT_BINARY_DIR}/gamepad_glyphs.cc ${CMAKE_CURRENT_BINARY_DIR}/known_logins.cc)
 # The menu backdrops are the same pixels on every platform only if no multiply and add is fused
 # into one rounding (GCC fuses them on ARM by default); MSVC fuses none unless asked.

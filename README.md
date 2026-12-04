@@ -152,8 +152,8 @@ The editor uses the fonts embedded in Dear ImGui:
 [ProggyForever](https://github.com/ocornut/proggyforever) by Disco Hello and
 Tristan Grimmer, both under the MIT License. The game's own text uses the
 fonts in the Deus Ex data, except the sharp conversation font, which is
-[Nimbus Sans Narrow](https://github.com/ArtifexSoftware/urw-base35-fonts) by
-URW++ under the GNU AGPL. See `assets/fonts/LICENSE`.
+[Share](https://github.com/google/fonts/tree/main/ofl/share) by Ralph du Carrois
+under the SIL Open Font License. See `assets/fonts/OFL.txt`.
 
 Vendored libraries, each under its own license in `vendor/`:
 [SDL](https://www.libsdl.org) (zlib),

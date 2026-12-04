@@ -159,10 +159,10 @@ namespace dx::conversationfont {
         };
 
         static std::array<Replacement, 4> replacements { {
-            { "DeusExUI.FontConversation", "NimbusSansNarrow-Regular", {} },
-            { "DeusExUI.FontConversationBold", "NimbusSansNarrow-Bold", {} },
-            { "DeusExUI.FontConversationLarge", "NimbusSansNarrow-Regular", {} },
-            { "DeusExUI.FontConversationLargeBold", "NimbusSansNarrow-Bold", {} },
+            { "DeusExUI.FontConversation", "Share-Regular", {} },
+            { "DeusExUI.FontConversationBold", "Share-Bold", {} },
+            { "DeusExUI.FontConversationLarge", "Share-Regular", {} },
+            { "DeusExUI.FontConversationLargeBold", "Share-Bold", {} },
         } };
         // Every character drawn comes here, so other fonts are told apart by name first.
         if (!font || !font->name.str().starts_with("FontConversation")) {

@@ -73,9 +73,8 @@ if(NOT NINTENDO_SWITCH)
     dx_license_section("Tabler Icons (a subset)" "https://tabler.io/icons" "the editor"
         "${dx_vendor}/icons/LICENSE")
 endif()
-dx_license_section("Nimbus Sans Narrow by URW++" "https://github.com/ArtifexSoftware/urw-base35-fonts" "the game's sharp conversation font"
-    "${CMAKE_SOURCE_DIR}/assets/fonts/LICENSE"
-    "${CMAKE_SOURCE_DIR}/assets/fonts/COPYING")
+dx_license_section("Share by Carrois Type Design" "https://github.com/google/fonts/tree/main/ofl/share" "the game's sharp conversation font"
+    "${CMAKE_SOURCE_DIR}/assets/fonts/OFL.txt")
 dx_license_section("Input Prompts by Kenney" "https://www.kenney.nl" "the game's controller button prompts"
     "${dx_gamepad}/prompts/LICENSE-kenney.txt")
 dx_license_section("Controller illustrations by Zacksly" "https://zacksly.itch.io/" "the game's Controller Layout screen"
