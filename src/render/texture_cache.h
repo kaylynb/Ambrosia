@@ -7,6 +7,7 @@
 #include "render/texture_replacement.h"
 
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -14,7 +15,9 @@ namespace dx {
     struct TextureAnimation {
         UTexture* current = nullptr;
         double lastUpdate = 0;
-        float accumulator = 0;
+        TextureClock clock;
+        // For a texture without a rate of its own, once looked up: its sequence's.
+        std::optional<TextureRate> sequenceRate;
         int32_t primeCurrent = 0;
     };
 

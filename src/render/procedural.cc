@@ -289,7 +289,7 @@ namespace dx {
         UPalette* palette = nullptr;
         bool started = false;
         double lastTime = 0;
-        float accumulator = 0;
+        TextureClock clock;
         int32_t primeCurrent = 0;
         int32_t globalPhase = 0;
         uint8_t auxPhase = 0;
@@ -521,45 +521,11 @@ namespace dx {
                 constantTimeTick();
                 ticked = true;
             }
-            float maxFrameRate = texture::MaxFrameRate(texture);
-            float minFrameRate = texture::MinFrameRate(texture);
-            if (constantRate > 0.0f) {
-                // Catch up after long frames so animation speed stays constant. Keep the
-                // texture's own rate if it has one; otherwise use the steady rate.
-                float rate = maxFrameRate == 0.0f ? constantRate : std::clamp(maxFrameRate, 0.01f, 100.0f);
-                float step = 1.0f / rate;
-                accumulator += delta;
-                for (int steps = 0; accumulator >= step; steps++) {
-                    if (steps == steadyCatchUp) {
-                        accumulator = 0;
-                        break;
-                    }
-                    constantTimeTick();
-                    accumulator -= step;
-                    ticked = true;
-                }
-                return ticked;
-            }
-            if (maxFrameRate == 0.0f) {
+            for (int steps = clock.advance(textureRate(texture), delta, constantRate); steps > 0; steps--) {
                 constantTimeTick();
-                return true;
+                ticked = true;
             }
-            float minTime = 1.0f / std::clamp(maxFrameRate, 0.01f, 100.0f);
-            float maxTime = 1.0f / std::clamp(minFrameRate, 0.01f, 100.0f);
-            accumulator += delta;
-            if (accumulator < minTime) {
-                return ticked;
-            }
-            constantTimeTick();
-            if (accumulator < maxTime) {
-                accumulator = 0;
-            } else {
-                accumulator -= maxTime;
-                if (accumulator > maxTime) {
-                    accumulator = maxTime;
-                }
-            }
-            return true;
+            return ticked;
         }
 
         void constantTimeTick()
@@ -1479,6 +1445,45 @@ namespace dx {
             }
         }
     };
+
+    TextureRate textureRate(UTexture* texture)
+    {
+        return { texture::MaxFrameRate(texture), texture::MinFrameRate(texture) };
+    }
+
+    int TextureClock::advance(const TextureRate& rate, float delta, float frameRate)
+    {
+        if (frameRate <= 0.0f) {
+            return frame(rate, delta) ? 1 : 0;
+        }
+        float period = 1.0f / frameRate;
+        int steps = 0;
+        frameTime += delta;
+        for (int frames = 0; frameTime >= period; frames++) {
+            if (frames == steadyCatchUp) {
+                frameTime = 0;
+                break;
+            }
+            frameTime -= period;
+            steps += frame(rate, period) ? 1 : 0;
+        }
+        return steps;
+    }
+
+    bool TextureClock::frame(const TextureRate& rate, float delta)
+    {
+        if (rate.max == 0.0f) {
+            return true;
+        }
+        float minTime = 1.0f / std::clamp(rate.max, 0.01f, 100.0f);
+        float maxTime = 1.0f / std::clamp(rate.min, 0.01f, 100.0f);
+        accumulator += delta;
+        if (accumulator < minTime) {
+            return false;
+        }
+        accumulator = accumulator < maxTime ? 0.0f : std::min(accumulator - maxTime, maxTime);
+        return true;
+    }
 
     ProceduralTextures::ProceduralTextures() = default;
 

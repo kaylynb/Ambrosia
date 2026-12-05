@@ -377,7 +377,7 @@ TEST_CASE("a wet texture refracts the live frame of a procedural source", "[data
     CHECK(differentFrames > 0);
 }
 
-TEST_CASE("with steady frame timing, procedural textures with no frame rate limit step 60 times a second", "[data]")
+TEST_CASE("with steady frame timing, procedural textures with no frame rate limit step 30 times a second", "[data]")
 {
     SinglePulseFire setup(0, 0, 0, 10);
     std::vector<uint8_t> rgba;
@@ -395,7 +395,7 @@ TEST_CASE("with steady frame timing, procedural textures with no frame rate limi
     CHECK(perFrameSteps == 480);
 
     dx::ProceduralTextures capped;
-    capped.setConstantRate(60.0f);
+    capped.setConstantRate(dx::steadyTextureRate);
     REQUIRE(capped.update(setup.fire, 1.0, rgba, width, height));
     int cappedSteps = 0;
     for (int i = 1; i <= 480; i++) {
@@ -403,7 +403,7 @@ TEST_CASE("with steady frame timing, procedural textures with no frame rate limi
             cappedSteps++;
         }
     }
-    CHECK(cappedSteps == 60);
+    CHECK(cappedSteps == 30);
 }
 
 TEST_CASE("with steady frame timing, a procedural texture ends a second in the same state at a low frame rate as at a high one", "[data]")
@@ -429,10 +429,10 @@ TEST_CASE("with steady frame timing, a procedural texture ends a second in the s
     CHECK(slow == fast);
 }
 
-TEST_CASE("with steady frame timing, a procedural texture with a frame rate of its own steps at exactly that rate", "[data]")
+TEST_CASE("with steady frame timing, a procedural texture with a frame rate of its own steps the same at any frame rate", "[data]")
 {
-    // 32 steps a second, exact in binary. At 8 fps that is 4 steps a frame, which the
-    // original's one step a frame could not do; at 1024 fps it is one step every 32 frames.
+    // 32 steps a second, exact in binary: every other frame of the 64 a second the original's
+    // rule runs at here. At 8 fps that is 4 steps a frame; at 1024 fps one every 32 frames.
     // Either way the texture ends the second in the same state.
     auto run = [](int framesPerSecond) {
         SinglePulseFire setup(0, 0, 0, 10);
@@ -442,7 +442,7 @@ TEST_CASE("with steady frame timing, a procedural texture with a frame rate of i
         uint32_t width = 0;
         uint32_t height = 0;
         dx::ProceduralTextures textures;
-        textures.setConstantRate(60.0f);
+        textures.setConstantRate(64.0f);
         textures.update(setup.fire, 1.0, rgba, width, height);
         for (int i = 1; i <= framesPerSecond; i++) {
             textures.update(setup.fire, 1.0 + static_cast<double>(i) / framesPerSecond, rgba, width, height);
@@ -460,7 +460,7 @@ TEST_CASE("with steady frame timing, a procedural texture with a frame rate of i
         uint32_t width = 0;
         uint32_t height = 0;
         dx::ProceduralTextures textures;
-        textures.setConstantRate(60.0f);
+        textures.setConstantRate(64.0f);
         textures.update(setup.fire, 1.0, rgba, width, height);
         for (int i = 1; i <= 128; i++) {
             textures.update(setup.fire, 1.0 + i / 128.0, rgba, width, height);

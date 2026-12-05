@@ -9,11 +9,54 @@
 
 #include <algorithm>
 #include <bit>
+#include <cctype>
 #include <exception>
+#include <string>
 #include <vector>
 
 namespace dx {
     namespace {
+        // The rate of the sequence a texture is a frame of. Only the first frame has it, and some
+        // surfaces start on a later one: Obs_Screen_A02, where Obs_Screen_A01 has 5 a second.
+        TextureRate findSequenceRate(UTexture* texture)
+        {
+            constexpr int MostFrames = 100;
+            // The frames after it, which may come round to the first.
+            UTexture* frame = texture;
+            for (int i = 0; i < MostFrames && frame && frame->data; i++) {
+                if (texture::MaxFrameRate(frame) != 0.0f) {
+                    return textureRate(frame);
+                }
+                UObject* following = texture::AnimNext(frame);
+                objects::ensureLoaded(following);
+                frame = cast<UTexture>(following);
+            }
+            // The frames before it, by the two digits their names end in.
+            frame = texture;
+            for (int i = 0; i < MostFrames; i++) {
+                std::string path = frame->pathName();
+                size_t digits = path.size() < 2 ? 0 : path.size() - 2;
+                if (digits == 0 || !std::isdigit(static_cast<unsigned char>(path[digits])) || !std::isdigit(static_cast<unsigned char>(path[digits + 1]))) {
+                    break;
+                }
+                int number = (path[digits] - '0') * 10 + path[digits + 1] - '0';
+                if (number == 0) {
+                    break;
+                }
+                path[digits] = static_cast<char>('0' + (number - 1) / 10);
+                path[digits + 1] = static_cast<char>('0' + (number - 1) % 10);
+                UTexture* before = cast<UTexture>(objects::findObject(path, nullptr));
+                if (!before || !before->data || texture::AnimNext(before) != frame) {
+                    break;
+                }
+                if (texture::MaxFrameRate(before) != 0.0f) {
+                    return textureRate(before);
+                }
+                frame = before;
+            }
+            return textureRate(texture);
+        }
+
         void setParameters(bool smooth, int32_t levels, bool trilinear, float anisotropy)
         {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, levels - 1);
@@ -167,39 +210,15 @@ namespace dx {
                 animation.primeCurrent++;
                 constantTimeTick();
             }
-            float maxRate = texture::MaxFrameRate(texture);
-            float minRate = texture::MinFrameRate(texture);
-            if (constantRate > 0.0f) {
-                // Catch up after long frames so animation speed stays constant. Keep the
-                // sequence's own rate if it has one; otherwise use the steady rate.
-                float rate = maxRate == 0.0f ? constantRate : std::clamp(maxRate, 0.01f, 100.0f);
-                float step = 1.0f / rate;
-                animation.accumulator += delta;
-                for (int steps = 0; animation.accumulator >= step; steps++) {
-                    if (steps == steadyCatchUp) {
-                        animation.accumulator = 0;
-                        break;
-                    }
-                    constantTimeTick();
-                    animation.accumulator -= step;
+            TextureRate rate = textureRate(texture);
+            if (constantRate > 0.0f && rate.max == 0.0f) {
+                if (!animation.sequenceRate) {
+                    animation.sequenceRate = findSequenceRate(texture);
                 }
-            } else if (maxRate == 0.0f) {
+                rate = *animation.sequenceRate;
+            }
+            for (int steps = animation.clock.advance(rate, delta, constantRate); steps > 0; steps--) {
                 constantTimeTick();
-            } else {
-                float minTime = 1.0f / std::clamp(maxRate, 0.01f, 100.0f);
-                float maxTime = 1.0f / std::clamp(minRate, 0.01f, 100.0f);
-                animation.accumulator += delta;
-                if (animation.accumulator >= minTime) {
-                    constantTimeTick();
-                    if (animation.accumulator < maxTime) {
-                        animation.accumulator = 0;
-                    } else {
-                        animation.accumulator -= maxTime;
-                        if (animation.accumulator > maxTime) {
-                            animation.accumulator = maxTime;
-                        }
-                    }
-                }
             }
         }
         return animation.current ? animation.current : texture;

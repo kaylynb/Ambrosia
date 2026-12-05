@@ -34,7 +34,7 @@ Code whose result depends on the tick length. `FrameTiming` in the video section
 | Level tick | Ticks clamped to 0.005–0.4 s, so the game runs fast above 200 fps | Frames under 5 ms are gathered until 5 ms pass |
 | Animation | At most 4 passes of the main sequence per tick | Up to 64; blend slots unchanged |
 | `Timer` | Fires at most once per tick | Once per period passed, up to 64 |
-| Texture animation | Unlimited ones step once a frame; rate-limited ones lose leftover time and run slow (30/s runs at 20 at 60 fps) | Fixed rate (`MaxFrameRate` clamped to 0.01–100, else 60/s), leftover kept, up to 8 steps of catch-up |
+| Texture animation | Unlimited ones step once a frame; rate-limited ones lose leftover time and run slow (30/s runs at 20 at 60 fps) | As in the original at 30 fps, whatever the frame rate: unlimited ones step 30 times a second, and the original's rule for rate-limited ones runs 30 times a second; up to 8 of those frames of catch-up. A surface starting on a later frame of a sequence, which the original steps every frame, gets the rate its first frame sets |
 | `FindStairRotation` | Eases pitch by `min(1, rate × dt)` | By `1 − e^(−rate × dt)` |
 | Flicker & strobe lights| Updated each frame. Lights with associated sounds also restart often. | Moved below 3hz |
 | Electricity (`ElectricityEmitter`) | Ticks each frame: a new random arc every frame, and its flicker (beam, hum and light) checked up to once a frame; its beam's bends drawn anew each frame | Ticks 30 times a second, and its bends change only then, so it looks as at 30 fps |
