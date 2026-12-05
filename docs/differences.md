@@ -66,6 +66,7 @@ None of these changes gameplay.
 | Conversation lights (`ConLight`) | Pulse on the speakers when brighter lights nearby outrank them | Stay on |
 | Light augmentation (optional, off by default) | A small spot of light where the player aims and a glow around them | Graphics' Flashlight row, Modern (`ModernFlashlight`): a cone of light from the player's eyes instead of the spot. Enemies still notice the spot, which is kept but not drawn. |
 | Weapon in hand while poisoned, drunk or drugged | Not drawn, as the narrowed view is taken for a scope's | Drawn as usual |
+| Sound while another window is in use | Sound Settings has no choice | Muted; Sound Settings' Mute in Background row (`MuteInBackground`) turns that off |
 | Reverb | SSE or MMX filter by CPU, and EAX hardware reverb | SSE filter only; no EAX |
 | Reverb send | Every sound, interface and infolink included | Interface sounds and the infolink stay dry, like music |
 | HRTF (optional) | Stereo panning, or 3D sound hardware | Sound Settings' Audio Mixer row, Stereo or HRTF (`AmbrosiaHRTF`): Steam Audio binaural rendering for headphones |

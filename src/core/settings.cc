@@ -116,6 +116,7 @@ namespace dx::settings {
             &dopplerSpeed.setting,
             &latency.setting,
             &soundCacheMegabytes.setting,
+            &muteInBackground.setting,
             &hrtf.setting,
             &raytracedAudio.setting,
             &reverbLevel.setting,

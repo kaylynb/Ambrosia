@@ -11,6 +11,7 @@ namespace dx::game {
             .resolution = false,
             .keyBindings = false,
             .mouseSensitivity = false,
+            .muteInBackground = false,
             .buttonPrompts = { .offered = false, .value = static_cast<int>(settings::defaultNumber(settings::gamepadGlyphs.setting, dx::platform::Kind::Switch)) },
         };
         switch (platform) {

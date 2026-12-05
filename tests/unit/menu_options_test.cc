@@ -26,6 +26,7 @@ TEST_CASE("the desktop menus offer every option", "[menu_options]")
     CHECK(desktop.resolution);
     CHECK(desktop.keyBindings);
     CHECK(desktop.mouseSensitivity);
+    CHECK(desktop.muteInBackground);
     CHECK(desktop.buttonPrompts.offered);
     CHECK(desktop.buttonPrompts.value == dx::game::autoButtonPrompts);
     CHECK(removedNames(Platform::Desktop) == std::vector<std::string> { "MenuScreenOptions.MenuChoice_UIBackground" });
@@ -39,6 +40,7 @@ TEST_CASE("the Switch menus have no window, keyboard or mouse options", "[menu_o
     CHECK_FALSE(console.resolution);
     CHECK_FALSE(console.keyBindings);
     CHECK_FALSE(console.mouseSensitivity);
+    CHECK_FALSE(console.muteInBackground);
     CHECK_FALSE(console.buttonPrompts.offered);
     CHECK(removedNames(Platform::Switch) == std::vector<std::string> { "MenuScreenOptions.MenuChoice_UIBackground", "MenuScreenDisplay.MenuChoice_FullScreen", "MenuScreenDisplay.MenuChoice_Resolution", "MenuScreenControls.MenuChoice_MouseSensitivity" });
     // Look Speed, Aim Assist, the three gyro rows and Flick Stick, without Button Prompts.

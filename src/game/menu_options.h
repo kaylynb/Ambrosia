@@ -30,6 +30,8 @@ namespace dx::game {
         bool keyBindings = true;
         // Controls: Mouse Sensitivity.
         bool mouseSensitivity = true;
+        // Sound: Mute in Background, which also does nothing where it is not offered.
+        bool muteInBackground = true;
         // Controls: Button Prompts, the GamepadGlyphs setting (see autoButtonPrompts), with the
         // setting's desktop default.
         MenuChoice buttonPrompts { true, static_cast<int>(settings::defaultNumber(settings::gamepadGlyphs.setting, dx::platform::Kind::Desktop)) };

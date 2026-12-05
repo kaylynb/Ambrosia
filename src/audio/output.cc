@@ -18,6 +18,7 @@ namespace dx::audio::output {
             std::vector<float> buffer;
             Mix mix = nullptr;
             void* user = nullptr;
+            bool muted = false;
         };
 
         Device& device()
@@ -90,11 +91,21 @@ namespace dx::audio::output {
         return true;
     }
 
+    // Called each frame, so the stream, whose lock the mix holds, is only touched on a change.
+    void setMuted(bool muted)
+    {
+        Device& d = device();
+        if (d.stream && d.muted != muted && SDL_SetAudioStreamGain(d.stream, muted ? 0.0f : 1.0f)) {
+            d.muted = muted;
+        }
+    }
+
     void close()
     {
         Device& d = device();
         SDL_DestroyAudioStream(d.stream);
         d.stream = nullptr;
+        d.muted = false;
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
 }

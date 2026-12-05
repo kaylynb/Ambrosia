@@ -333,6 +333,8 @@ namespace dx::settings {
         inline constexpr Float latency = decimal(audio, "Latency", 40, { 0, unbounded }, Live, Ignored);
         // Megabytes of decoded sound kept; 0 for no limit.
         inline constexpr Int soundCacheMegabytes = integer(audio, "SoundCacheMegabytes", 64, { 0, 1 << 20 }, Live, AmbrosiaOnly);
+        // Silence while another window has the keyboard.
+        inline constexpr Bool muteInBackground = boolean(audio, "MuteInBackground", true, Live, AmbrosiaOnly);
         // Steam Audio's HRTF instead of Galaxy's stereo pan.
         inline constexpr Bool hrtf = boolean(audio, "AmbrosiaHRTF", false, Live, AmbrosiaOnly);
         // Occlusion and reverb simulated from the level, on top of the HRTF.

@@ -2,6 +2,7 @@
 
 #include "deusex/map_lookup.h"
 #include "audio/audio.h"
+#include "audio/output.h"
 #include "core/log.h"
 #include "core/settings.h"
 #include "core/objects.h"
@@ -347,6 +348,8 @@ namespace dx::game {
             DX_ZONE_NAMED("Gamma");
             renderer->applyBrightness(dx::settings::get(dx::settings::brightness));
         }
+        bool background = (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) == 0;
+        dx::audio::output::setMuted(background && platform::menuOptions().muteInBackground && dx::settings::get(dx::settings::muteInBackground));
         dx::audio::update(world.get(), viewLocation, viewRotation, delta);
         {
             DX_ZONE_NAMED("Debug overlay");

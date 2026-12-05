@@ -17,5 +17,7 @@ namespace dx::audio::output {
     bool open(uint32_t& rate, Mix mix, void* user, bool nullDevice);
     // Makes sure the device is calling mix. False when it will not start; close it then.
     bool start();
+    // Silences the device, which keeps calling mix, so sounds and music carry on unheard.
+    void setMuted(bool muted);
     void close();
 }

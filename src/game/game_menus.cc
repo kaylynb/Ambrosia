@@ -132,8 +132,9 @@ namespace dx::game {
     }
 
     // A Graphics screen, after Display in the settings menu, for the renderer's own settings;
-    // the display's frame pacing and the UI's size on the Display screen, after its own rows; and
-    // repeated melee attacks on the Controls screen.
+    // the display's frame pacing and the UI's size on the Display screen, after its own rows;
+    // repeated melee attacks on the Controls screen; and muting in the background on the Sound
+    // screen.
     void Game::addExtraOptions()
     {
         dx::UClass* screen = createOptionsScreen("MenuScreenGraphics", "Graphics");
@@ -173,6 +174,15 @@ namespace dx::game {
             int gap = defaultField<int32_t>(controls->defaultObject, "choiceVerticalGap");
             defaultField<int32_t>(controls->defaultObject, "ClientHeight") += gap;
             defaultField<int32_t>(controls->defaultObject, "helpPosY") += gap;
+        }
+
+        // On Sound, in place of one of the rows Ambrosia ignores, after the one addMixerChoice takes.
+        if (platform::menuOptions().muteInBackground) {
+            dx::deusex::MenuPatch soundPatch("the Sound screen's background choice");
+            dx::UClass* sound = soundPatch.findClass("DeusEx.MenuScreenSound");
+            if (soundPatch.ready()) {
+                addSwitchChoice(sound, 5, "MenuChoice_MuteInBackground", "Mute in |&Background", "Silences the game while you are using another window.", dx::settings::muteInBackground, 83);
+            }
         }
 
         dx::deusex::MenuPatch patch("the Graphics button");
