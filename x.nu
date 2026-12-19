@@ -7,6 +7,7 @@
 #     nu x.nu build switch --tracy        the Switch homebrew build, always in its container
 #     nu x.nu run ambrosia 02_NYC_BatteryPark
 #     nu x.nu format [--check]
+#     nu x.nu screenshots [name...]       the README's pictures (scripts/screenshots.nu)
 #     nu x.nu runner status               the Switch runner (scripts/switch-runner.py)
 #
 # `nu x.nu build --help` and so on list each command's options.
@@ -28,7 +29,7 @@ const MESA_IMAGE = "ambrosia-switch-mesa"
 const CCACHE_VOLUME = "ambrosia-ccache"
 
 def main [] {
-    print "usage: nu x.nu <build|package|verify-package|run|format|runner> ...; nu x.nu <command> --help for its options"
+    print "usage: nu x.nu <build|package|verify-package|run|format|screenshots|runner> ...; nu x.nu <command> --help for its options"
 }
 
 # Build the desktop distribution on its target OS. This build tree is independent of development.
@@ -226,16 +227,20 @@ def --wrapped "main run" [
     if (wants-help ([$program] ++ $args)) { return (help main run) }
     cd $ROOT
     let dir = $dir | default (build-dir $preset (use-container $preset $container $no_container) {})
-    let bin = $ROOT | path join $dir "bin"
-    let suffix = if $nu.os-info.name == "windows" { ".exe" } else { "" }
-    # Visual Studio puts each configuration in a folder of its own under bin.
-    let found = ["" Release Debug RelWithDebInfo]
-        | each {|config| $bin | path join $config $"($program)($suffix)" }
-        | where {|candidate| $candidate | path exists }
-    if ($found | is-empty) {
-        fail $"($program) is not built in ($dir); run `nu x.nu build ($preset)` first"
-    }
-    exec-checked ([($found | first)] ++ $args)
+    exec-checked ([(built-program $program $dir $preset)] ++ $args)
+}
+
+# Take the README's pictures in docs/images again, with scripts/screenshots.nu. Needs ImageMagick and
+# the game data.
+def "main screenshots" [
+    --preset: string = "release"
+    --dir: string          # another build folder, such as build/release-lto
+    ...names: string       # pictures to take, such as radial-menu (default: all)
+] {
+    cd $ROOT
+    let dir = $dir | default (build-dir $preset (use-container $preset false false) {})
+    let programs = [ambrosia dented] | each {|program| [$"--($program)" (built-program $program $dir $preset)] } | flatten
+    exec-checked ([$nu.current-exe ($ROOT | path join "scripts" "screenshots.nu")] ++ $programs ++ $names)
 }
 
 # Format the C++ sources with clang-format 22 or newer ($CLANG_FORMAT, or clang-format on the PATH).
@@ -284,6 +289,20 @@ def wants-help [args: list] {
 def fail [message: string] {
     print -e $"x: ($message)"
     exit 1
+}
+
+# The path of a program in a build folder.
+def built-program [program: string, dir: string, preset: string] {
+    let bin = $ROOT | path join $dir "bin"
+    let suffix = if $nu.os-info.name == "windows" { ".exe" } else { "" }
+    # Visual Studio puts each configuration in a folder of its own under bin.
+    let found = ["" Release Debug RelWithDebInfo]
+        | each {|config| $bin | path join $config $"($program)($suffix)" }
+        | where {|candidate| $candidate | path exists }
+    if ($found | is-empty) {
+        fail $"($program) is not built in ($dir); run `nu x.nu build ($preset)` first"
+    }
+    $found | first
 }
 
 # Runs a command, stopping the tool with its exit code when it fails.

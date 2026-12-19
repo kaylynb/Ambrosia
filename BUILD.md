@@ -170,6 +170,7 @@ The map is one to start on, such as `00_Training`, instead of the game's own sta
 |`--frames <N>`| Stops after `N` frames. |
 |`--hidden`| No visible window, no sound and no hold on the mouse, so a run does not disturb whoever is using the desktop. Screenshots still work. |
 |`--width <N>`, `--height <N>`| The window's size. |
+|`--fps <N>`| Makes each frame of an automated run 1/`N` s of game time instead of 1/30, for showing what depends on the frame rate. `wait <N>s` still counts 30 frames a second. |
 |`--seed <N>`| Seeds every random stream with `N` instead of the clock, for comparing runs with the `worldhash` step. |
 | **Level inspection** | |
 |`--no-mission-script`| Each level loads without its mission script and its camera points (cutscene camera paths), so `00_Intro` and the `99_Endgame` maps play no cutscene and nothing leaves the level. The level is as placed in the editor, without the flags, story changes to its actors and level changes the script would make. |
@@ -181,7 +182,7 @@ The map is one to start on, such as `00_Training`, instead of the game's own sta
 |`--console`| On Windows, also writes the log to the terminal the game was started from, or to a console window of its own (see Log). |
 
 A run with `--frames`, or with a `quit` step, is an automated run: each frame is 1/30 s of game
-time, run as fast as it goes without vsync or the frame limit, and the window is the size the
+time (or what `--fps` gives), run as fast as it goes without vsync or the frame limit, and the window is the size the
 command line gives (1280x720 without one) rather than the one saved. Steps without `quit` play in
 real time, for setting up a level to look at by hand.
 
@@ -740,6 +741,23 @@ To publish a release:
    symbols are published as `symbols-ambrosia-X.Y.Z-windows-x64.zip` so they sort after the
    game archives on the release page. Versions with a suffix are marked as prereleases. If
    you move the tag, wait for its new build before publishing.
+
+## README pictures
+
+The pictures in `docs/images` are taken by a script, so they can be taken again after the game or the
+editor changes how it looks:
+
+```shell
+nu x.nu build
+nu x.nu screenshots               # all of them, in under a minute
+nu x.nu screenshots radial-menu   # or by name, without .webp
+```
+
+It needs the game data and [ImageMagick](https://imagemagick.org) (`magick` on the PATH), which mise
+does not install. Each scene is a function in [scripts/screenshots.nu](scripts/screenshots.nu) with the
+steps that set it up. The runs are hidden and use settings of their own. On one machine an unchanged
+scene gives the same file, except `dented`, as the editor's animated textures follow the clock. Other
+game data, such as a map patch, can change the pictures.
 
 ## Generated files
 

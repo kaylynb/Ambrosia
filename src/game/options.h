@@ -24,6 +24,9 @@ namespace dx::game {
         // Investigation: seeds every random stream with this instead of the clock, so two runs
         // (or two builds) can be compared with the worldhash test action.
         std::optional<int> seed;
+        // Automated runs' frame rate in game time: each frame is 1/fps s. Above 30 for showing
+        // what depends on the frame rate.
+        int fps = 30;
         // For measuring: removes the GL driver's shader cache before the window is made, where
         // the platform has one the game can clear (platform::clearShaderCache).
         bool clearShaderCache = false;

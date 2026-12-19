@@ -12,6 +12,10 @@ namespace dx::game {
             ->type_name("N")
             ->check(CLI::NonNegativeNumber)
             ->group("Automated runs");
+        app.add_option("--fps", options.fps, "Make each frame of an automated run 1/N s of game time instead of 1/30")
+            ->type_name("N")
+            ->check(CLI::Range(1, 1000).description(""))
+            ->group("Automated runs");
         const char* inspection = "Level inspection";
         app.add_flag("--no-mission-script", options.noMissionScript, "Load each level without its mission script and cutscene camera points")->group(inspection);
         app.add_flag("--no-triggers", options.noTriggers, "Load each level without its triggers, and give no actor conversations")->group(inspection);

@@ -281,7 +281,7 @@ namespace dx::game {
         float delta = static_cast<float>(now - last) / static_cast<float>(SDL_GetPerformanceFrequency());
         last = now;
         if (options.automated()) {
-            delta = 1.0f / 30.0f;
+            delta = 1.0f / static_cast<float>(options.fps);
         }
         viewportTime += static_cast<double>(delta);
         // A point for the Memory window's plot, four a second: two counters copied.
