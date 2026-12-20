@@ -73,7 +73,7 @@ namespace dx::audio {
         std::unique_ptr<acoustics::Simulation> made = acoustics::Simulation::create(rate, channels);
         if (!made) {
             raytracedUnavailable = true;
-            log::warn("DevAudio", "AmbrosiaRaytracedAudio: unavailable, so the HRTF mode plays without it");
+            log::warn("DevAudio", "RaytracedAudio: unavailable, so the HRTF mode plays without it");
         }
         return made;
     }

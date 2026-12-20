@@ -138,17 +138,19 @@ namespace dx::game {
     // screen.
     void Game::addExtraOptions()
     {
+        // Each choice's first value is as Deus Ex looked, for the screen's Original Look button.
         dx::UClass* screen = createOptionsScreen("MenuScreenGraphics", "Graphics");
         addEnumChoice(screen, 0, "MenuChoice_Anisotropy", "|&Anisotropic Filtering", "Sharpens textures seen at an angle, such as floors in the distance.", dx::settings::anisotropy, { "Off", "2x", "4x", "8x", "16x" });
-        addSwitchChoice(screen, 1, "MenuChoice_Trilinear", "|&Trilinear Filtering", "Hides the visible bands where textures change detail on floors and walls.", dx::settings::useTrilinear);
+        addSwitchChoice(screen, 1, "MenuChoice_Trilinear", "|&Trilinear Filtering", "Hides the visible bands where textures change detail on floors and walls.", dx::settings::trilinear);
         addEnumChoice(screen, 2, "MenuChoice_Multisampling", "Multi|&sample AA", "Smooths the edges of the world. Higher levels cost more performance.", dx::settings::multisampling, { "Off", "2x", "4x", "8x" });
         addSwitchChoice(screen, 3, "MenuChoice_FXAA", "|&FXAA", "Quickly smooths edges in the 3D view, including fences and similar textures.", dx::settings::fxaa);
-        addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Softens the blocky edges of shadows.", dx::settings::smoothLightmaps);
+        addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Softens the blocky edges of shadows.", dx::settings::smoothLighting);
         addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away fine texture detail is visible. Normal is the original distance.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
-        addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft shadows around objects and characters.", dx::settings::ambientOcclusion, { "Off", "On" });
+        addSwitchChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft shadows around objects and characters.", dx::settings::ambientOcclusion);
         addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Original lights a spot where you aim. Beam also lights the way there. Enemies notice both the same.", dx::settings::flashlightBeam, 88, { "Original", "Beam" });
         if (screen) {
             sizeOptionsScreen(screen->defaultObject, 8);
+            dx::deusex::addOriginalLook(screen->defaultObject);
         }
 
         // On Display, from the last of the game's nine rows on: the screen holds 13, and Ambrosia
@@ -220,10 +222,10 @@ namespace dx::game {
         addSliderChoice(screen, row++, "MenuChoice_LookSpeed", "L|&ook Speed", "How fast the Look stick turns the view.", dx::settings::gamepadLookSpeed, 1, 10);
         if (available.buttonPrompts.offered) {
             // The choice's index is the value saved, so Auto comes after the styles it adds to.
-            addEnumChoice(screen, row++, "MenuChoice_ButtonGlyphs", "|&Button Prompts", "The style of button icons shown on screen. Auto matches your controller.", dx::settings::gamepadGlyphs, { "Xbox", "PlayStation", "Switch", "Auto" }, infoWidth);
+            addEnumChoice(screen, row++, "MenuChoice_ButtonGlyphs", "|&Button Prompts", "The style of button icons shown on screen. Auto matches your controller.", dx::settings::gamepadButtonPrompts, { "Xbox", "PlayStation", "Switch", "Auto" }, infoWidth);
         }
         addSwitchChoice(screen, row++, "MenuChoice_AimAssist", "|&Aim Assist", "Slows turning near a target and gently follows it. Off while Gyro Aiming is on.", dx::settings::gamepadAimAssist, infoWidth);
-        addSwitchChoice(screen, row++, "MenuChoice_GyroAiming", "|&Gyro Aiming", "Turn the controller to fine-tune your aim. Needs a controller with a gyro.", dx::settings::gamepadGyro, infoWidth);
+        addSwitchChoice(screen, row++, "MenuChoice_GyroAiming", "|&Gyro Aiming", "Turn the controller to fine-tune your aim. Needs a controller with a gyro.", dx::settings::gamepadGyroAiming, infoWidth);
         addEnumChoice(screen, row++, "MenuChoice_GyroSpace", "Gyro S|&pace", "How turning the controller turns the view. Player works however the controller is tilted. Local is for handhelds, or a controller held level.", dx::settings::gamepadGyroSpace, { "Local", "Player" }, infoWidth);
         addSliderChoice(screen, row++, "MenuChoice_GyroSensitivity", "G|&yro Sensitivity", "How far the view turns when you turn the controller.", dx::settings::gamepadGyroSensitivity, 1, 10);
         addSwitchChoice(screen, row++, "MenuChoice_FlickStick", "|&Flick Stick", "Push the Look stick all the way to face that direction, then rotate it to keep turning. Needs Gyro Aiming, which does the rest of the aiming.", dx::settings::gamepadFlickStick, infoWidth);
@@ -244,8 +246,8 @@ namespace dx::game {
 
     // Stereo, Deus Ex's own mix, or Steam Audio's HRTF, in place of Sample Rate (which Ambrosia
     // ignores, so its row would go), only where Steam Audio loads. It reads and writes the
-    // derived AmbrosiaAudioMixer key (settings::audioMixerKey) rather than AmbrosiaHRTF, so it shows
-    // Raytraced when the debug overlay or AmbrosiaRaytracedAudio has turned that mode on, but
+    // derived AudioMixer key (settings::audioMixerKey) rather than HRTF, so it shows
+    // Raytraced when the debug overlay or RaytracedAudio has turned that mode on, but
     // cycles only between Stereo and HRTF (deusex::syncMixerChoice hides Raytraced once it is
     // left).
     void Game::addMixerChoice()

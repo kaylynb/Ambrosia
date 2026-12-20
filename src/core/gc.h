@@ -176,7 +176,7 @@ namespace dx {
             size_t cleared = 0;
         };
 
-        // Off, nothing is freed: GarbageCollection=False under [Engine.GameEngine]. On by default.
+        // Off, nothing is freed: GarbageCollection=False under [Ambrosia.Engine]. On by default.
         // collect and release check it themselves and do nothing when it is off, so no caller
         // has to.
         void setEnabled(bool enabled);

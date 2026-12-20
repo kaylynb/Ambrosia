@@ -105,7 +105,7 @@ namespace dx::audio::acoustics {
                 }
                 if (read.state == CacheState::Stale || read.state == CacheState::Damaged) {
                     // A damaged file is broken data; a stale one is only out of date.
-                    log::write(read.state == CacheState::Damaged ? log::Level::Error : log::Level::Warning, "DevAudio", std::format("AmbrosiaRaytracedAudio: the baked acoustics for {} are {} ({}), so they are not used{}", level, cacheStateName(read.state), read.reason, baking ? " and are baked again" : ""));
+                    log::write(read.state == CacheState::Damaged ? log::Level::Error : log::Level::Warning, "DevAudio", std::format("RaytracedAudio: the baked acoustics for {} are {} ({}), so they are not used{}", level, cacheStateName(read.state), read.reason, baking ? " and are baked again" : ""));
                 }
                 if (!baking) {
                     std::lock_guard<dx::profile::Mutex> lock(mutex);
@@ -136,7 +136,7 @@ namespace dx::audio::acoustics {
             }
             double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             if (!data) {
-                log::error("DevAudio", "AmbrosiaRaytracedAudio: baking {} failed: {}", level, error);
+                log::error("DevAudio", "RaytracedAudio: baking {} failed: {}", level, error);
                 std::lock_guard<dx::profile::Mutex> lock(mutex);
                 report.state = BakeState::Failed;
                 report.reason = error;
@@ -145,7 +145,7 @@ namespace dx::audio::acoustics {
             std::string writeError;
             bool written = writeCache(path, key, *data, &writeError);
             if (!written) {
-                log::error("DevAudio", "AmbrosiaRaytracedAudio: the baked acoustics for {} are used but not kept: {}", level, writeError);
+                log::error("DevAudio", "RaytracedAudio: the baked acoustics for {} are used but not kept: {}", level, writeError);
             }
             {
                 std::lock_guard<dx::profile::Mutex> lock(mutex);

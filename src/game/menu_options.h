@@ -6,7 +6,7 @@
 #include <vector>
 
 namespace dx::game {
-    // The GamepadGlyphs values: 0 Xbox, 1 PlayStation and 2 Switch, as glyphs::Style, and Auto,
+    // The ButtonPrompts values: 0 Xbox, 1 PlayStation and 2 Switch, as glyphs::Style, and Auto,
     // added after them so earlier settings keep their meaning.
     inline constexpr int autoButtonPrompts = 3;
 
@@ -32,9 +32,9 @@ namespace dx::game {
         bool mouseSensitivity = true;
         // Sound: Mute in Background, which also does nothing where it is not offered.
         bool muteInBackground = true;
-        // Controls: Button Prompts, the GamepadGlyphs setting (see autoButtonPrompts), with the
+        // Controls: Button Prompts, the ButtonPrompts setting (see autoButtonPrompts), with the
         // setting's desktop default.
-        MenuChoice buttonPrompts { true, static_cast<int>(settings::defaultNumber(settings::gamepadGlyphs.setting, dx::platform::Kind::Desktop)) };
+        MenuChoice buttonPrompts { true, static_cast<int>(settings::defaultNumber(settings::gamepadButtonPrompts.setting, dx::platform::Kind::Desktop)) };
     };
 
     // The table: each platform's options, whichever platform the program is built for.
@@ -52,7 +52,7 @@ namespace dx::game {
     std::vector<RemovedChoice> removedChoices(const MenuOptions& options);
     // The rows the controller options add to the Controls screen.
     int controllerRows(const MenuOptions& options);
-    // The button prompts to show, as glyphs::Style, for the GamepadGlyphs setting chosen:
+    // The button prompts to show, as glyphs::Style, for the ButtonPrompts setting chosen:
     // the style named, or for Auto (and any value no menu writes) the one detected for the
     // pad in use.
     int buttonPromptStyle(const MenuOptions& options, int chosen, int detected);

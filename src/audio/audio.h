@@ -167,16 +167,16 @@ namespace dx {
         void playMusic(UMusic* music, uint8_t section, uint8_t transition);
         void setVolumes(float sound, float music, float speech);
         // Re-reads EffectsChannels and UseReverb, which the sound menu changes in game, and
-        // Ambrosia's AmbrosiaHRTF, switching the HRTF mode on or off at once.
+        // Ambrosia's HRTF setting, switching the HRTF mode on or off at once.
         void applyMenuSettings();
         // The volumes from the audio device's section, then applyMenuSettings: at start, and
         // whenever a setting in that section (or Engine.Engine, which names it) changes.
         void applySettings();
         Volumes volumes();
-        // Whether the Ambrosia HRTF mode (AmbrosiaHRTF in the audio section) is on and Steam Audio
+        // Whether the Ambrosia HRTF mode (HRTF in [Ambrosia.Audio]) is on and Steam Audio
         // loaded, so positioned sounds are spatialised by it instead of panned.
         bool hrtfActive();
-        // Whether the Ambrosia raytraced mode (AmbrosiaRaytracedAudio) is on, with its simulation. Its
+        // Whether the Ambrosia raytraced mode (RaytracedAudio) is on, with its simulation. Its
         // controls and status are in audio/raytraced.h.
         bool raytracedActive();
         MusicStatus musicStatus();

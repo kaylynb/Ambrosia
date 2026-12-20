@@ -232,18 +232,18 @@ namespace dx::debugui {
         // with Deus Ex's frame-rate quirks (docs/differences.md, "Frame-rate dependence").
         void frameTiming()
         {
-            int timing = settings::get(settings::frameTiming);
+            bool original = settings::get(settings::originalFrameTiming);
             ImGui::TextUnformatted("Frame timing:");
             ImGui::SameLine();
-            if (ImGui::RadioButton("Steady", timing == 0) && timing != 0) {
-                settings::set({ settings::to(settings::frameTiming, 0) });
+            if (ImGui::RadioButton("Steady", !original) && original) {
+                settings::set(settings::originalFrameTiming, false);
             }
             ImGui::SameLine();
-            if (ImGui::RadioButton("Original", timing == 1) && timing != 1) {
-                settings::set({ settings::to(settings::frameTiming, 1) });
+            if (ImGui::RadioButton("Original", original) && !original) {
+                settings::set(settings::originalFrameTiming, true);
             }
             ImGui::SameLine();
-            ImGui::TextDisabled("FrameTiming in the ini, saved");
+            ImGui::TextDisabled("OriginalFrameTiming in the ini, saved");
         }
 
         void draw(Performance& performance)

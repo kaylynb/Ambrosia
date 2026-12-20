@@ -490,6 +490,63 @@ namespace dx::deusex {
         }
     }
 
+    namespace {
+        constexpr uint8_t otherAction = 5; // AB_Other, which the screen's script does nothing with.
+    }
+
+    void addOriginalLook(UObject* screen)
+    {
+        MenuPatch patch("the Original Look button");
+        UProperty* buttons = patch.property(screen ? screen->cls : nullptr, "actionButtons");
+        UStruct* button = buttons ? buttons->structType : nullptr;
+        UProperty* align = patch.property(button, "align");
+        UProperty* action = patch.property(button, "action");
+        UProperty* text = patch.property(button, "text");
+        if (!patch.ready()) {
+            return;
+        }
+        for (int i = 0; i < buttons->arrayDim; i++) {
+            uint8_t* entry = screen->propertyAddress(Name("actionButtons"), i);
+            if (entry[action->offset] != 0) {
+                continue;
+            }
+            entry[align->offset] = 0; // HALIGN_Left
+            entry[action->offset] = otherAction;
+            *reinterpret_cast<std::string*>(entry + text->offset) = "Original Loo|&k";
+            return;
+        }
+        log::warn("DevUI", "skipping the Original Look button: the screen has no room for it");
+    }
+
+    bool originalLookPressed(UObject* button)
+    {
+        UObject* screen = extension::topModal();
+        if (!button || !script::isA(screen, "MenuScreenGraphics")) {
+            return false;
+        }
+        UProperty* buttons = screen->cls->findProperty(Name("actionButtons"));
+        UProperty* action = buttons && buttons->structType ? buttons->structType->findProperty(Name("action")) : nullptr;
+        UProperty* window = buttons && buttons->structType ? buttons->structType->findProperty(Name("btn")) : nullptr;
+        if (!action || !window) {
+            return false;
+        }
+        bool pressed = false;
+        for (int i = 0; i < buttons->arrayDim; i++) {
+            uint8_t* entry = screen->propertyAddress(Name("actionButtons"), i);
+            pressed |= entry[action->offset] == otherAction && *reinterpret_cast<UObject**>(entry + window->offset) == button;
+        }
+        if (!pressed) {
+            return false;
+        }
+        auto* client = cast<extension::UWindow>(script::object(screen, "winClient"));
+        for (auto* child = client ? client->firstChild() : nullptr; child; child = child->nextSibling()) {
+            if (script::isA(child, "MenuUIChoiceEnum")) {
+                vm::Call(child, Name("SetValue")).i(0).run();
+            }
+        }
+        return true;
+    }
+
     bool restoreKeysPressed(UObject* button)
     {
         UObject* screen = extension::topModal();
@@ -734,7 +791,7 @@ namespace dx::deusex {
         }
         auto* client = cast<extension::UWindow>(script::object(top, "winClient"));
         extension::UWindow* assist = nullptr;
-        bool gyro = settings::get(settings::gamepadGyro);
+        bool gyro = settings::get(settings::gamepadGyroAiming);
         for (auto* child = client ? client->firstChild() : nullptr; child; child = child->nextSibling()) {
             if (script::isA(child, "MenuChoice_GyroAiming")) {
                 gyro = script::integer(child, "currentValue") != 0;

@@ -1465,8 +1465,8 @@ namespace {
     public:
         explicit Mixer(bool hrtf, int channels = 16, bool raytraced = false)
         {
-            dx::config::system().set(audioSection(), "AmbrosiaHRTF", hrtf ? "True" : "False");
-            dx::config::system().set(audioSection(), "AmbrosiaRaytracedAudio", raytraced ? "True" : "False");
+            dx::config::system().set("Ambrosia.Audio", "HRTF", hrtf ? "True" : "False");
+            dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", raytraced ? "True" : "False");
             dx::config::system().set(audioSection(), "EffectsChannels", std::to_string(channels));
             REQUIRE(dx::audio::initializeOffline(44100));
             dx::audio::setVolumes(1.0f, 1.0f, 1.0f);
@@ -1507,11 +1507,11 @@ namespace {
     }
 }
 
-TEST_CASE("the HRTF mode is off unless AmbrosiaHRTF asks for it")
+TEST_CASE("the HRTF mode is off unless HRTF asks for it")
 {
     {
         dx::test::ConfigSnapshot settings;
-        dx::config::system().set(audioSection(), "AmbrosiaHRTF", "");
+        dx::config::system().set("Ambrosia.Audio", "HRTF", "");
         REQUIRE(dx::audio::initializeOffline(44100));
         CHECK_FALSE(dx::audio::hrtfActive());
         dx::audio::shutdown();
@@ -1679,7 +1679,7 @@ namespace {
 
     void switchHrtf(bool on)
     {
-        dx::config::system().set(audioSection(), "AmbrosiaHRTF", on ? "True" : "False");
+        dx::config::system().set("Ambrosia.Audio", "HRTF", on ? "True" : "False");
         dx::audio::applyMenuSettings();
     }
 }
@@ -1704,8 +1704,8 @@ TEST_CASE("Galaxy stereo, HRTF and raytraced switch any way round while sounds p
     // Without a scene the raytraced mode's simulation finds nothing in the way and no reverb,
     // but it still runs the direct effects, so it is checked against its own fresh start.
     auto mode = [](bool hrtfOn, bool raytracedOn) {
-        dx::config::system().set(audioSection(), "AmbrosiaHRTF", hrtfOn ? "True" : "False");
-        dx::config::system().set(audioSection(), "AmbrosiaRaytracedAudio", raytracedOn ? "True" : "False");
+        dx::config::system().set("Ambrosia.Audio", "HRTF", hrtfOn ? "True" : "False");
+        dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", raytracedOn ? "True" : "False");
         dx::audio::applyMenuSettings();
     };
     auto passes = [] {
@@ -1877,15 +1877,15 @@ TEST_CASE("set ini switches the HRTF mode from the console", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
-    dx::console::execute(nullptr, "set ini:Engine.Engine.AudioDevice AmbrosiaHRTF False");
+    dx::console::execute(nullptr, "set ini:Ambrosia.Audio HRTF False");
     dx::test::OfflineAudio audio;
     CHECK_FALSE(dx::audio::hrtfActive());
-    dx::console::execute(nullptr, "set ini:Engine.Engine.AudioDevice AmbrosiaHRTF True");
+    dx::console::execute(nullptr, "set ini:Ambrosia.Audio HRTF True");
     if (!dx::audio::hrtfActive()) {
-        dx::console::execute(nullptr, "set ini:Engine.Engine.AudioDevice AmbrosiaHRTF False");
+        dx::console::execute(nullptr, "set ini:Ambrosia.Audio HRTF False");
         SKIP("Steam Audio is not available");
     }
-    dx::console::execute(nullptr, "set ini:Engine.Engine.AudioDevice AmbrosiaHRTF False");
+    dx::console::execute(nullptr, "set ini:Ambrosia.Audio HRTF False");
     CHECK_FALSE(dx::audio::hrtfActive());
     audio.shutdown();
 }

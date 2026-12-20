@@ -153,7 +153,7 @@ namespace dx::debugui {
                 gc::setKeepFreed(keep);
                 settings::set(settings::keepFreedObjects, keep);
             }
-            itemHelp("Windows, actors and AI events freed during play are kept, marked and cleared at the next level change, and each script read of one is logged: for finding such reads, and as a workaround for a crash they cause. Saved as KeepFreedObjects under [Engine.GameEngine].");
+            itemHelp("Windows, actors and AI events freed during play are kept, marked and cleared at the next level change, and each script read of one is logged: for finding such reads, and as a workaround for a crash they cause. Saved as KeepFreedObjects under [Ambrosia.Engine].");
             if (keep) {
                 ImGui::SameLine();
                 ImGui::TextDisabled("%zu held", gc::keptFreedObjects());

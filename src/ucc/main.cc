@@ -403,7 +403,7 @@ namespace {
         }
         std::sort(maps.begin(), maps.end());
         // A batch bake can run for a while: it keeps to half the background threads (half the
-        // machine's cores unless AmbrosiaBackgroundThreads says otherwise), below normal priority,
+        // machine's cores unless BackgroundThreads says otherwise), below normal priority,
         // so the machine stays usable meanwhile.
 #ifdef _WIN32
         SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);

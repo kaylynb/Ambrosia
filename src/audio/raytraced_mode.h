@@ -68,7 +68,7 @@ namespace dx {
         // hands it the level it is in; the mixer reads raytracing under the mixer's lock. Calls
         // marked "mixer" are made with the mixer locked.
         struct RaytracedMode {
-            // Asked for by AmbrosiaRaytracedAudio, which also asks for the HRTF, and on while
+            // Asked for by RaytracedAudio, which also asks for the HRTF, and on while
             // simulation is made.
             bool raytracedWanted = false;
             bool raytracedUnavailable = false;
@@ -85,7 +85,7 @@ namespace dx {
             // The direct paths the mixer last took from the simulation, and their version.
             std::unordered_map<int32_t, acoustics::DirectPath> directPaths;
             uint64_t directVersion = 0;
-            // The reverb: its level (AmbrosiaReverbLevel), the decay times the mixer last took, and
+            // The reverb: its level (ReverbLevel), the decay times the mixer last took, and
             // the debug overlay's switch back to the zone's reverb, and its rays.
             float reverbLevel = DefaultReverbLevel;
             std::array<float, 3> reverbTimes {};
@@ -94,7 +94,7 @@ namespace dx {
             // The material table as tuned from the debug overlay, for this run only.
             std::vector<acoustics::Material> materials = acoustics::defaultMaterials();
             // Baked acoustics: the level's data found or baked in the background (with
-            // AmbrosiaBakeAcoustics), which of it is used (AmbrosiaBakedReverb, AmbrosiaPathing), the
+            // BakeAcoustics), which of it is used (BakedReverb, Pathing), the
             // paths the mixer last took, and the voice whose path the overlay draws.
             std::unique_ptr<acoustics::Baker> baker;
             bool backgroundBake = true;
@@ -126,7 +126,7 @@ namespace dx {
                 return simulation != nullptr;
             }
 
-            // Reads the mode's settings from the audio section of the ini.
+            // Reads the mode's settings from [Ambrosia.Audio] in the ini.
             void readSettings();
             // Makes the simulation, or null when it cannot be used, reported and tried once as for
             // the HRTF.

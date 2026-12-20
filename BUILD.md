@@ -131,7 +131,7 @@ A fatal error is shown in a message box too, unless standard error is redirected
 so a script or test run never stops on one.
 
 ### Baked acoustics
-The raytraced sound mode (`AmbrosiaRaytracedAudio`) bakes each level's reverb and sound paths
+The raytraced sound mode (`RaytracedAudio`) bakes each level's reverb and sound paths
 from the game's maps, so the data is made on this machine and kept in `AcousticCache` in the
 user data folder, one `.dxbake` file per map. Entering a level with no valid file bakes it in the
 background on two threads while the mode runs on its live simulation (about 10 s for the
@@ -147,12 +147,12 @@ build/release/bin/ucc bakeacoustics all --force
 
 Maps whose file is valid are skipped unless `--force` is given. It runs below normal priority on
 half the cores; every map takes about 3.5 minutes on a Ryzen 9 7950X, at most 2.4 GB of memory,
-and about 700 MB on disk. In the audio section of the ini, `AmbrosiaBakeAcoustics`,
-`AmbrosiaBakedReverb` and `AmbrosiaPathing` (all on unless set to `False`) turn off background
+and about 700 MB on disk. In `[Ambrosia.Audio]` in `DeusEx.ini`, `BakeAcoustics`,
+`BakedReverb` and `Pathing` (all on unless set to `False`) turn off background
 baking, the baked reverb (back to the live simulation) and pathing.
 
 Background work (baking, and Steam Audio's own simulation threads) uses at most
-`AmbrosiaBackgroundThreads` threads, under `[Engine.Engine]`: all but one of the machine's threads
+`BackgroundThreads` threads, under `[Ambrosia.Engine]`: all but one of the machine's threads
 by default, and 3 on the Switch. `ucc bakeacoustics` uses half of them.
 
 ## Command-line options for development

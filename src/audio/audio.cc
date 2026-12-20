@@ -218,7 +218,7 @@ namespace dx::audio {
             std::vector<float> send;
             Reverb reverb;
             ReverbSettings reverbSettings;
-            // The Ambrosia HRTF mode: asked for by AmbrosiaHRTF, and on while binaural is loaded. The
+            // The Ambrosia HRTF mode: asked for by HRTF, and on while binaural is loaded. The
             // mix is then made in whole Steam Audio blocks, handed out from block.
             bool hrtfWanted = false;
             bool hrtfUnavailable = false;
@@ -752,7 +752,7 @@ namespace dx::audio {
             std::unique_ptr<steam::Binaural> binaural = steam::Binaural::create(s.rate, MaxChannels);
             if (!binaural) {
                 s.hrtfUnavailable = true;
-                log::warn("DevAudio", "AmbrosiaHRTF: Steam Audio is not available, so sounds are panned in stereo");
+                log::warn("DevAudio", "HRTF: Steam Audio is not available, so sounds are panned in stereo");
             }
             return binaural;
         }
@@ -1978,15 +1978,15 @@ namespace dx::audio {
     }
 
     namespace {
-        // Every audio setting is in the audio device's section of the system ini, which
-        // Engine.Engine's AudioDevice names.
+        // Every audio setting is in the system ini: the original's in the audio device's section,
+        // which Engine.Engine's AudioDevice names, and Ambrosia's in [Ambrosia.Audio].
         Subscription settingsWatch = config::onSettingChanged([](const config::SettingChange& change) {
             if (&change.ini != &config::system()) {
                 return;
             }
             const settings::Setting& device = settings::audioDevice.setting;
             bool named = iequals(change.section, settings::section(device.section)) && iequals(change.key, device.key);
-            if (named || iequals(change.section, settings::section(settings::audio))) {
+            if (named || iequals(change.section, settings::section(settings::audio)) || iequals(change.section, settings::section(settings::ambrosiaAudio))) {
                 applySettings();
             }
         });

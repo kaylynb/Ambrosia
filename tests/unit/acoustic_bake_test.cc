@@ -114,17 +114,12 @@ namespace {
         return bytes;
     }
 
-    std::string audioSection()
-    {
-        return dx::config::system().get("Engine.Engine", "AudioDevice").value_or("Galaxy.GalaxyAudioSubsystem");
-    }
-
     // An offline mixer in the raytraced mode at full volume, needing no game data.
     class RaytracedMixer {
     public:
         RaytracedMixer()
         {
-            dx::config::system().set(audioSection(), "AmbrosiaRaytracedAudio", "True");
+            dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
             REQUIRE(dx::audio::initializeOffline(44100));
             dx::audio::setVolumes(1.0f, 1.0f, 1.0f);
             // The reverb controls last for the run, whatever test set them: the simulated reverb.

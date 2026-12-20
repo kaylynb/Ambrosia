@@ -145,6 +145,11 @@ namespace dx {
         // saves and Cancel drops. The game's own only forgets the changes not saved yet. True when
         // the button pressed was that one.
         bool restoreKeysPressed(UObject* button);
+        // Gives an options screen's defaults a button, Original Look, by Restore Defaults.
+        void addOriginalLook(UObject* screen);
+        // Shows each of its choices as Deus Ex looked, the first value each has, which OK saves
+        // and Cancel drops. True when the button pressed was that one.
+        bool originalLookPressed(UObject* button);
         void syncAimAssistChoice();
         void registerConversationLayout();
     }

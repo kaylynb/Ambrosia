@@ -21,7 +21,7 @@ The original game data is required and is not included.
 - 3D headphone audio (HRTF) on 64-bit Windows and Linux.
 - Many effects are no longer tied to framerate ([texture animations, flickering lights, electrical arcs, etc.](#frame-timing)).
 - [Automatic login and keypad entry](#computers-and-keypads).
-- [Optional flashlight beam](#flashlight).
+- [Sharper graphics and a flashlight beam](#graphics), with a button for the original look.
 - [A bunch of fixes](#other-fixes).
 
 ## Game Data
@@ -62,7 +62,7 @@ Gamepad options are in **Settings -> Gamepad**:
 - Button prompts (Xbox, PlayStation, Switch). Defaults to auto detect.
 - Auto pause on disconnect.
 - Aim Assist.
-- Turn Boost: the view turns faster while the Look stick is held all the way over (`GamepadTurnBoost` in `DeusEx.ini`, 0 to 10; 5 doubles the speed and 0 turns it off).
+- Turn Boost: the view turns faster while the Look stick is held all the way over (`TurnBoost` under `[Ambrosia.Gamepad]` in `DeusEx.ini`, 0 to 10; 5 doubles the speed and 0 turns it off).
 - Remapping on the Controller Bindings screen: choose an action, then tap its new button, or hold the button to make the action a hold. The action that had the button is left without one; any action but Main menu can be. Kept in `[Ambrosia.Bindings]` in `DeusEx.ini`.
 - Quickslots mapped to d-pad.
 - Radial menus to select items and augs, change ammo, and configure quickslots.
@@ -80,11 +80,16 @@ have a button to enter a code you already know.
 
 <img src="docs/images/autologin.webp" alt="A login screen with an Autologin button"> <img src="docs/images/keypad.webp" alt="A keypad with a button that enters the known code">
 
+## Graphics
+
+Textures are sharper and shadows smoother than in 2000 by default.
+**Settings -> Graphics** has each option, and its **Original Look** button sets
+them all to how the game looked at release.
+
 ## Flashlight
 
-**Settings -> Graphics -> Flashlight** can change the light augmentation from
-the original small spot to a beam that lights the way there too. It's off by
-default.
+The light augmentation is a beam that lights the way to where you aim, not only
+a small spot there. **Settings -> Graphics -> Flashlight** has the original.
 
 <img src="docs/images/flashlight.webp" alt="The same dark room lit by the original flashlight, then by the beam">
 

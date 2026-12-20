@@ -128,10 +128,15 @@ TEST_CASE("defaults are the original's, and the button prompts' differ on the Sw
     CHECK(settings::get(settings::localMap) == "DX.dx");
 
     using dx::platform::Kind;
-    CHECK(settings::defaultNumber(settings::gamepadGlyphs.setting, Kind::Desktop) == dx::game::autoButtonPrompts);
-    CHECK(settings::defaultNumber(settings::gamepadGlyphs.setting, Kind::Switch) == 2);
+    CHECK(settings::defaultNumber(settings::gamepadButtonPrompts.setting, Kind::Desktop) == dx::game::autoButtonPrompts);
+    CHECK(settings::defaultNumber(settings::gamepadButtonPrompts.setting, Kind::Switch) == 2);
     CHECK(settings::defaultNumber(settings::fieldOfViewIndex.setting, Kind::Desktop) == settings::defaultNumber(settings::fieldOfViewIndex.setting, Kind::Switch));
-    CHECK(settings::get(settings::gamepadGlyphs) == static_cast<int>(settings::defaultNumber(settings::gamepadGlyphs.setting, dx::platform::kind())));
+    CHECK(settings::get(settings::gamepadButtonPrompts) == static_cast<int>(settings::defaultNumber(settings::gamepadButtonPrompts.setting, dx::platform::kind())));
+    // The Switch has the modern look's cheaper parts.
+    CHECK(settings::defaultNumber(settings::anisotropy.setting, Kind::Desktop) == 4);
+    CHECK(settings::defaultNumber(settings::anisotropy.setting, Kind::Switch) == 2);
+    CHECK(settings::defaultNumber(settings::ambientOcclusion.setting, Kind::Desktop) == 1);
+    CHECK(settings::defaultNumber(settings::ambientOcclusion.setting, Kind::Switch) == 0);
     // The menus' table takes the button prompts' default from the setting.
     CHECK(dx::game::menuOptionsFor(dx::game::Platform::Desktop).buttonPrompts.value == 3);
     CHECK(dx::game::menuOptionsFor(dx::game::Platform::Switch).buttonPrompts.value == 2);
@@ -141,33 +146,28 @@ TEST_CASE("a setting reads clamped, and as its default when the ini's value is n
 {
     EmptySettings empty;
     dx::Ini& ini = dx::config::system();
-    ini.set("WinDrv.WindowsClient", "FieldOfViewIndex", "20");
+    ini.set("Ambrosia.Display", "FieldOfViewIndex", "20");
     CHECK(settings::get(settings::fieldOfViewIndex) == 12);
-    ini.set("WinDrv.WindowsClient", "FieldOfViewIndex", "-5");
+    ini.set("Ambrosia.Display", "FieldOfViewIndex", "-5");
     CHECK(settings::get(settings::fieldOfViewIndex) == 0);
-    ini.set("WinDrv.WindowsClient", "FieldOfViewIndex", "wide");
+    ini.set("Ambrosia.Display", "FieldOfViewIndex", "wide");
     CHECK(settings::get(settings::fieldOfViewIndex) == 3);
     CHECK_FALSE(settings::stored(settings::fieldOfViewIndex.setting));
     ini.set("WinDrv.WindowsClient", "Brightness", "2.5");
     CHECK(settings::get(settings::brightness) == 1.0f);
-    // The levels ambient occlusion had are all on.
-    for (const char* level : { "1", "2", "3.000000" }) {
-        ini.set("WinDrv.WindowsClient", "AmbientOcclusion", level);
-        CHECK(settings::get(settings::ambientOcclusion) == 1);
-    }
     // A hand-edited true is on, and so is a 1; a yes is not a bool, so the default.
-    ini.set("WinDrv.WindowsClient", "UseTrilinear", "true");
-    CHECK(settings::get(settings::useTrilinear));
-    ini.set("WinDrv.WindowsClient", "UseTrilinear", "1");
-    CHECK(settings::get(settings::useTrilinear));
-    ini.set("WinDrv.WindowsClient", "UseTrilinear", "yes");
-    CHECK_FALSE(settings::get(settings::useTrilinear));
-    ini.set("Engine.GameEngine", "GarbageCollection", "0");
+    ini.set("Ambrosia.Graphics", "FXAA", "true");
+    CHECK(settings::get(settings::fxaa));
+    ini.set("Ambrosia.Graphics", "FXAA", "1");
+    CHECK(settings::get(settings::fxaa));
+    ini.set("Ambrosia.Graphics", "FXAA", "yes");
+    CHECK_FALSE(settings::get(settings::fxaa));
+    ini.set("Ambrosia.Engine", "GarbageCollection", "0");
     CHECK_FALSE(settings::get(settings::garbageCollection));
     // Empty is no value, so the on-unless-off settings stay on.
-    ini.set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaPathing", "");
+    ini.set("Ambrosia.Audio", "Pathing", "");
     CHECK(settings::get(settings::pathing));
-    ini.set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaPathing", "False");
+    ini.set("Ambrosia.Audio", "Pathing", "False");
     CHECK_FALSE(settings::get(settings::pathing));
     ini.set("Galaxy.GalaxyAudioSubsystem", "EffectsChannels", "8.000000");
     CHECK(settings::get(settings::effectsChannels) == 8);
@@ -188,29 +188,32 @@ TEST_CASE("a section named by Engine.Engine falls back to the original's when it
     CHECK(settings::section(settings::audio) == "Other.AudioSubsystem");
     CHECK(settings::get(settings::musicVolume) == 153.0f);
     ini.set("Engine.Engine", "ViewportManager", "SDLDrv.SDLClient");
-    ini.set("SDLDrv.SDLClient", "VSync", "0");
-    CHECK(settings::get(settings::vsync) == 0);
+    ini.set("SDLDrv.SDLClient", "Brightness", "0.5");
+    CHECK(settings::get(settings::brightness) == 0.5f);
     CHECK(settings::iniPathSection("Engine.Engine.ViewportManager") == "SDLDrv.SDLClient");
     CHECK(settings::iniPathSection("Engine.Engine.Nothing").empty());
     CHECK(settings::iniPathSection("NoDot").empty());
+    // Ambrosia's own sections are named as they are.
+    CHECK(settings::iniPathSection("Ambrosia.Display") == "Ambrosia.Display");
+    CHECK(settings::iniPathSection("Ambrosia.").empty());
 }
 
 TEST_CASE("get ini: answers a setting's default when the ini has none", "[settings]")
 {
     EmptySettings empty;
-    CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager FieldOfViewIndex") == "3");
-    CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager UseTrilinear") == "False");
-    CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager GamepadAimAssist") == "True");
+    CHECK(dx::console::execute(nullptr, "get ini:Ambrosia.Display FieldOfViewIndex") == "3");
+    CHECK(dx::console::execute(nullptr, "get ini:Ambrosia.Graphics FXAA") == "False");
+    CHECK(dx::console::execute(nullptr, "get ini:Ambrosia.Gamepad AimAssist") == "True");
     CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager Brightness") == "0.600000");
     CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.AudioDevice MusicVolume") == "153.000000");
     CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager NoSuchKey").empty());
     dx::Ini& ini = dx::config::system();
     // What Ambrosia reads: a bool as the script's on/off choices compare it, a number out of range
     // clamped, one in range as the ini spells it.
-    ini.set("WinDrv.WindowsClient", "FXAA", "true");
-    CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager FXAA") == "True");
-    ini.set("WinDrv.WindowsClient", "FieldOfViewIndex", "99");
-    CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.ViewportManager FieldOfViewIndex") == "12");
+    ini.set("Ambrosia.Graphics", "FXAA", "true");
+    CHECK(dx::console::execute(nullptr, "get ini:Ambrosia.Graphics FXAA") == "True");
+    ini.set("Ambrosia.Display", "FieldOfViewIndex", "99");
+    CHECK(dx::console::execute(nullptr, "get ini:Ambrosia.Display FieldOfViewIndex") == "12");
     ini.set("Galaxy.GalaxyAudioSubsystem", "EffectsChannels", "8.000000");
     CHECK(dx::console::execute(nullptr, "get ini:Engine.Engine.AudioDevice EffectsChannels") == "8.000000");
     // Keys the table does not have read as they are.
@@ -222,14 +225,14 @@ TEST_CASE("settings::set saves the ini and announces each setting", "[settings]"
 {
     EmptySettings empty;
     std::vector<std::string> heard = heardChanges([] { CHECK(settings::set(settings::fieldOfViewIndex, 5)); });
-    CHECK(heard == std::vector<std::string> { "WinDrv.WindowsClient FieldOfViewIndex" });
-    CHECK(empty.saved("WinDrv.WindowsClient", "FieldOfViewIndex") == "5");
+    CHECK(heard == std::vector<std::string> { "Ambrosia.Display FieldOfViewIndex" });
+    CHECK(empty.saved("Ambrosia.Display", "FieldOfViewIndex") == "5");
     CHECK(settings::get(settings::fieldOfViewIndex) == 5);
     // Clamped, and a bool as True or False.
     CHECK(settings::set(settings::fieldOfViewIndex, 40));
-    CHECK(empty.saved("WinDrv.WindowsClient", "FieldOfViewIndex") == "12");
-    CHECK(settings::set(settings::gamepadGyro, true));
-    CHECK(empty.saved("WinDrv.WindowsClient", "GamepadGyro") == "True");
+    CHECK(empty.saved("Ambrosia.Display", "FieldOfViewIndex") == "12");
+    CHECK(settings::set(settings::gamepadGyroAiming, true));
+    CHECK(empty.saved("Ambrosia.Gamepad", "GyroAiming") == "True");
     // Several at once: one save, a notice each, in the ini each is in.
     heard = heardChanges([] { CHECK(settings::set({ settings::to(settings::windowedViewportX, 1280), settings::to(settings::startupFullscreen, false), settings::to(settings::playerClass, "DeusEx.JCDentonFemale") })); });
     CHECK(heard == std::vector<std::string> { "WinDrv.WindowsClient WindowedViewportX", "WinDrv.WindowsClient StartupFullscreen", "DefaultPlayer Class" });
@@ -241,9 +244,9 @@ TEST_CASE("settings::set saves the ini and announces each setting", "[settings]"
     // A save that fails says so, and the value is announced, as it is in effect.
     dx::config::system().path = empty.folder / "missing" / "DeusEx.ini";
     heard = heardChanges([] { CHECK_FALSE(settings::set(settings::vsync, 0)); });
-    CHECK(heard == std::vector<std::string> { "WinDrv.WindowsClient VSync" });
+    CHECK(heard == std::vector<std::string> { "Ambrosia.Display VSync" });
     CHECK(settings::get(settings::vsync) == 0);
-    CHECK_FALSE(dx::console::execute(nullptr, "set ini:Engine.Engine.ViewportManager VSync 2").empty());
+    CHECK_FALSE(dx::console::execute(nullptr, "set ini:Ambrosia.Display VSync 2").empty());
 }
 
 TEST_CASE("set ini: goes through the one write path", "[settings]")
@@ -257,10 +260,12 @@ TEST_CASE("set ini: goes through the one write path", "[settings]")
 TEST_CASE("a menu choice's configSetting names its setting", "[settings]")
 {
     EmptySettings empty;
-    CHECK(settings::configSetting(settings::fieldOfViewIndex.setting) == "ini:Engine.Engine.ViewportManager FieldOfViewIndex");
+    CHECK(settings::configSetting(settings::fieldOfViewIndex.setting) == "ini:Ambrosia.Display FieldOfViewIndex");
     CHECK(settings::configSetting(settings::musicVolume.setting) == "ini:Engine.Engine.AudioDevice MusicVolume");
-    CHECK(settings::configSetting(settings::garbageCollection.setting).empty());
-    CHECK(settings::forConfigSetting("ini:Engine.Engine.ViewportManager FieldOfViewIndex") == &settings::fieldOfViewIndex.setting);
+    CHECK(settings::configSetting(settings::garbageCollection.setting) == "ini:Ambrosia.Engine GarbageCollection");
+    CHECK(settings::configSetting(settings::localMap.setting).empty());
+    CHECK(settings::audioMixerConfigSetting() == "ini:Ambrosia.Audio AudioMixer");
+    CHECK(settings::forConfigSetting("ini:Ambrosia.Display FieldOfViewIndex") == &settings::fieldOfViewIndex.setting);
     CHECK(settings::forConfigSetting("ini:Engine.Engine.AudioDevice OutputRate") == &settings::outputRate.setting);
     CHECK(settings::forConfigSetting("INI:engine.engine.audiodevice use3dhardware") == &settings::use3dHardware.setting);
     CHECK(settings::forConfigSetting("ini:Engine.Engine.GameRenderDevice DetailTextures") == &settings::detailTextures.setting);

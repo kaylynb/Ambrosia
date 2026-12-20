@@ -37,6 +37,7 @@ namespace dx::game {
             , pad({
                   .player = [this] { return world ? world->player() : nullptr; },
                   .sendKey = [this](uint8_t key, bool pressed) { sendKey(key, pressed); },
+                  .command = nullptr,
                   .editText = systemkeyboard::available() ? std::function<bool()>(systemkeyboard::editFocused) : std::function<bool()>([this] { return editOnScreen(); }),
                   .openDevices = !settings.hidden,
               })

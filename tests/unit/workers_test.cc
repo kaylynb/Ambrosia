@@ -277,13 +277,13 @@ TEST_CASE("stopAll stops the workers still running, newest first", "[workers]")
 TEST_CASE("the background thread cap comes from the setting or the platform", "[workers]")
 {
     dx::Ini& ini = dx::config::system();
-    std::optional<std::string> saved = ini.get("Engine.Engine", "AmbrosiaBackgroundThreads");
-    ini.set("Engine.Engine", "AmbrosiaBackgroundThreads", "");
+    std::optional<std::string> saved = ini.get("Ambrosia.Engine", "BackgroundThreads");
+    ini.set("Ambrosia.Engine", "BackgroundThreads", "");
     CHECK(dx::workers::threadCap() == std::max(1, dx::platform::backgroundThreads()));
     CHECK(dx::workers::threadCap() >= 1);
-    ini.set("Engine.Engine", "AmbrosiaBackgroundThreads", "3");
+    ini.set("Ambrosia.Engine", "BackgroundThreads", "3");
     CHECK(dx::workers::threadCap() == 3);
-    ini.set("Engine.Engine", "AmbrosiaBackgroundThreads", "0");
+    ini.set("Ambrosia.Engine", "BackgroundThreads", "0");
     CHECK(dx::workers::threadCap() == std::max(1, dx::platform::backgroundThreads()));
-    ini.set("Engine.Engine", "AmbrosiaBackgroundThreads", saved.value_or(""));
+    ini.set("Ambrosia.Engine", "BackgroundThreads", saved.value_or(""));
 }

@@ -87,7 +87,7 @@ TEST_CASE("the raytraced reverb level that matches the authored zone reverb", "[
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "UseReverb", "True");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {
@@ -170,8 +170,8 @@ TEST_CASE("switching into the raytraced mode in 15_Area51_Page, first and again"
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaHRTF", "True");
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "False");
+    dx::config::system().set("Ambrosia.Audio", "HRTF", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "False");
     dx::test::OfflineAudio audio;
     dx::objects::unloadPackage(dx::Name("15_Area51_Page"));
     dx::World world;
@@ -182,7 +182,7 @@ TEST_CASE("switching into the raytraced mode in 15_Area51_Page, first and again"
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - since).count();
     };
     auto mode = [](bool raytraced) {
-        dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", raytraced ? "True" : "False");
+        dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", raytraced ? "True" : "False");
         auto start = std::chrono::steady_clock::now();
         dx::audio::applyMenuSettings();
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -222,7 +222,7 @@ TEST_CASE("the raytraced mode's cost in 15_Area51_Page with every channel playin
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "EffectsChannels", "64");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {

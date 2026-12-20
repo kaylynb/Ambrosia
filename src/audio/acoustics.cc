@@ -911,7 +911,7 @@ namespace dx::audio::acoustics {
     {
         const steam::Api* api = steam::api();
         if (!api || !api->acoustics) {
-            log::warn("DevAudio", "AmbrosiaRaytracedAudio: Steam Audio's simulation is not available");
+            log::warn("DevAudio", "RaytracedAudio: Steam Audio's simulation is not available");
             return nullptr;
         }
         auto impl = std::make_unique<Impl>();
@@ -1286,7 +1286,7 @@ namespace dx::audio::acoustics {
 
     std::unique_ptr<Simulation> Simulation::create(uint32_t, size_t)
     {
-        log::warn("DevAudio", "AmbrosiaRaytracedAudio: this build has no Steam Audio (AMBROSIA_STEAM_AUDIO is off)");
+        log::warn("DevAudio", "RaytracedAudio: this build has no Steam Audio (AMBROSIA_STEAM_AUDIO is off)");
         return nullptr;
     }
 

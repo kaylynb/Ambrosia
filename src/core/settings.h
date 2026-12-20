@@ -3,7 +3,6 @@
 #include "core/config.h"
 #include "core/platform.h"
 
-#include <array>
 #include <initializer_list>
 #include <limits>
 #include <optional>
@@ -114,6 +113,14 @@ namespace dx::settings {
             return made;
         }
 
+        constexpr Bool boolean(Section section, std::string_view key, PerPlatform value, Applies applies, Support support)
+        {
+            Bool made { make(section, key, Type::Bool, { 0, 1 }, applies, support) };
+            made.setting.number = value.desktop;
+            made.setting.switchNumber = value.nintendoSwitch;
+            return made;
+        }
+
         constexpr Int integer(Section section, std::string_view key, int value, Range range, Applies applies, Support support)
         {
             Int made { make(section, key, Type::Int, range, applies, support) };
@@ -167,7 +174,8 @@ namespace dx::settings {
     }
 
     // The settings. Defaults are Deus Ex's own (Default.ini, DefUser.ini) where it has the key.
-    // A new one goes here and into all() in settings.cc.
+    // Ambrosia's own are in sections of their own, [Ambrosia.Display] and the rest, so the
+    // original's hold only the original's. A new one goes here and into all() in settings.cc.
     namespace keys {
         using namespace declare;
         using enum Applies;
@@ -183,9 +191,6 @@ namespace dx::settings {
         inline constexpr String console = text(engine, "Console", "Engine.Console", Restart, Supported);
         inline constexpr String defaultGame = text(engine, "DefaultGame", "DeusEx.DeusExGameInfo", NextUse, Supported);
         inline constexpr String root = text(engine, "Root", "DeusEx.DeusExRootWindow", Restart, Supported);
-        // Threads a bake or an acoustics simulation may use; 0 for the platform's own number
-        // (platform::backgroundThreads).
-        inline constexpr Int backgroundThreads = integer(engine, "AmbrosiaBackgroundThreads", 0, { 0, 1024 }, NextUse, AmbrosiaOnly);
         // NetworkDevice and Language stay: the Engine class declares them config.
         inline constexpr String demoRecordingDevice = unused(engine, "DemoRecordingDevice");
         inline constexpr String gameEngine = unused(engine, "GameEngine");
@@ -198,8 +203,7 @@ namespace dx::settings {
         inline constexpr String canvasClass = unused(engine, "Canvas");
         inline constexpr String cdPath = unused(engine, "CdPath");
 
-        // The window's section, [WinDrv.WindowsClient], where Ambrosia's own display and
-        // controller choices are kept too, as each writes ini:Engine.Engine.ViewportManager.
+        // The window's section, [WinDrv.WindowsClient].
         inline constexpr Section video = namedBy(viewportManager);
         // Game::windowedSize treats the original default, 640x480, as no explicit choice.
         inline constexpr Int windowedViewportX = integer(video, "WindowedViewportX", 640, { 0, 65535 }, NextUse, Supported);
@@ -208,95 +212,6 @@ namespace dx::settings {
         inline constexpr Int fullscreenViewportY = integer(video, "FullscreenViewportY", 480, { 0, 65535 }, NextUse, Supported);
         inline constexpr Bool startupFullscreen = boolean(video, "StartupFullscreen", true, Restart, Supported);
         inline constexpr Float brightness = decimal(video, "Brightness", 0.6, { 0, 1 }, Live, Supported);
-        inline constexpr Bool exclusiveFullscreen = boolean(video, "ExclusiveFullscreen", false, NextUse, AmbrosiaOnly);
-        // 60 degrees and 5 more for each step.
-        inline constexpr Int fieldOfViewIndex = integer(video, "FieldOfViewIndex", 3, { 0, 12 }, Live, AmbrosiaOnly);
-        // 2 to the power of it.
-        inline constexpr Int anisotropy = integer(video, "Anisotropy", 0, { 0, 4 }, Live, AmbrosiaOnly);
-        inline constexpr Bool useTrilinear = boolean(video, "UseTrilinear", false, Live, AmbrosiaOnly);
-        // Off, 2x, 4x, 8x.
-        inline constexpr Int multisampling = integer(video, "Multisampling", 0, { 0, 3 }, Live, AmbrosiaOnly);
-        inline constexpr Bool fxaa = boolean(video, "FXAA", false, Live, AmbrosiaOnly);
-        inline constexpr Bool smoothLightmaps = boolean(video, "SmoothLightmaps", false, Live, AmbrosiaOnly);
-        // Normal, Far, Very Far.
-        inline constexpr Int detailDistance = integer(video, "DetailDistance", 0, { 0, 2 }, Live, AmbrosiaOnly);
-        // Off, On, Adaptive.
-        inline constexpr Int vsync = integer(video, "VSync", 1, { 0, 2 }, Live, AmbrosiaOnly);
-        // Keep the original indices in saved settings. The last visible choice is the
-        // monitor's own refresh rate, even when it falls between (or above) the presets.
-        inline constexpr int frameRates[] = { 0, 30, 60, 75, 120, 144, 165, 240, 280, 360, 480, 540, 600 };
-        inline constexpr Int frameRateLimit = integer(video, "FrameRateLimit", 0, { 0, std::size(frameRates) }, Live, AmbrosiaOnly);
-        // Off, On. A number, so the 2 or 3 an ini has from when there were levels reads as On.
-        inline constexpr Int ambientOcclusion = integer(video, "AmbientOcclusion", 0, { 0, 1 }, Live, AmbrosiaOnly);
-        inline constexpr Bool flashlightBeam = boolean(video, "FlashlightBeam", false, Live, AmbrosiaOnly);
-        // Auto, 1x to 4x.
-        inline constexpr Int uiScale = integer(video, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);
-        // Small, Medium, Large, X-Large: 0 to 3 steps over the UI scale, for the text of the HUD's
-        // speech windows and the label of what the player looks at. Conversations, whose font is
-        // larger, take one step less.
-        inline constexpr Int textSize = integer(video, "TextSize", 1, { 0, 3 }, NextUse, AmbrosiaOnly);
-        inline constexpr Bool centeredConversations = boolean(video, "CenteredConversations", true, Live, AmbrosiaOnly);
-        // Steady, Original.
-        inline constexpr Int frameTiming = integer(video, "FrameTiming", 0, { 0, 1 }, Live, AmbrosiaOnly);
-        // Whether holding the attack button keeps swinging a melee weapon (deusex::weaponStateRan).
-        inline constexpr Bool repeatMelee = boolean(video, "RepeatMelee", false, Live, AmbrosiaOnly);
-        // Xbox, PlayStation, Switch, Auto (game/menu_options.h). The Switch has no choice of it
-        // and always uses its own.
-        inline constexpr Int gamepadGlyphs = integer(video, "GamepadGlyphs", PerPlatform { .desktop = 3, .nintendoSwitch = 2 }, { 0, 3 }, Live, AmbrosiaOnly);
-        inline constexpr Bool gamepadAimAssist = boolean(video, "GamepadAimAssist", true, Live, AmbrosiaOnly);
-        inline constexpr Bool gamepadGyro = boolean(video, "GamepadGyro", false, Live, AmbrosiaOnly);
-        // Local, Player (gyro::Space). A handheld Switch is held level, where the local
-        // space is the most exact; a controller elsewhere is held at any tilt.
-        inline constexpr Int gamepadGyroSpace = integer(video, "GamepadGyroSpace", PerPlatform { .desktop = 1, .nintendoSwitch = 0 }, { 0, 1 }, Live, AmbrosiaOnly);
-        // How far the view turns for the controller's turn, 1 to 10: 0.24 times this, so at 3
-        // (0.72) a little less than the controller (see GamepadInput::update).
-        inline constexpr Int gamepadGyroSensitivity = integer(video, "GamepadGyroSensitivity", 3, { 1, 10 }, Live, AmbrosiaOnly);
-        // How fast the Look stick turns the view, 1 to 10; 5 is the speed it always had, and
-        // each step is a fifth of it.
-        inline constexpr Int gamepadLookSpeed = integer(video, "GamepadLookSpeed", 5, { 1, 10 }, Live, AmbrosiaOnly);
-        // How much faster the Look stick turns left and right once it is held at its rim
-        // (gamepad::TurnBoost), in fifths of its speed: 5 doubles it, 0 is off. Set in the ini
-        // only: no screen has a row for it.
-        inline constexpr Int gamepadTurnBoost = integer(video, "GamepadTurnBoost", 5, { 0, 10 }, Live, AmbrosiaOnly);
-        // Stick tuning, in the ini only. A dead zone is how far a stick moves before it counts,
-        // the outer zone how far it must go to count as all the way, both as a part of its
-        // travel; the curve raises the Look stick's push to that power, so a light push aims
-        // finely.
-        inline constexpr Float gamepadMoveDeadZone = decimal(video, "GamepadMoveDeadZone", 0.2, { 0, 0.9 }, Live, AmbrosiaOnly);
-        inline constexpr Float gamepadMoveOuterZone = decimal(video, "GamepadMoveOuterZone", 1.0, { 0.5, 1 }, Live, AmbrosiaOnly);
-        inline constexpr Float gamepadLookDeadZone = decimal(video, "GamepadLookDeadZone", 0.15, { 0, 0.9 }, Live, AmbrosiaOnly);
-        inline constexpr Float gamepadLookOuterZone = decimal(video, "GamepadLookOuterZone", 1.0, { 0.5, 1 }, Live, AmbrosiaOnly);
-        inline constexpr Float gamepadLookCurve = decimal(video, "GamepadLookCurve", 2.0, { 1, 4 }, Live, AmbrosiaOnly);
-        // With gyro aiming on, the Look stick flicks and turns the view (gamepad::FlickStick)
-        // and the gyro does the rest of the aiming.
-        inline constexpr Bool gamepadFlickStick = boolean(video, "GamepadFlickStick", false, Live, AmbrosiaOnly);
-        // Controller remapping as it was before [Ambrosia.Bindings] (gamepad::Layout): each
-        // button's key names the button whose role it takes in play, by gamepad::buttonName
-        // ("y", "lb", "up"), or "none". Empty keeps its own. In gamepad::Button's order. Read
-        // once, to carry an old ini over (gamepad::loadBindings), and then emptied.
-        inline constexpr Section gamepadLayout = fixed("Ambrosia.Gamepad");
-        inline constexpr std::array<String, 20> gamepadInputs { {
-            text(gamepadLayout, "A", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "B", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "X", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Y", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "LB", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "RB", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "View", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Menu", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "LS", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "RS", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "LT", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "RT", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Up", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Down", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Left", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "Right", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "R4", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "L4", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "R5", "", Live, AmbrosiaOnly),
-            text(gamepadLayout, "L5", "", Live, AmbrosiaOnly),
-        } };
         // The original's texture and decal choices; Ambrosia's renderer has no use for them.
         inline constexpr Int fullscreenColorBits = integer(video, "FullscreenColorBits", 16, { 16, 32 }, Live, Ignored);
         inline constexpr Int windowedColorBits = integer(video, "WindowedColorBits", 16, { 16, 32 }, Live, Ignored);
@@ -337,21 +252,6 @@ namespace dx::settings {
         inline constexpr Float dopplerSpeed = decimal(audio, "DopplerSpeed", 6500, { 0, unbounded }, Live, Supported);
         // The original game used output latency to time music changes. Ambrosia uses a fixed delay.
         inline constexpr Float latency = decimal(audio, "Latency", 40, { 0, unbounded }, Live, Ignored);
-        // Megabytes of decoded sound kept; 0 for no limit.
-        inline constexpr Int soundCacheMegabytes = integer(audio, "SoundCacheMegabytes", 64, { 0, 1 << 20 }, Live, AmbrosiaOnly);
-        // Silence while another window has the keyboard.
-        inline constexpr Bool muteInBackground = boolean(audio, "MuteInBackground", true, Live, AmbrosiaOnly);
-        // Steam Audio's HRTF instead of Galaxy's stereo pan.
-        inline constexpr Bool hrtf = boolean(audio, "AmbrosiaHRTF", false, Live, AmbrosiaOnly);
-        // Occlusion and reverb simulated from the level, on top of the HRTF.
-        inline constexpr Bool raytracedAudio = boolean(audio, "AmbrosiaRaytracedAudio", false, Live, AmbrosiaOnly);
-        // The raytraced reverb's level: by default as loud, on average, as the authored zone
-        // reverb standing in its zone in 06_HongKong_WanChai_Garage (where 0.67 matches) and
-        // 03_NYC_AirfieldHeliBase (1.0), measured by acoustics_measure_test.
-        inline constexpr Float reverbLevel = decimal(audio, "AmbrosiaReverbLevel", 0.8, { 0, unbounded }, Live, AmbrosiaOnly);
-        inline constexpr Bool bakeAcoustics = boolean(audio, "AmbrosiaBakeAcoustics", true, Live, AmbrosiaOnly);
-        inline constexpr Bool bakedReverb = boolean(audio, "AmbrosiaBakedReverb", true, Live, AmbrosiaOnly);
-        inline constexpr Bool pathing = boolean(audio, "AmbrosiaPathing", true, Live, AmbrosiaOnly);
         // The original's sound choices; the mixer runs at 44100 Hz in stereo.
         inline constexpr String outputRate = text(audio, "OutputRate", "44100Hz", Live, Ignored);
         inline constexpr Bool lowSoundQuality = boolean(audio, "LowSoundQuality", false, Live, Ignored);
@@ -363,13 +263,6 @@ namespace dx::settings {
         inline constexpr String useStereo = unused(audio, "UseStereo");
         inline constexpr String useCDMusic = unused(audio, "UseCDMusic");
         inline constexpr String useSpatial = unused(audio, "UseSpatial");
-
-        // Whether a level change releases the old level's objects.
-        inline constexpr Bool garbageCollection = boolean(fixed("Engine.GameEngine"), "GarbageCollection", true, NextUse, AmbrosiaOnly);
-        // Debugging, and a workaround for a bug found in play: windows, actors and AI events
-        // deleted during play are kept until the next level change (or load) instead, with every
-        // reference to them cleared then, and script that reads one is logged.
-        inline constexpr Bool keepFreedObjects = boolean(fixed("Engine.GameEngine"), "KeepFreedObjects", false, NextUse, AmbrosiaOnly);
 
         inline constexpr Section url = fixed("URL");
         // The map played when none is given, and when a level fails to load.
@@ -386,6 +279,108 @@ namespace dx::settings {
         inline constexpr String urlMapExt = unused(url, "MapExt");
         inline constexpr String urlSaveExt = unused(url, "SaveExt");
         inline constexpr String urlClass = unused(url, "Class");
+
+        // Ambrosia's own, which a menu choice or the console names as ini:Ambrosia.Display.
+        inline constexpr Section ambrosiaDisplay = fixed("Ambrosia.Display");
+        inline constexpr Bool exclusiveFullscreen = boolean(ambrosiaDisplay, "ExclusiveFullscreen", false, NextUse, AmbrosiaOnly);
+        // 60 degrees and 5 more for each step.
+        inline constexpr Int fieldOfViewIndex = integer(ambrosiaDisplay, "FieldOfViewIndex", 3, { 0, 12 }, Live, AmbrosiaOnly);
+        // Off, On, Adaptive.
+        inline constexpr Int vsync = integer(ambrosiaDisplay, "VSync", 1, { 0, 2 }, Live, AmbrosiaOnly);
+        // The index of one of these. The last visible choice is the monitor's own refresh rate,
+        // even when it falls between (or above) the presets.
+        inline constexpr int frameRates[] = { 0, 30, 60, 75, 120, 144, 165, 240, 280, 360, 480, 540, 600 };
+        inline constexpr Int frameRateLimit = integer(ambrosiaDisplay, "FrameRateLimit", 0, { 0, std::size(frameRates) }, Live, AmbrosiaOnly);
+        // Auto, 1x to 4x.
+        inline constexpr Int uiScale = integer(ambrosiaDisplay, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);
+        // Small, Medium, Large, X-Large: 0 to 3 steps over the UI scale, for the text of the HUD's
+        // speech windows and the label of what the player looks at. Conversations, whose font is
+        // larger, take one step less.
+        inline constexpr Int textSize = integer(ambrosiaDisplay, "TextSize", 1, { 0, 3 }, NextUse, AmbrosiaOnly);
+        inline constexpr Bool centeredConversations = boolean(ambrosiaDisplay, "CenteredConversations", true, Live, AmbrosiaOnly);
+
+        // The Graphics screen's are a modern look by default, with less of it on the Switch. Its
+        // Original Look button sets each to 0, which is as Deus Ex looked (deusex::originalLookPressed).
+        inline constexpr Section ambrosiaGraphics = fixed("Ambrosia.Graphics");
+        // 2 to the power of it.
+        inline constexpr Int anisotropy = integer(ambrosiaGraphics, "Anisotropy", PerPlatform { .desktop = 4, .nintendoSwitch = 2 }, { 0, 4 }, Live, AmbrosiaOnly);
+        inline constexpr Bool trilinear = boolean(ambrosiaGraphics, "Trilinear", true, Live, AmbrosiaOnly);
+        // Off, 2x, 4x, 8x.
+        inline constexpr Int multisampling = integer(ambrosiaGraphics, "Multisampling", 0, { 0, 3 }, Live, AmbrosiaOnly);
+        inline constexpr Bool fxaa = boolean(ambrosiaGraphics, "FXAA", false, Live, AmbrosiaOnly);
+        inline constexpr Bool smoothLighting = boolean(ambrosiaGraphics, "SmoothLighting", true, Live, AmbrosiaOnly);
+        // Normal, Far, Very Far.
+        inline constexpr Int detailDistance = integer(ambrosiaGraphics, "DetailDistance", PerPlatform { .desktop = 1, .nintendoSwitch = 0 }, { 0, 2 }, Live, AmbrosiaOnly);
+        inline constexpr Bool ambientOcclusion = boolean(ambrosiaGraphics, "AmbientOcclusion", PerPlatform { .desktop = 1, .nintendoSwitch = 0 }, Live, AmbrosiaOnly);
+        inline constexpr Bool flashlightBeam = boolean(ambrosiaGraphics, "FlashlightBeam", true, Live, AmbrosiaOnly);
+        // The original's frame timing instead of Steady (dx::frameTiming).
+        inline constexpr Bool originalFrameTiming = boolean(ambrosiaGraphics, "OriginalFrameTiming", false, Live, AmbrosiaOnly);
+
+        // All are applied on their change notice (audio.cc), as the audio device's are.
+        inline constexpr Section ambrosiaAudio = fixed("Ambrosia.Audio");
+        // Megabytes of decoded sound kept; 0 for no limit.
+        inline constexpr Int soundCacheMegabytes = integer(ambrosiaAudio, "SoundCacheMegabytes", 64, { 0, 1 << 20 }, Live, AmbrosiaOnly);
+        // Silence while another window has the keyboard.
+        inline constexpr Bool muteInBackground = boolean(ambrosiaAudio, "MuteInBackground", true, Live, AmbrosiaOnly);
+        // Steam Audio's HRTF instead of Galaxy's stereo pan.
+        inline constexpr Bool hrtf = boolean(ambrosiaAudio, "HRTF", false, Live, AmbrosiaOnly);
+        // Occlusion and reverb simulated from the level, on top of the HRTF.
+        inline constexpr Bool raytracedAudio = boolean(ambrosiaAudio, "RaytracedAudio", false, Live, AmbrosiaOnly);
+        // The raytraced reverb's level: by default as loud, on average, as the authored zone
+        // reverb standing in its zone in 06_HongKong_WanChai_Garage (where 0.67 matches) and
+        // 03_NYC_AirfieldHeliBase (1.0), measured by acoustics_measure_test.
+        inline constexpr Float reverbLevel = decimal(ambrosiaAudio, "ReverbLevel", 0.8, { 0, unbounded }, Live, AmbrosiaOnly);
+        inline constexpr Bool bakeAcoustics = boolean(ambrosiaAudio, "BakeAcoustics", true, Live, AmbrosiaOnly);
+        inline constexpr Bool bakedReverb = boolean(ambrosiaAudio, "BakedReverb", true, Live, AmbrosiaOnly);
+        inline constexpr Bool pathing = boolean(ambrosiaAudio, "Pathing", true, Live, AmbrosiaOnly);
+
+        inline constexpr Section ambrosiaControls = fixed("Ambrosia.Controls");
+        // Whether holding the attack button keeps swinging a melee weapon (deusex::weaponStateRan).
+        inline constexpr Bool repeatMelee = boolean(ambrosiaControls, "RepeatMelee", false, Live, AmbrosiaOnly);
+
+        // The controller's bindings are in [Ambrosia.Bindings] (gamepad::loadBindings).
+        inline constexpr Section ambrosiaGamepad = fixed("Ambrosia.Gamepad");
+        // Xbox, PlayStation, Switch, Auto (game/menu_options.h). The Switch has no choice of it
+        // and always uses its own.
+        inline constexpr Int gamepadButtonPrompts = integer(ambrosiaGamepad, "ButtonPrompts", PerPlatform { .desktop = 3, .nintendoSwitch = 2 }, { 0, 3 }, Live, AmbrosiaOnly);
+        inline constexpr Bool gamepadAimAssist = boolean(ambrosiaGamepad, "AimAssist", true, Live, AmbrosiaOnly);
+        inline constexpr Bool gamepadGyroAiming = boolean(ambrosiaGamepad, "GyroAiming", false, Live, AmbrosiaOnly);
+        // Local, Player (gyro::Space). A handheld Switch is held level, where the local
+        // space is the most exact; a controller elsewhere is held at any tilt.
+        inline constexpr Int gamepadGyroSpace = integer(ambrosiaGamepad, "GyroSpace", PerPlatform { .desktop = 1, .nintendoSwitch = 0 }, { 0, 1 }, Live, AmbrosiaOnly);
+        // How far the view turns for the controller's turn, 1 to 10: 0.24 times this, so at 3
+        // (0.72) a little less than the controller (see GamepadInput::update).
+        inline constexpr Int gamepadGyroSensitivity = integer(ambrosiaGamepad, "GyroSensitivity", 3, { 1, 10 }, Live, AmbrosiaOnly);
+        // How fast the Look stick turns the view, 1 to 10; 5 is the speed it always had, and
+        // each step is a fifth of it.
+        inline constexpr Int gamepadLookSpeed = integer(ambrosiaGamepad, "LookSpeed", 5, { 1, 10 }, Live, AmbrosiaOnly);
+        // How much faster the Look stick turns left and right once it is held at its rim
+        // (gamepad::TurnBoost), in fifths of its speed: 5 doubles it, 0 is off. Set in the ini
+        // only: no screen has a row for it.
+        inline constexpr Int gamepadTurnBoost = integer(ambrosiaGamepad, "TurnBoost", 5, { 0, 10 }, Live, AmbrosiaOnly);
+        // Stick tuning, in the ini only. A dead zone is how far a stick moves before it counts,
+        // the outer zone how far it must go to count as all the way, both as a part of its
+        // travel; the curve raises the Look stick's push to that power, so a light push aims
+        // finely.
+        inline constexpr Float gamepadMoveDeadZone = decimal(ambrosiaGamepad, "MoveDeadZone", 0.2, { 0, 0.9 }, Live, AmbrosiaOnly);
+        inline constexpr Float gamepadMoveOuterZone = decimal(ambrosiaGamepad, "MoveOuterZone", 1.0, { 0.5, 1 }, Live, AmbrosiaOnly);
+        inline constexpr Float gamepadLookDeadZone = decimal(ambrosiaGamepad, "LookDeadZone", 0.15, { 0, 0.9 }, Live, AmbrosiaOnly);
+        inline constexpr Float gamepadLookOuterZone = decimal(ambrosiaGamepad, "LookOuterZone", 1.0, { 0.5, 1 }, Live, AmbrosiaOnly);
+        inline constexpr Float gamepadLookCurve = decimal(ambrosiaGamepad, "LookCurve", 2.0, { 1, 4 }, Live, AmbrosiaOnly);
+        // With gyro aiming on, the Look stick flicks and turns the view (gamepad::FlickStick)
+        // and the gyro does the rest of the aiming.
+        inline constexpr Bool gamepadFlickStick = boolean(ambrosiaGamepad, "FlickStick", false, Live, AmbrosiaOnly);
+
+        inline constexpr Section ambrosiaEngine = fixed("Ambrosia.Engine");
+        // Threads a bake or an acoustics simulation may use; 0 for the platform's own number
+        // (platform::backgroundThreads).
+        inline constexpr Int backgroundThreads = integer(ambrosiaEngine, "BackgroundThreads", 0, { 0, 1024 }, NextUse, AmbrosiaOnly);
+        // Whether a level change releases the old level's objects.
+        inline constexpr Bool garbageCollection = boolean(ambrosiaEngine, "GarbageCollection", true, NextUse, AmbrosiaOnly);
+        // Debugging, and a workaround for a bug found in play: windows, actors and AI events
+        // deleted during play are kept until the next level change (or load) instead, with every
+        // reference to them cleared then, and script that reads one is logged.
+        inline constexpr Bool keepFreedObjects = boolean(ambrosiaEngine, "KeepFreedObjects", false, NextUse, AmbrosiaOnly);
 
         // User.ini.
         inline constexpr String playerClass = text(fixed("DefaultPlayer", File::User), "Class", "DeusEx.JCDentonMale", NextUse, Supported);
@@ -443,8 +438,8 @@ namespace dx::settings {
     // The setting in a section (by name, any case) and key of an ini, or null.
     const Setting* find(File file, std::string_view section, std::string_view key);
     // The section an ini: path names, as the console's get ini: and set ini: take it:
-    // Engine.Engine.ViewportManager is the section [Engine.Engine] ViewportManager names. Empty
-    // when the path names none.
+    // Engine.Engine.ViewportManager is the section [Engine.Engine] ViewportManager names, and one
+    // of Ambrosia's own, such as Ambrosia.Display, is itself. Empty when the path names none.
     std::string iniPathSection(std::string_view path);
     // What the console's get ini: answers for a key of the system ini: for a setting, what
     // Ambrosia reads (True or False for a bool, its default where the ini has no value), keeping
@@ -455,20 +450,19 @@ namespace dx::settings {
     // OutputRate"), or null.
     const Setting* forConfigSetting(std::string_view configSetting);
     // The configSetting a menu choice gives to read and write the setting through the console
-    // (ini:Engine.Engine.ViewportManager FieldOfViewIndex), or empty for a setting in a section
-    // of its own, which ini: cannot name.
+    // (ini:Engine.Engine.AudioDevice MusicVolume, ini:Ambrosia.Display VSync), or empty for a
+    // setting in another section of its own, which ini: cannot name.
     std::string configSetting(const Setting& setting);
 
-    // The Audio Mixer menu choice's key in the audio section. It is not stored: it reads as 0
-    // (Stereo), 1 (HRTF) or 2 (Raytraced), worked out from AmbrosiaHRTF and AmbrosiaRaytracedAudio.
+    // The Audio Mixer menu choice's key in [Ambrosia.Audio]. It is not stored: it reads as 0
+    // (Stereo), 1 (HRTF) or 2 (Raytraced), worked out from HRTF and RaytracedAudio.
     // Writing 0 or 1 sets both, so the raytraced mode goes off; writing 2, or anything else,
     // changes nothing, so the menu can show the raytraced mode but never choose it.
-    inline constexpr std::string_view audioMixerKey = "AmbrosiaAudioMixer";
+    inline constexpr std::string_view audioMixerKey = "AudioMixer";
     bool isAudioMixer(std::string_view section, std::string_view key);
     int audioMixer();
     void setAudioMixer(std::string_view value);
-    // The configSetting a menu choice gives for it (ini:Engine.Engine.AudioDevice
-    // AmbrosiaAudioMixer).
+    // The configSetting a menu choice gives for it (ini:Ambrosia.Audio AudioMixer).
     std::string audioMixerConfigSetting();
 
     // A write of one key: its section, key and the text stored.

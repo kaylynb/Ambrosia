@@ -31,11 +31,11 @@ namespace dx::game {
     void Game::applyControllerOptions()
     {
         const MenuOptions& available = platform::menuOptions();
-        int chosen = dx::settings::get(dx::settings::gamepadGlyphs);
+        int chosen = dx::settings::get(dx::settings::gamepadButtonPrompts);
         // Run each frame, so Auto follows a change of pad on screens already showing prompts.
         int detected = static_cast<int>(dx::glyphs::padStyle());
         dx::glyphs::setStyle(static_cast<dx::glyphs::Style>(buttonPromptStyle(available, chosen, detected)));
-        pad.setAimAssist(dx::settings::get(dx::settings::gamepadAimAssist) && !dx::settings::get(dx::settings::gamepadGyro));
+        pad.setAimAssist(dx::settings::get(dx::settings::gamepadAimAssist) && !dx::settings::get(dx::settings::gamepadGyroAiming));
         // The Calibrate Gyro button tells how its calibration is going.
         switch (pad.gyroCalibrationState()) {
         case dx::gyro::Calibration::State::Idle:
@@ -64,22 +64,22 @@ namespace dx::game {
             .turnBoost = static_cast<float>(dx::settings::get(dx::settings::gamepadTurnBoost)) / 5.0f,
             .flickStick = dx::settings::get(dx::settings::gamepadFlickStick),
         });
-        pad.setGyro(dx::settings::get(dx::settings::gamepadGyro), static_cast<float>(dx::settings::get(dx::settings::gamepadGyroSensitivity)), static_cast<dx::gyro::Space>(dx::settings::get(dx::settings::gamepadGyroSpace)));
+        pad.setGyro(dx::settings::get(dx::settings::gamepadGyroAiming), static_cast<float>(dx::settings::get(dx::settings::gamepadGyroSensitivity)), static_cast<dx::gyro::Space>(dx::settings::get(dx::settings::gamepadGyroSpace)));
     }
 
     void Game::applyRenderOptions()
     {
         dx::RenderOptions render;
         render.anisotropy = static_cast<float>(1 << dx::settings::get(dx::settings::anisotropy));
-        render.trilinear = dx::settings::get(dx::settings::useTrilinear);
+        render.trilinear = dx::settings::get(dx::settings::trilinear);
         int multisample = dx::settings::get(dx::settings::multisampling);
         render.multisample = multisample > 0 ? 1 << multisample : 0;
         render.fxaa = dx::settings::get(dx::settings::fxaa);
-        render.smoothLightmaps = dx::settings::get(dx::settings::smoothLightmaps);
+        render.smoothLightmaps = dx::settings::get(dx::settings::smoothLighting);
         const float detailDistances[] = { 380.0f, 1024.0f, 2048.0f };
         render.detailDistance = detailDistances[dx::settings::get(dx::settings::detailDistance)];
-        render.textureRate = dx::settings::get(dx::settings::frameTiming) == 0 ? dx::steadyTextureRate : 0.0f;
-        render.ambientOcclusion = dx::settings::get(dx::settings::ambientOcclusion) != 0;
+        render.textureRate = dx::settings::get(dx::settings::originalFrameTiming) ? 0.0f : dx::steadyTextureRate;
+        render.ambientOcclusion = dx::settings::get(dx::settings::ambientOcclusion);
         render.flashlightBeam = dx::settings::get(dx::settings::flashlightBeam);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));

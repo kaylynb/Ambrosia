@@ -17,7 +17,7 @@ namespace dx::gyro {
     };
 
     // How the controller's turn becomes the view's (gyrowiki.jibbsmart.com, "Player Space Gyro
-    // and Alternatives Explained"). The values are the GamepadGyroSpace setting's.
+    // and Alternatives Explained"). The values are the GyroSpace setting's.
     enum class Space {
         // The controller's own yaw and pitch axes: the most exact, and best for a handheld or a
         // controller held level, but turning it about the wrong axis held tilted turns the view

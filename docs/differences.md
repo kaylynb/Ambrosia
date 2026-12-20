@@ -24,10 +24,12 @@ Ambrosia purposely behaves differently from Deus Ex GOTY 1112fm in some areas:
 | Sine and cosine | Lookup tables | Computed; differ in the last bits |
 | `Divide_IntInt` | `MinInt / -1` crashes | Wraps to `MinInt` (on purpose) |
 
+The settings named here are Ambrosia's own, in the `[Ambrosia.*]` sections of `DeusEx.ini`.
+
 ## Frame-rate dependence
 
-Code whose result depends on the tick length. `FrameTiming` in the video section of the ini
-(`dx::frameTiming`, `engine/world.h`) is **Steady** by default.
+Code whose result depends on the tick length. Frame timing (`dx::frameTiming`,
+`engine/world.h`) is **Steady** unless `OriginalFrameTiming=True` is set in `[Ambrosia.Graphics]`.
 
 | Area | Original | Steady |
 |---|---|---|
@@ -48,7 +50,7 @@ None of these changes gameplay.
 |---|---|---|
 | Sliders | Page repeatedly while the track is held | Page once, take the mouse wheel, drag the thumb from its center |
 | Layout | Immediate | Once a frame, so script reads of `x`, `y`, `width` or `height` right after a change see the old values (delays `CreditsScrollWindow`'s end check by a frame) |
-| Conversations | Speech and replies start at the left edge of the lower letterbox, with no scrolling | Speech is centered as a short line or a limited-width column; replies share a left edge in a centered column, and the letterbox scrolls, with a slim scrollbar, to keep the focused reply visible without moving the 3D view. `CenteredConversations=False` in the video section, or `set ini:Engine.Engine.ViewportManager CenteredConversations False` in the console, restores the original layout |
+| Conversations | Speech and replies start at the left edge of the lower letterbox, with no scrolling | Speech is centered as a short line or a limited-width column; replies share a left edge in a centered column, and the letterbox scrolls, with a slim scrollbar, to keep the focused reply visible without moving the 3D view. `CenteredConversations=False` in `[Ambrosia.Display]`, or `set ini:Ambrosia.Display CenteredConversations False` in the console, restores the original layout |
 | Conversation text | The small font, or a separate large one at resolutions from 800x600 up to 1280x960 | Always the small font, enlarged by whole pixels. **Text Size** on the Display screen enlarges it, speech shown over the game and the selection label over the UI scale |
 | Right-click in lists | Doesn't select | Selects rows |
 | Default keys | 2000's layout | Modern layout; keys imported from the original are kept until Restore Defaults |
@@ -65,13 +67,14 @@ None of these changes gameplay.
 |---|---|---|
 | `Actor.LastRenderTime` | Set by software span-buffer occlusion | GPU occlusion queries, a frame late; `bDisappear`, AI events and the light augmentation see it a frame late |
 | Conversation lights (`ConLight`) | Pulse on the speakers when brighter lights nearby outrank them | Stay on |
-| Light augmentation (optional, off by default) | A small spot of light where the player aims and a glow around them | Graphics' Flashlight row, Beam (`FlashlightBeam`): a beam from the player's eyes that joins the glow to the spot and goes on past it, so what is between is lit too and its length does not change with what they aim at. Enemies still notice the spot, which is kept but not drawn. |
+| Graphics options | None of them | On by default: 16x anisotropic and trilinear filtering, smooth lighting, a farther detail distance, ambient occlusion and the flashlight beam (on the Switch, 4x anisotropic and trilinear filtering, smooth lighting and the beam). Multisampling and FXAA are there but off. The Graphics screen's Original Look button sets every one as the original has it |
+| Light augmentation (the original is optional) | A small spot of light where the player aims and a glow around them | Graphics' Flashlight row, Beam (`FlashlightBeam`, on by default): a beam from the player's eyes that joins the glow to the spot and goes on past it, so what is between is lit too and its length does not change with what they aim at. Enemies still notice the spot, which is kept but not drawn. |
 | Weapon in hand while poisoned, drunk or drugged | Not drawn, as the narrowed view is taken for a scope's | Drawn as usual |
 | Sound while another window is in use | Sound Settings has no choice | Muted; Sound Settings' Mute in Background row (`MuteInBackground`) turns that off |
 | Reverb | SSE or MMX filter by CPU, and EAX hardware reverb | SSE filter only; no EAX |
 | Reverb send | Every sound, interface and infolink included | Interface sounds and the infolink stay dry, like music |
-| HRTF (optional) | Stereo panning, or 3D sound hardware | Sound Settings' Audio Mixer row, Stereo or HRTF (`AmbrosiaHRTF`): Steam Audio binaural rendering for headphones |
-| Raytraced sound (optional, off by default, not tuned and recommend using HRTF if playing) | One line check obstructs a hidden sound; reverb only in the 15 of 80 maps with reverb zones | `AmbrosiaRaytracedAudio=True`, on top of HRTF: Steam Audio occlusion and transmission through the level's BSP and movers, simulated reverb everywhere, and sound paths around corners from per-level baked acoustics (BUILD.md, "Baked acoustics"). Conversation is not occluded. `AmbrosiaReverbLevel`, `AmbrosiaPathing` and `AmbrosiaBakedReverb` tune or turn off parts of it. |
+| HRTF (optional) | Stereo panning, or 3D sound hardware | Sound Settings' Audio Mixer row, Stereo or HRTF (`HRTF`): Steam Audio binaural rendering for headphones |
+| Raytraced sound (optional, off by default, not tuned and recommend using HRTF if playing) | One line check obstructs a hidden sound; reverb only in the 15 of 80 maps with reverb zones | `RaytracedAudio=True`, on top of HRTF: Steam Audio occlusion and transmission through the level's BSP and movers, simulated reverb everywhere, and sound paths around corners from per-level baked acoustics (BUILD.md, "Baked acoustics"). Conversation is not occluded. `ReverbLevel`, `Pathing` and `BakedReverb` tune or turn off parts of it. |
 
 ## Nintendo Switch
 

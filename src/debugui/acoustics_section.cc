@@ -370,7 +370,7 @@ namespace dx::debugui {
             ImGui::SetNextItemWidth(scaled(200));
             changed |= ImGui::SliderFloat("Reverb level", &controls.level, 0.0f, 3.0f, "%.2f");
             ImGui::SameLine();
-            if (ImGui::SmallButton("Save as AmbrosiaReverbLevel")) {
+            if (ImGui::SmallButton("Save as ReverbLevel")) {
                 settings::set(settings::reverbLevel, controls.level);
             }
             ImGui::SameLine();
@@ -538,7 +538,7 @@ namespace dx::debugui {
                 audio::setBakedUse(use);
             }
             ImGui::SameLine();
-            ImGui::TextDisabled("for this run; AmbrosiaBakedReverb, AmbrosiaPathing and AmbrosiaBakeAcoustics in the ini");
+            ImGui::TextDisabled("for this run; BakedReverb, Pathing and BakeAcoustics in the ini");
             ImGui::Text("Reverb now from %s. Pathing: %.2f ms a pass, a path for %zu of %zu sources.", stats.reverbBaked ? "the baked probes" : "the live simulation", stats.pathMilliseconds, stats.pathed, stats.sources);
 
             ImGui::Checkbox("Show probes", &baked.showProbes);

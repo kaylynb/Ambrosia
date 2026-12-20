@@ -121,7 +121,7 @@ namespace dx::game {
             return false;
         }
         // The old level's objects go now that the new one is up, as LoadMap's garbage
-        // collection does. GarbageCollection=False under [Engine.GameEngine] keeps them.
+        // collection does. GarbageCollection=False under [Ambrosia.Engine] keeps them.
         dx::World::releaseTravel(world->incomingTravel);
         pad.levelChanged();
         dx::levelrelease::setEnabled(dx::settings::get(dx::settings::garbageCollection));

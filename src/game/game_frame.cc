@@ -306,7 +306,7 @@ namespace dx::game {
         }
         applyRenderOptions();
         applyControllerOptions();
-        dx::frameTiming = dx::settings::get(dx::settings::frameTiming) == 1 ? dx::FrameTiming::Original : dx::FrameTiming::Steady;
+        dx::frameTiming = dx::settings::get(dx::settings::originalFrameTiming) ? dx::FrameTiming::Original : dx::FrameTiming::Steady;
         {
             DX_ZONE_NAMED("Terminals and reading");
             dx::terminals::tick(delta);

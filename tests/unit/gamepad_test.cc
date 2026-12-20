@@ -216,22 +216,9 @@ TEST_CASE("the Look stick's turn speeds up while it is held at the rim", "[gamep
     CHECK(boost.update(0.0f, 0.1f) == 0.0f);
 }
 
-TEST_CASE("the remapping layout reads the ini's button names", "[gamepad]")
+TEST_CASE("buttons go by their names and by SDL's", "[gamepad]")
 {
     using namespace dx::gamepad;
-    std::vector<std::string> values(ButtonCount);
-    values[A] = "Y";
-    values[Y] = "a";
-    values[X] = "none";
-    values[B] = "nonsense";
-    values[RightPaddle1] = "lb";
-    Layout layout = parseLayout(values);
-    CHECK(layout[A] == Y);
-    CHECK(layout[Y] == A);
-    CHECK(layout[X] == ButtonCount);
-    CHECK(layout[B] == B);
-    CHECK(layout[RightPaddle1] == LeftShoulder);
-    CHECK(layout[LeftPaddle1] == LeftPaddle1);
     CHECK(buttonName(RightPaddle2) == std::string("r5"));
     CHECK(buttonFromName("l5") == LeftPaddle2);
     CHECK(fromSdl(SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, false) == LeftPaddle1);
@@ -250,57 +237,6 @@ TEST_CASE("the back paddles hold gyro aiming off and nothing else", "[gamepad]")
         CHECK(performs(press, Action::GyroOff));
         CHECK(press.hits[0].binding.how == dx::actions::How::Hold);
         CHECK_FALSE(press.hits[0].binding.shown);
-    }
-}
-
-TEST_CASE("an old layout's roles become the play actions' bindings, and menus keep their own", "[gamepad]")
-{
-    using namespace dx::gamepad;
-    std::vector<std::string> values(ButtonCount);
-    values[A] = "y";
-    values[Y] = "a";
-    values[RightPaddle1] = "x";
-    values[X] = "none";
-    std::vector<std::string> problems;
-    applyLayout(parseLayout(values), problems);
-    CHECK(problems.empty());
-    // Jump was Y's role, now on A; Interact A's, now on Y.
-    CHECK(shownControl(Action::Jump).button == A);
-    CHECK(shownControl(Action::Interact).button == Y);
-    CHECK(triggers(Action::Jump, A));
-    CHECK_FALSE(triggers(Action::Jump, Y));
-    // The radial's use went with A's role as well.
-    CHECK(triggers(Action::RadialUse, Y));
-    // Reload and its long press were X's role, now only on a paddle, which no longer holds the
-    // gyro off.
-    CHECK(shownControl(Action::Reload).button == RightPaddle1);
-    CHECK(longPressOn(RightPaddle1) == Action::PutAway);
-    CHECK_FALSE(longPressOn(X).has_value());
-    CHECK_FALSE(triggers(Action::GyroOff, RightPaddle1));
-    CHECK(triggers(Action::GyroOff, LeftPaddle1));
-    CHECK(dx::actions::text(entry(Action::Reload).bindings()) == "pad:r4");
-    CHECK(dx::actions::text(entry(Action::PutAway).bindings()) == "pad:r4 long 0.35");
-    // Menus are not remapped.
-    CHECK(shownControl(Action::MenuSelect).button == A);
-    CHECK_FALSE(entry(Action::MenuSelect).rebound());
-
-    // The d-pad's directions are bound together, so a role of theirs is left and named.
-    values[DPadUp] = "lb";
-    values[LeftPaddle2] = "down";
-    applyLayout(parseLayout(values), problems);
-    CHECK(problems.size() == 2);
-    CHECK(triggers(Action::QuickSlots, DPadUp));
-    CHECK_FALSE(triggers(Action::BeltRadial, DPadUp));
-
-    problems.clear();
-    applyLayout(defaultLayout(), problems);
-    CHECK(problems.empty());
-    CHECK(shownControl(Action::Jump).button == Y);
-    for (dx::actions::Context* each : contexts()) {
-        for (const dx::actions::Action& action : each->actions()) {
-            INFO(action.id);
-            CHECK_FALSE(action.rebound());
-        }
     }
 }
 
@@ -1040,8 +976,7 @@ TEST_CASE("the controller's bindings are kept in the ini and read back", "[gamep
     dx::engine::initialize(dx::test::gameData());
     dx::Ini& ini = dx::config::system();
     auto kept = [&](const char* key) { return ini.get("Ambrosia.Bindings", key).value_or(""); };
-    std::vector<std::string> problems;
-    applyLayout(defaultLayout(), problems);
+    resetBindings();
     REQUIRE(saveBindings());
     CHECK(kept("Play.Jump").empty());
 
@@ -1073,25 +1008,10 @@ TEST_CASE("the controller's bindings are kept in the ini and read back", "[gamep
     ini.set("Ambrosia.Bindings", "Play.Fly", "");
 
     // Back at the defaults, the ini's keys are emptied.
-    applyLayout(defaultLayout(), problems);
+    resetBindings();
     REQUIRE(saveBindings());
     CHECK(kept("Play.Jump").empty());
     CHECK(kept("Play.Interact").empty());
-
-    // An ini from before, with roles and no bindings, is carried over once.
-    ini.set("Ambrosia.Gamepad", "A", "y");
-    ini.set("Ambrosia.Gamepad", "Y", "a");
-    CHECK(loadBindings().empty());
-    CHECK(shownControl(Action::Jump).button == A);
-    CHECK(shownControl(Action::Interact).button == Y);
-    CHECK(kept("Play.Jump") == "pad:a");
-    CHECK(ini.get("Ambrosia.Gamepad", "A").value_or("") == "");
-    CHECK(loadBindings().empty());
-    CHECK(shownControl(Action::Jump).button == A);
-
-    applyLayout(defaultLayout(), problems);
-    REQUIRE(saveBindings());
-    CHECK(problems.empty());
 }
 
 namespace {
@@ -1583,7 +1503,7 @@ TEST_CASE("the pad used last picks the prompts the Auto setting shows", "[gamepa
     dx::extension::reset();
     dx::glyphs::Style before = dx::glyphs::padStyle();
     {
-        dx::game::GamepadInput pad({ .player = [] { return nullptr; }, .sendKey = [](uint8_t, bool) {}, .editText = nullptr });
+        dx::game::GamepadInput pad({ .player = [] { return nullptr; }, .sendKey = [](uint8_t, bool) {}, .command = nullptr, .editText = nullptr });
         padEvent(pad, SDL_EVENT_GAMEPAD_ADDED, xbox);
         CHECK(dx::glyphs::padStyle() == dx::glyphs::Style::Xbox);
         // A pad just connected is taken to be the one picked up.

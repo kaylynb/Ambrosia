@@ -2170,13 +2170,13 @@ TEST_CASE("conversation choices wrap, scroll to focus and revert in the open con
     auto* root = makeRoot("DeusEx.DeusExRootWindow");
     voidCall(root, "DestroyAllChildren");
     auto& ini = dx::config::system();
-    auto previous = ini.get("WinDrv.WindowsClient", "CenteredConversations").value_or("True");
+    auto previous = ini.get("Ambrosia.Display", "CenteredConversations").value_or("True");
     dx::test::atTestEnd([previous] {
-        dx::console::execute(nullptr, "set ini:Engine.Engine.ViewportManager CenteredConversations " + previous);
+        dx::console::execute(nullptr, "set ini:Ambrosia.Display CenteredConversations " + previous);
         dx::extension::setUIScale(0);
         dx::extension::setViewportSize(800, 600);
     });
-    ini.set("WinDrv.WindowsClient", "CenteredConversations", "True");
+    ini.set("Ambrosia.Display", "CenteredConversations", "True");
     dx::extension::setUIScale(4);
     auto* screen = dx::cast<dx::extension::UModalWindow>(newChild(root, "DeusEx.ConWindowActive"));
     REQUIRE(screen);
@@ -2263,7 +2263,7 @@ TEST_CASE("conversation choices wrap, scroll to focus and revert in the open con
     }
     CHECK(scrollbar);
 
-    CHECK(dx::console::execute(nullptr, "set ini:Engine.Engine.ViewportManager CenteredConversations False").empty());
+    CHECK(dx::console::execute(nullptr, "set ini:Ambrosia.Display CenteredConversations False").empty());
     screen->tick(0);
     layout(1280, 720);
     CHECK_FALSE(screen->scrollContent(0));

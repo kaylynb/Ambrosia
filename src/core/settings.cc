@@ -13,6 +13,13 @@
 
 namespace dx::settings {
     namespace {
+        // Ambrosia's own sections are named as they are, not through a setting.
+        bool ownSection(std::string_view name)
+        {
+            constexpr std::string_view prefix = "Ambrosia.";
+            return name.size() > prefix.size() && iequals(name.substr(0, prefix.size()), prefix);
+        }
+
         const Setting* const table[] = {
             &viewportManager.setting,
             &audioDevice.setting,
@@ -40,10 +47,10 @@ namespace dx::settings {
             &exclusiveFullscreen.setting,
             &fieldOfViewIndex.setting,
             &anisotropy.setting,
-            &useTrilinear.setting,
+            &trilinear.setting,
             &multisampling.setting,
             &fxaa.setting,
-            &smoothLightmaps.setting,
+            &smoothLighting.setting,
             &detailDistance.setting,
             &vsync.setting,
             &frameRateLimit.setting,
@@ -52,11 +59,11 @@ namespace dx::settings {
             &uiScale.setting,
             &textSize.setting,
             &centeredConversations.setting,
-            &frameTiming.setting,
+            &originalFrameTiming.setting,
             &repeatMelee.setting,
-            &gamepadGlyphs.setting,
+            &gamepadButtonPrompts.setting,
             &gamepadAimAssist.setting,
-            &gamepadGyro.setting,
+            &gamepadGyroAiming.setting,
             &gamepadGyroSpace.setting,
             &gamepadGyroSensitivity.setting,
             &gamepadLookSpeed.setting,
@@ -67,26 +74,6 @@ namespace dx::settings {
             &gamepadLookOuterZone.setting,
             &gamepadLookCurve.setting,
             &gamepadFlickStick.setting,
-            &gamepadInputs[0].setting,
-            &gamepadInputs[1].setting,
-            &gamepadInputs[2].setting,
-            &gamepadInputs[3].setting,
-            &gamepadInputs[4].setting,
-            &gamepadInputs[5].setting,
-            &gamepadInputs[6].setting,
-            &gamepadInputs[7].setting,
-            &gamepadInputs[8].setting,
-            &gamepadInputs[9].setting,
-            &gamepadInputs[10].setting,
-            &gamepadInputs[11].setting,
-            &gamepadInputs[12].setting,
-            &gamepadInputs[13].setting,
-            &gamepadInputs[14].setting,
-            &gamepadInputs[15].setting,
-            &gamepadInputs[16].setting,
-            &gamepadInputs[17].setting,
-            &gamepadInputs[18].setting,
-            &gamepadInputs[19].setting,
             &fullscreenColorBits.setting,
             &windowedColorBits.setting,
             &textureDetail.setting,
@@ -389,6 +376,9 @@ namespace dx::settings {
 
     std::string iniPathSection(std::string_view path)
     {
+        if (ownSection(path)) {
+            return std::string(path);
+        }
         size_t dot = path.rfind('.');
         if (dot == std::string_view::npos) {
             return {};
@@ -421,6 +411,9 @@ namespace dx::settings {
 
     std::string configSetting(const Setting& setting)
     {
+        if (!setting.section.namedBy && setting.section.file == File::System && ownSection(setting.section.name)) {
+            return "ini:" + std::string(setting.section.name) + " " + std::string(setting.key);
+        }
         const Setting* naming = setting.section.namedBy;
         if (!naming || naming->section.namedBy || naming->section.file != File::System || setting.section.file != File::System) {
             return {};
@@ -484,7 +477,7 @@ namespace dx::settings {
 
     bool isAudioMixer(std::string_view sectionName, std::string_view key)
     {
-        return iequals(key, audioMixerKey) && iequals(sectionName, section(audio));
+        return iequals(key, audioMixerKey) && iequals(sectionName, section(ambrosiaAudio));
     }
 
     int audioMixer()

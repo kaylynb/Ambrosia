@@ -12,7 +12,7 @@ namespace dx::game {
             .keyBindings = false,
             .mouseSensitivity = false,
             .muteInBackground = false,
-            .buttonPrompts = { .offered = false, .value = static_cast<int>(settings::defaultNumber(settings::gamepadGlyphs.setting, dx::platform::Kind::Switch)) },
+            .buttonPrompts = { .offered = false, .value = static_cast<int>(settings::defaultNumber(settings::gamepadButtonPrompts.setting, dx::platform::Kind::Switch)) },
         };
         switch (platform) {
         case Platform::Desktop:

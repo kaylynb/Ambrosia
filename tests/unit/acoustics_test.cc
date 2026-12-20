@@ -34,17 +34,12 @@ namespace {
 }
 
 namespace {
-    std::string audioSection()
-    {
-        return dx::config::system().get("Engine.Engine", "AudioDevice").value_or("Galaxy.GalaxyAudioSubsystem");
-    }
-
     // An offline mixer in the raytraced mode, at full volume, needing no game data.
     class RaytracedMixer {
     public:
         RaytracedMixer()
         {
-            dx::config::system().set(audioSection(), "AmbrosiaRaytracedAudio", "True");
+            dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
             REQUIRE(dx::audio::initializeOffline(44100));
             dx::audio::setVolumes(1.0f, 1.0f, 1.0f);
         }
@@ -507,7 +502,7 @@ TEST_CASE("the raytraced mode builds the level's scene on its worker and frees i
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {
         SKIP("Steam Audio's simulation is not available");

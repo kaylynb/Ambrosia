@@ -266,9 +266,13 @@ namespace dx {
                     return { DPadUp, Input::DPad };
                 case actions::ControlKind::PadStick:
                     return { binding.control.code == actions::rightStick ? RightStick : LeftStick, binding.how == actions::How::MoveVertical ? Input::StickVertical : Input::Stick };
-                default:
-                    return {};
+                case actions::ControlKind::None:
+                case actions::ControlKind::Key:
+                case actions::ControlKind::MouseMotion:
+                case actions::ControlKind::Gyro:
+                    break;
                 }
+                return {};
             }
 
             // The contexts and their actions, made from the table the first time they are asked
@@ -486,99 +490,15 @@ namespace dx {
             }
         }
 
-        Layout defaultLayout()
-        {
-            Layout layout {};
-            for (int i = 0; i < ButtonCount; i++) {
-                layout[static_cast<size_t>(i)] = static_cast<Button>(i);
-            }
-            return layout;
-        }
-
-        Layout parseLayout(std::span<const std::string> values)
-        {
-            Layout layout = defaultLayout();
-            for (size_t i = 0; i < values.size() && i < layout.size(); i++) {
-                std::string name = values[i];
-                std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                if (name == "none") {
-                    layout[i] = ButtonCount;
-                } else if (Button button = buttonFromName(name); button != ButtonCount) {
-                    layout[i] = button;
-                }
-            }
-            return layout;
-        }
-
-        void applyLayout(const Layout& layout, std::vector<std::string>& problems)
-        {
-            for (int i = DPadUp; i <= DPadRight; i++) {
-                if (layout[static_cast<size_t>(i)] != i) {
-                    problems.push_back(std::string("the d-pad's ") + buttonName(static_cast<Button>(i)) + " keeps the quick slots: its directions are bound together");
-                }
-            }
-            for (int i = 0; i < ButtonCount; i++) {
-                Button role = layout[static_cast<size_t>(i)];
-                if (role != i && role != ButtonCount && isDPad(role)) {
-                    problems.push_back(std::string(buttonName(static_cast<Button>(i))) + " cannot take a d-pad direction's role: its directions are bound together");
-                }
-            }
-            for (Set set : { Set::Play, Set::Radial }) {
-                for (actions::Action& each : context(set).actions()) {
-                    std::vector<actions::Binding> bound;
-                    for (const actions::Binding& binding : each.defaults()) {
-                        if (binding.control.kind != actions::ControlKind::PadButton || isDPad(static_cast<Button>(binding.control.code))) {
-                            bound.push_back(binding);
-                            continue;
-                        }
-                        // The role's own button first where it keeps it, then the others with it.
-                        uint8_t role = binding.control.code;
-                        std::vector<uint8_t> takers;
-                        if (layout[role] == role) {
-                            takers.push_back(role);
-                        }
-                        for (uint8_t which = 0; which < ButtonCount; which++) {
-                            if (which != role && layout[which] == role && !isDPad(static_cast<Button>(which))) {
-                                takers.push_back(which);
-                            }
-                        }
-                        for (uint8_t which : takers) {
-                            actions::Binding moved = binding;
-                            moved.control = actions::padButton(which);
-                            bound.push_back(moved);
-                        }
-                    }
-                    each.bind(bound == each.defaults() ? std::nullopt : std::optional(std::move(bound)));
-                }
-            }
-        }
-
         std::vector<std::string> loadBindings()
         {
-            Ini& ini = config::system();
             actions::Saved entries;
-            for (const auto& [key, value] : ini.section(bindingsSection)) {
+            for (const auto& [key, value] : config::system().section(bindingsSection)) {
                 if (!value.empty()) {
                     entries.emplace_back(key, value);
                 }
             }
             std::vector<std::string> problems = actions::apply(contexts(), entries);
-            if (entries.empty()) {
-                std::vector<std::string> roles;
-                bool any = false;
-                for (const settings::String& input : settings::gamepadInputs) {
-                    roles.push_back(settings::get(input));
-                    any = any || !roles.back().empty();
-                }
-                if (any) {
-                    applyLayout(parseLayout(roles), problems);
-                    for (const settings::String& input : settings::gamepadInputs) {
-                        ini.set(settings::section(input.setting.section), input.setting.key, "");
-                    }
-                    saveBindings();
-                    log::info("DevInput", "carried the controller remapping in [Ambrosia.Gamepad] over to [{}]", bindingsSection);
-                }
-            }
             for (const std::string& problem : problems) {
                 log::warn("DevInput", "controller bindings: {}", problem);
             }

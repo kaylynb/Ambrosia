@@ -74,7 +74,7 @@ namespace dx::debugui {
             } else {
                 ImGui::TextColored(warn, "simulation unavailable, HRTF kept");
             }
-            helpMarker("AmbrosiaHRTF and AmbrosiaRaytracedAudio in the audio section. These and Reverb are saved to the ini, as from the console.");
+            helpMarker("HRTF and RaytracedAudio in [Ambrosia.Audio]. These and Reverb are saved to the ini, as from the console.");
             bool reverb = settings::get(settings::useReverb);
             if (ImGui::Checkbox("Reverb (UseReverb)", &reverb)) {
                 setIniSwitch(settings::useReverb, reverb);

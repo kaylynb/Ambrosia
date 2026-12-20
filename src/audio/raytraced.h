@@ -34,7 +34,7 @@ namespace dx::audio {
     // renders and tests.
     void settleAcoustics();
 
-    // The raytraced mode's reverb: its level over the reverb send (AmbrosiaReverbLevel, read with
+    // The raytraced mode's reverb: its level over the reverb send (ReverbLevel, read with
     // the other settings), whether the zone's authored reverb plays instead for comparison, the
     // reflection simulation's rays and bounces, and the decay times the mixer last used. Only
     // the level is a setting; the rest last for this run.
@@ -54,7 +54,7 @@ namespace dx::audio {
     // bake of it again whatever the cache holds.
     acoustics::BakeReport bakeReport();
     void rebakeAcoustics();
-    // Which baked data is used (AmbrosiaBakedReverb and AmbrosiaPathing, read with the other
+    // Which baked data is used (BakedReverb and Pathing, read with the other
     // settings); the overlay's switches change it for this run.
     acoustics::BakedUse bakedUse();
     void setBakedUse(const acoustics::BakedUse& use);

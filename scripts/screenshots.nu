@@ -10,6 +10,7 @@ const IMAGES = $ROOT | path join "docs" "images"
 # ImageMagick reads a backslash in a font's path as an escape.
 const FONT = $ROOT | path join "vendor" "imgui" "misc" "fonts" "Roboto-Medium.ttf" | str replace --all '\' '/'
 const VIDEO = "exec set ini:Engine.Engine.ViewportManager"
+const GRAPHICS = "exec set ini:Ambrosia.Graphics"
 # The belt and layout pictures: Liberty Island's dock, looking at the statue and the city.
 const ISLAND = "01_NYC_UNATCOIsland"
 const LOSSLESS = ["-define" "webp:lossless=true"]
@@ -93,7 +94,7 @@ def radial-menu [run: record] {
 def flashlight [run: record] {
     let frames = [[label beam]; [Original False] [Beam True]] | each {|side|
         let shot = game $run "00_Training" [
-            "wait 60" "exec AllEnergy" $"($VIDEO) FlashlightBeam ($side.beam)"
+            "wait 60" "exec AllEnergy" $"($GRAPHICS) FlashlightBeam ($side.beam)"
             "press F12" "release F12" "camera at 4700 520 -140 0 16384" "wait 300"
         ] --name $side.label --options ["--no-mission-script" "--no-triggers"]
         ["(" $shot "-resize" "960x540" ...(label $side.label 34 "+0+12") ")"]
@@ -104,12 +105,12 @@ def flashlight [run: record] {
 # A buoy off Liberty Island at 144 frames a second, every sixth frame kept, so it plays at the speed
 # it has in the game.
 def frame-timing-water [run: record] {
-    let sides = [[label timing]; [Original 1] [Ambrosia 0]] | each {|side|
+    let sides = [[label original]; [Original True] [Ambrosia False]] | each {|side|
         let prefix = $run.temp | path join $side.label
         let shots = 0..<48 | each {|i| [$"shot ($prefix)-($i | fill -a right -c '0' -w 2).bmp" "wait 6"] } | flatten
         game $run $ISLAND [
             "wait 60" "cheats" "exec DebugOverlay render-hud off" $"($VIDEO) Brightness 1.0"
-            $"($VIDEO) FrameTiming ($side.timing)" "camera at -2650 10840 -190 53000 30768" "wait 288" ...$shots
+            $"($GRAPHICS) OriginalFrameTiming ($side.original)" "camera at -2650 10840 -190 53000 30768" "wait 288" ...$shots
         ] --name $side.label --options ["--fps" "144" "--width" "360" "--height" "270"]
         glob $"($prefix | str replace --all '\' '/')-*.bmp" | sort
     }
@@ -132,7 +133,7 @@ def dented-street [run: record] {
 # Runs the game from the map's first frame, with Xbox prompts whatever controller is connected, and
 # gives the picture of its last.
 def game [run: record, map: string, steps: list<string>, --name: string = "shot", --options: list<string> = []] {
-    capture $run $run.ambrosia $map (["wait loaded" $"($VIDEO) GamepadGlyphs 0"] ++ $steps) $name (["--seed" "1"] ++ $options)
+    capture $run $run.ambrosia $map (["wait loaded" "exec set ini:Ambrosia.Gamepad ButtonPrompts 0"] ++ $steps) $name (["--seed" "1"] ++ $options)
 }
 
 def capture [run: record, program: string, map: string, steps: list<string>, name: string, options: list<string>] {

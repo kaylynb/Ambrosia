@@ -331,10 +331,10 @@ namespace dx::game {
                 pad.startGyroCalibration();
                 return true;
             }
-            return dx::deusex::restoreKeysPressed(button) || dx::padlayout::buttonPressed(button) || dx::padbindings::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
+            return dx::deusex::restoreKeysPressed(button) || dx::deusex::originalLookPressed(button) || dx::padlayout::buttonPressed(button) || dx::padbindings::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
         });
-        dx::extension::setMouseReleaseHook([](dx::UObject* window, uint8_t button) {
-            return dx::padbindings::mouseReleased(window, button) || dx::padinventory::mouseReleased(window, button);
+        dx::extension::setMouseReleaseHook([](dx::UObject* under, uint8_t button) {
+            return dx::padbindings::mouseReleased(under, button) || dx::padinventory::mouseReleased(under, button);
         });
         dx::gamestate::install();
         dx::extension::setProjector([this](const dx::Vector& location, float& pixelX, float& pixelY) {

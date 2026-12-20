@@ -25,7 +25,7 @@
 //
 // No thread pool, task queue or priorities: each worker is one thread doing one job.
 namespace dx::workers {
-    // The most threads background work may use at once, at least 1: AmbrosiaBackgroundThreads
+    // The most threads background work may use at once, at least 1: BackgroundThreads
     // under [Engine.Engine] in the system ini when it is 1 or more, else the platform's own
     // number (platform::backgroundThreads()).
     int32_t threadCap();

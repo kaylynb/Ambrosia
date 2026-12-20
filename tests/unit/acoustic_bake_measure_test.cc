@@ -255,9 +255,8 @@ TEST_CASE("the cathedral klaxon behind a wall in the original mode and raytraced
     dx::test::TempDir userData("klaxon-cache");
     std::filesystem::path previous = dx::test::userDataHome();
     dx::test::setUserDataHome(userData.path());
-    const char* section = "Galaxy.GalaxyAudioSubsystem";
-    dx::config::system().set(section, "AmbrosiaRaytracedAudio", "False");
-    dx::config::system().set(section, "AmbrosiaHRTF", "False");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "False");
+    dx::config::system().set("Ambrosia.Audio", "HRTF", "False");
     dx::test::OfflineAudio audio;
     dx::objects::unloadPackage(dx::Name("11_Paris_Cathedral"));
     {
@@ -342,7 +341,7 @@ TEST_CASE("the cathedral klaxon behind a wall in the original mode and raytraced
             return { decibels(energy / static_cast<double>(all.size())), decibels(bands[0]), decibels(bands[1]), decibels(bands[2]) };
         };
         auto mode = [&](bool raytraced) {
-            dx::config::system().set(section, "AmbrosiaRaytracedAudio", raytraced ? "True" : "False");
+            dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", raytraced ? "True" : "False");
             dx::audio::applyMenuSettings();
         };
         auto all = [&](const char* where) {
@@ -495,7 +494,7 @@ TEST_CASE("pathing's cost in 15_Area51_Page with every channel playing", "[.bake
     dx::test::TempDir userData("pathing-cost-cache");
     std::filesystem::path previous = dx::test::userDataHome();
     dx::test::setUserDataHome(userData.path());
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "EffectsChannels", "64");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {
@@ -600,7 +599,7 @@ TEST_CASE("tracing each voice's path in the cathedral", "[.bake-measure][data]")
     dx::test::TempDir userData("trace-cache");
     std::filesystem::path previous = dx::test::userDataHome();
     dx::test::setUserDataHome(userData.path());
-    dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
+    dx::config::system().set("Ambrosia.Audio", "RaytracedAudio", "True");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {
         SKIP("Steam Audio's simulation is not available");

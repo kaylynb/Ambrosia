@@ -50,15 +50,6 @@ namespace dx {
             ButtonCount,
         };
 
-        // Remapping as it was before the actions had bindings of their own, in [Ambrosia.Gamepad]
-        // of DeusEx.ini: the button whose role each button takes in play, or ButtonCount for
-        // none. Read only to carry an old ini over (loadBindings).
-        using Layout = std::array<Button, ButtonCount>;
-        Layout defaultLayout();
-        // The layout from each button's ini value, in button order: a button's name (any
-        // case), "none", or empty, or a name it does not know, for itself.
-        Layout parseLayout(std::span<const std::string> values);
-
         // Everything the pad does, in play, in the radials and in menus.
         enum class Action : uint8_t {
             // Play.
@@ -194,18 +185,11 @@ namespace dx {
         bool performs(const actions::Press& press, Action action);
         // Gives every action the bindings [Ambrosia.Bindings] in DeusEx.ini has for it (a key
         // for each action rebound, as "Play.Jump=pad:a, pad:l4": see actions::text), and its
-        // defaults otherwise. An ini from before, with roles in [Ambrosia.Gamepad] and no
-        // bindings, is carried over and saved. Returns what was left out and why.
+        // defaults otherwise. Returns what was left out and why.
         std::vector<std::string> loadBindings();
         // Writes the bindings that differ from the defaults there, and clears the rest. False
         // when the ini could not be saved.
         bool saveBindings();
-        // An old layout as the bindings it stood for: each play action's presses on the buttons
-        // that had its buttons' roles. What cannot be said that way (a d-pad direction with
-        // another's role, or its role on another button) is left as it was by default and
-        // named in `problems`.
-        void applyLayout(const Layout& layout, std::vector<std::string>& problems);
-
         // Changing a button, as the Controller Bindings screen does. An action has a button to
         // change when it is one of play's or the radials' and its first way is a button pressed
         // or held, not a stick or the d-pad.
