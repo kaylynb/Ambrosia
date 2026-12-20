@@ -88,13 +88,6 @@ namespace dx {
         Always,
     };
 
-    enum class OcclusionQuality : uint8_t {
-        Off,
-        Low,
-        Medium,
-        High,
-    };
-
     enum class OcclusionSource : uint8_t {
         None,
         World,

@@ -33,7 +33,7 @@ namespace {
         }
     };
 
-    std::vector<uint8_t> render(dx::SceneRenderer& renderer, dx::World& world, dx::OcclusionQuality occlusion, const dx::Vector& eye, const dx::Rotator& rotation = dx::Rotator { -16384, 0, 0 }, int multisample = 0, int width = frameWidth, int height = frameHeight)
+    std::vector<uint8_t> render(dx::SceneRenderer& renderer, dx::World& world, bool occlusion, const dx::Vector& eye, const dx::Rotator& rotation = dx::Rotator { -16384, 0, 0 }, int multisample = 0, int width = frameWidth, int height = frameHeight)
     {
         dx::RenderOptions options;
         options.ambientOcclusion = occlusion;
@@ -59,7 +59,7 @@ namespace {
     }
 }
 
-TEST_CASE("every ambient occlusion level darkens the floor around a crate and leaves open floor unchanged", "[data]")
+TEST_CASE("ambient occlusion darkens the floor around a crate and leaves open floor unchanged", "[data]")
 {
     dx::test::OffscreenContext gl("ao", frameWidth, frameHeight);
     if (!gl.context) {
@@ -81,33 +81,29 @@ TEST_CASE("every ambient occlusion level darkens the floor around a crate and le
     dx::Vector eye = dx::actor::Location(crate) + dx::Vector { 0, 0, 220 };
 
     dx::SceneRenderer renderer;
-    render(renderer, world, dx::OcclusionQuality::Off, eye);
-    std::vector<uint8_t> plain = render(renderer, world, dx::OcclusionQuality::Off, eye);
-    std::vector<uint8_t> low = render(renderer, world, dx::OcclusionQuality::Low, eye);
-    std::vector<uint8_t> medium = render(renderer, world, dx::OcclusionQuality::Medium, eye);
-    std::vector<uint8_t> high = render(renderer, world, dx::OcclusionQuality::High, eye);
-    std::vector<uint8_t> plainAgain = render(renderer, world, dx::OcclusionQuality::Off, eye);
-    std::vector<uint8_t> lowAfterOff = render(renderer, world, dx::OcclusionQuality::Low, eye);
-    std::vector<uint8_t> plainMultisampled = render(renderer, world, dx::OcclusionQuality::Off, eye, dx::Rotator { -16384, 0, 0 }, 4);
-    std::vector<uint8_t> lowMultisampled = render(renderer, world, dx::OcclusionQuality::Low, eye, dx::Rotator { -16384, 0, 0 }, 4);
-    std::vector<uint8_t> plainMultisampledAgain = render(renderer, world, dx::OcclusionQuality::Off, eye, dx::Rotator { -16384, 0, 0 }, 4);
-    std::vector<uint8_t> lowAfterMultisample = render(renderer, world, dx::OcclusionQuality::Low, eye);
+    render(renderer, world, false, eye);
+    std::vector<uint8_t> plain = render(renderer, world, false, eye);
+    std::vector<uint8_t> occludedView = render(renderer, world, true, eye);
+    std::vector<uint8_t> plainAgain = render(renderer, world, false, eye);
+    std::vector<uint8_t> occludedAfterOff = render(renderer, world, true, eye);
+    std::vector<uint8_t> plainMultisampled = render(renderer, world, false, eye, dx::Rotator { -16384, 0, 0 }, 4);
+    std::vector<uint8_t> occludedMultisampled = render(renderer, world, true, eye, dx::Rotator { -16384, 0, 0 }, 4);
+    std::vector<uint8_t> plainMultisampledAgain = render(renderer, world, false, eye, dx::Rotator { -16384, 0, 0 }, 4);
+    std::vector<uint8_t> occludedAfterMultisample = render(renderer, world, true, eye);
     renderer.beginFrame(frameWidth - 3, frameHeight - 3);
     renderer.drawScene(&world, world.level, world.actors, eye, dx::Rotator { -16384, 0, 0 }, 90.0f, world.player());
     renderer.endFrame();
     renderer.applyBrightness(0.5f);
     CHECK(glGetError() == GL_NO_ERROR);
-    std::vector<uint8_t> lowAfterResize = render(renderer, world, dx::OcclusionQuality::Low, eye);
+    std::vector<uint8_t> occludedAfterResize = render(renderer, world, true, eye);
     dx::actor::bHidden(crate) = 1;
-    std::vector<uint8_t> empty = render(renderer, world, dx::OcclusionQuality::Off, eye);
+    std::vector<uint8_t> empty = render(renderer, world, false, eye);
     CHECK(plainAgain == plain);
-    CHECK(lowAfterOff == low);
+    CHECK(occludedAfterOff == occludedView);
     CHECK(plainMultisampled != plain);
     CHECK(plainMultisampledAgain == plainMultisampled);
-    CHECK(lowAfterMultisample == low);
-    CHECK(lowAfterResize == low);
-    CHECK(low != medium);
-    CHECK(medium != high);
+    CHECK(occludedAfterMultisample == occludedView);
+    CHECK(occludedAfterResize == occludedView);
 
     Box crateBox;
     for (int y = 0; y < frameHeight; y++) {
@@ -123,9 +119,9 @@ TEST_CASE("every ambient occlusion level darkens the floor around a crate and le
     REQUIRE(crateBox.x1 > crateBox.x0);
     REQUIRE(crateBox.contains(frameWidth / 2, frameHeight / 2, 0));
 
-    const std::tuple<const char*, const std::vector<uint8_t>*, const std::vector<uint8_t>*> levels[4] = { { "low", &low, &plain }, { "medium", &medium, &plain }, { "high", &high, &plain }, { "low multisampled", &lowMultisampled, &plainMultisampled } };
-    for (const auto& [name, occluded, baseline] : levels) {
-        INFO("level " << name);
+    const std::tuple<const char*, const std::vector<uint8_t>*, const std::vector<uint8_t>*> views[2] = { { "plain", &occludedView, &plain }, { "multisampled", &occludedMultisampled, &plainMultisampled } };
+    for (const auto& [name, occluded, baseline] : views) {
+        INFO(name);
         int brightened = 0;
         for (int y = 0; y < frameHeight; y++) {
             for (int x = 0; x < frameWidth; x++) {
@@ -185,10 +181,10 @@ TEST_CASE("ambient occlusion at the foot of a crate is no darker than a wall wou
     dx::Rotator rotation { -2000, dx::actor::Rotation(player).yaw, 0 };
 
     dx::SceneRenderer renderer;
-    render(renderer, world, dx::OcclusionQuality::Off, eye, rotation);
-    std::vector<uint8_t> plain = render(renderer, world, dx::OcclusionQuality::Off, eye, rotation);
+    render(renderer, world, false, eye, rotation);
+    std::vector<uint8_t> plain = render(renderer, world, false, eye, rotation);
     dx::actor::bHidden(crate) = 1;
-    std::vector<uint8_t> empty = render(renderer, world, dx::OcclusionQuality::Off, eye, rotation);
+    std::vector<uint8_t> empty = render(renderer, world, false, eye, rotation);
     dx::actor::bHidden(crate) = 0;
 
     Box crateBox;
@@ -205,25 +201,21 @@ TEST_CASE("ambient occlusion at the foot of a crate is no darker than a wall wou
     REQUIRE(crateBox.x1 > crateBox.x0);
     REQUIRE(crateBox.y1 < frameHeight - 10);
 
-    const std::pair<const char*, dx::OcclusionQuality> levels[3] = { { "low", dx::OcclusionQuality::Low }, { "medium", dx::OcclusionQuality::Medium }, { "high", dx::OcclusionQuality::High } };
-    for (const auto& [name, level] : levels) {
-        INFO("level " << name);
-        std::vector<uint8_t> occluded = render(renderer, world, level, eye, rotation);
-        int measured = 0;
-        double darkest = 1.0;
-        for (int y = crateBox.y1 + 1; y <= crateBox.y1 + 10; y++) {
-            for (int x = crateBox.x0; x <= crateBox.x1; x++) {
-                int before = brightness(plain, x, y);
-                if (before > 60) {
-                    darkest = std::min(darkest, static_cast<double>(brightness(occluded, x, y)) / before);
-                    measured++;
-                }
+    std::vector<uint8_t> occluded = render(renderer, world, true, eye, rotation);
+    int measured = 0;
+    double darkest = 1.0;
+    for (int y = crateBox.y1 + 1; y <= crateBox.y1 + 10; y++) {
+        for (int x = crateBox.x0; x <= crateBox.x1; x++) {
+            int before = brightness(plain, x, y);
+            if (before > 60) {
+                darkest = std::min(darkest, static_cast<double>(brightness(occluded, x, y)) / before);
+                measured++;
             }
         }
-        REQUIRE(measured > 100);
-        CHECK(darkest < 0.9);
-        CHECK(darkest > 0.45);
     }
+    REQUIRE(measured > 100);
+    CHECK(darkest < 0.9);
+    CHECK(darkest > 0.45);
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOHQ"));
 }
 
@@ -261,11 +253,11 @@ TEST_CASE("ambient occlusion leaves an unlit sprite beside a crate untouched", "
     dx::Vector eye = dx::actor::Location(crate) + dx::Vector { 0, 0, 220 };
 
     dx::SceneRenderer renderer;
-    render(renderer, world, dx::OcclusionQuality::Off, eye);
-    std::vector<uint8_t> plain = render(renderer, world, dx::OcclusionQuality::Off, eye);
+    render(renderer, world, false, eye);
+    std::vector<uint8_t> plain = render(renderer, world, false, eye);
     dx::actor::bHidden(sprite) = 1;
-    std::vector<uint8_t> withoutSprite = render(renderer, world, dx::OcclusionQuality::Off, eye);
-    std::vector<uint8_t> occludedWithoutSprite = render(renderer, world, dx::OcclusionQuality::Low, eye);
+    std::vector<uint8_t> withoutSprite = render(renderer, world, false, eye);
+    std::vector<uint8_t> occludedWithoutSprite = render(renderer, world, true, eye);
     dx::actor::bHidden(sprite) = 0;
 
     int spritePixels = 0;
@@ -283,20 +275,16 @@ TEST_CASE("ambient occlusion leaves an unlit sprite beside a crate untouched", "
     REQUIRE(spritePixels > 2000);
     REQUIRE(shadedUnderSprite > 20);
 
-    const std::pair<const char*, dx::OcclusionQuality> levels[3] = { { "low", dx::OcclusionQuality::Low }, { "medium", dx::OcclusionQuality::Medium }, { "high", dx::OcclusionQuality::High } };
-    for (const auto& [name, level] : levels) {
-        INFO("level " << name);
-        std::vector<uint8_t> occluded = render(renderer, world, level, eye);
-        int changed = 0;
-        for (int y = 0; y < frameHeight; y++) {
-            for (int x = 0; x < frameWidth; x++) {
-                if (brightness(plain, x, y) != brightness(withoutSprite, x, y) && brightness(occluded, x, y) != brightness(plain, x, y)) {
-                    changed++;
-                }
+    std::vector<uint8_t> occluded = render(renderer, world, true, eye);
+    int changed = 0;
+    for (int y = 0; y < frameHeight; y++) {
+        for (int x = 0; x < frameWidth; x++) {
+            if (brightness(plain, x, y) != brightness(withoutSprite, x, y) && brightness(occluded, x, y) != brightness(plain, x, y)) {
+                changed++;
             }
         }
-        CHECK(changed == 0);
     }
+    CHECK(changed == 0);
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOHQ"));
 }
 
@@ -316,8 +304,8 @@ TEST_CASE("a view of the sky renders without GL errors with and without ambient 
     dx::Rotator rotation { 3000, dx::actor::Rotation(player).yaw, 0 };
 
     dx::SceneRenderer renderer;
-    std::vector<uint8_t> plain = render(renderer, world, dx::OcclusionQuality::Off, eye, rotation);
-    std::vector<uint8_t> occluded = render(renderer, world, dx::OcclusionQuality::Low, eye, rotation);
+    std::vector<uint8_t> plain = render(renderer, world, false, eye, rotation);
+    std::vector<uint8_t> occluded = render(renderer, world, true, eye, rotation);
     CHECK(occluded != plain);
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
@@ -347,11 +335,11 @@ TEST_CASE("ambient occlusion at an odd resolution darkens the floor around a cra
     int height = frameHeight - 3;
 
     dx::SceneRenderer renderer;
-    render(renderer, world, dx::OcclusionQuality::Off, eye, down, 0, width, height);
-    std::vector<uint8_t> plain = render(renderer, world, dx::OcclusionQuality::Off, eye, down, 0, width, height);
-    std::vector<uint8_t> low = render(renderer, world, dx::OcclusionQuality::Low, eye, down, 0, width, height);
+    render(renderer, world, false, eye, down, 0, width, height);
+    std::vector<uint8_t> plain = render(renderer, world, false, eye, down, 0, width, height);
+    std::vector<uint8_t> occludedView = render(renderer, world, true, eye, down, 0, width, height);
     dx::actor::bHidden(crate) = 1;
-    std::vector<uint8_t> empty = render(renderer, world, dx::OcclusionQuality::Off, eye, down, 0, width, height);
+    std::vector<uint8_t> empty = render(renderer, world, false, eye, down, 0, width, height);
     REQUIRE(plain.size() == static_cast<size_t>(width * height * 4));
 
     Box crateBox;
@@ -364,7 +352,7 @@ TEST_CASE("ambient occlusion at an odd resolution darkens the floor around a cra
                 crateBox.x1 = std::max(crateBox.x1, x);
                 crateBox.y1 = std::max(crateBox.y1, y);
             }
-            brightened = std::max(brightened, brightness(low, x, y, width) - brightness(plain, x, y, width));
+            brightened = std::max(brightened, brightness(occludedView, x, y, width) - brightness(plain, x, y, width));
         }
     }
     REQUIRE(crateBox.x1 > crateBox.x0);
@@ -378,7 +366,7 @@ TEST_CASE("ambient occlusion at an odd resolution darkens the floor around a cra
     for (int y = 20; y < 300; y++) {
         for (int x = 215; x < 515; x++) {
             int before = brightness(plain, x, y, width);
-            int after = brightness(low, x, y, width);
+            int after = brightness(occludedView, x, y, width);
             if (crateBox.contains(x, y, 0)) {
                 continue;
             }

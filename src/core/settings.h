@@ -226,8 +226,8 @@ namespace dx::settings {
         // monitor's own refresh rate, even when it falls between (or above) the presets.
         inline constexpr int frameRates[] = { 0, 30, 60, 75, 120, 144, 165, 240, 280, 360, 480, 540, 600 };
         inline constexpr Int frameRateLimit = integer(video, "FrameRateLimit", 0, { 0, std::size(frameRates) }, Live, AmbrosiaOnly);
-        // Off, Low, Medium, High.
-        inline constexpr Int ambientOcclusion = integer(video, "AmbientOcclusion", 0, { 0, 3 }, Live, AmbrosiaOnly);
+        // Off, On. A number, so the 2 or 3 an ini has from when there were levels reads as On.
+        inline constexpr Int ambientOcclusion = integer(video, "AmbientOcclusion", 0, { 0, 1 }, Live, AmbrosiaOnly);
         inline constexpr Bool modernFlashlight = boolean(video, "ModernFlashlight", false, Live, AmbrosiaOnly);
         // Auto, 1x to 4x.
         inline constexpr Int uiScale = integer(video, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);

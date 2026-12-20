@@ -150,6 +150,11 @@ TEST_CASE("a setting reads clamped, and as its default when the ini's value is n
     CHECK_FALSE(settings::stored(settings::fieldOfViewIndex.setting));
     ini.set("WinDrv.WindowsClient", "Brightness", "2.5");
     CHECK(settings::get(settings::brightness) == 1.0f);
+    // The levels ambient occlusion had are all on.
+    for (const char* level : { "1", "2", "3.000000" }) {
+        ini.set("WinDrv.WindowsClient", "AmbientOcclusion", level);
+        CHECK(settings::get(settings::ambientOcclusion) == 1);
+    }
     // A hand-edited true is on, and so is a 1; a yes is not a bool, so the default.
     ini.set("WinDrv.WindowsClient", "UseTrilinear", "true");
     CHECK(settings::get(settings::useTrilinear));

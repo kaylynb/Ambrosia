@@ -167,7 +167,7 @@ namespace dx {
         OcclusionPass(const OcclusionPass&) = delete;
         OcclusionPass& operator=(const OcclusionPass&) = delete;
 
-        void apply(uint32_t sceneFramebuffer, uint32_t sceneDepth, uint32_t sceneMask, int width, int height, OcclusionQuality quality, float nearPlane, float farPlane, float tanHalfWidth, float tanHalfHeight);
+        void apply(uint32_t sceneFramebuffer, uint32_t sceneDepth, uint32_t sceneMask, int width, int height, float nearPlane, float farPlane, float tanHalfWidth, float tanHalfHeight);
         void release();
 
     private:
@@ -180,13 +180,13 @@ namespace dx {
             int32_t mapping = -1;
         };
 
-        void resize(int width, int height, int divisor);
+        void resize(int width, int height);
         void resolve(uint32_t sceneFramebuffer, int width, int height);
         void releaseResolve();
         void run(const Program& program, uint32_t target, int width, int height, uint32_t texture);
 
         Program prepare;
-        Program occlusion[3];
+        Program occlusion;
         Program blur;
         Program blurResolve;
         Program composite;
@@ -200,7 +200,6 @@ namespace dx {
         TextureHandle resultTexture;
         int textureWidth = 0;
         int textureHeight = 0;
-        int textureDivisor = 0;
         int packedWidth = 0;
         int packedHeight = 0;
         int resolveWidth = 0;

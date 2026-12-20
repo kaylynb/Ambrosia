@@ -207,7 +207,7 @@ namespace dx::debugui {
 
         const SettingSwitch settingSwitches[] = {
             { "msaa", "Multisampling", &settings::multisampling, nullptr, { "Off", "2x", "4x", "8x" }, 2 },
-            { "ao", "Ambient occlusion", &settings::ambientOcclusion, nullptr, { "Off", "Low", "Medium", "High" }, 2 },
+            { "ao", "Ambient occlusion", &settings::ambientOcclusion, nullptr, { "Off", "On" }, 1 },
             { "fxaa", "FXAA", nullptr, &settings::fxaa, {}, 1 },
         };
 

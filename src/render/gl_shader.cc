@@ -270,7 +270,8 @@ void main()
 }
 )";
 
-        const char* occlusionFragmentSource = R"(
+        const char* occlusionFragmentSource = R"(#version 330 core
+#define SAMPLES 12
 uniform highp usampler2D uPacked;
 uniform vec4 uUnproject;
 out uint packedOcclusion;
@@ -1115,12 +1116,17 @@ void main()
         }
     }
 
+    namespace {
+        // Occlusion is worked out at half the scene's size.
+        constexpr int occlusionDivisor = 2;
+    }
+
     OcclusionPass::OcclusionPass()
     {
-        Program* programs[7] = { &prepare, &occlusion[0], &occlusion[1], &occlusion[2], &blur, &blurResolve, &composite };
-        const char* sources[7] = { prepareFragmentSource, occlusionFragmentSource, occlusionFragmentSource, occlusionFragmentSource, blurFragmentSource, blurFragmentSource, compositeFragmentSource };
-        const char* prefixes[7] = { "", "#version 330 core\n#define SAMPLES 8\n", "#version 330 core\n#define SAMPLES 12\n", "#version 330 core\n#define SAMPLES 16\n", "#version 330 core\n", "#version 330 core\n#define RESOLVE\n", "" };
-        for (size_t i = 0; i < 7; i++) {
+        Program* programs[5] = { &prepare, &occlusion, &blur, &blurResolve, &composite };
+        const char* sources[5] = { prepareFragmentSource, occlusionFragmentSource, blurFragmentSource, blurFragmentSource, compositeFragmentSource };
+        const char* prefixes[5] = { "", "", "#version 330 core\n", "#version 330 core\n#define RESOLVE\n", "" };
+        for (size_t i = 0; i < 5; i++) {
             Program& program = *programs[i];
             program.id = linkFullscreen(sources[i], prefixes[i]);
             GLuint id = program.id.get();
@@ -1161,7 +1167,6 @@ void main()
         }
         textureWidth = 0;
         textureHeight = 0;
-        textureDivisor = 0;
         GLint bound = 0;
         glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
         uint32_t textures[4] = { packedTextures[0].get(), packedTextures[1].get(), packedTextures[2].get(), resultTexture.get() };
@@ -1184,16 +1189,15 @@ void main()
         resolveHeight = 0;
     }
 
-    void OcclusionPass::resize(int width, int height, int divisor)
+    void OcclusionPass::resize(int width, int height)
     {
-        if (width == textureWidth && height == textureHeight && divisor == textureDivisor) {
+        if (width == textureWidth && height == textureHeight) {
             return;
         }
         textureWidth = width;
         textureHeight = height;
-        textureDivisor = divisor;
-        packedWidth = (width + divisor - 1) / divisor;
-        packedHeight = (height + divisor - 1) / divisor;
+        packedWidth = (width + occlusionDivisor - 1) / occlusionDivisor;
+        packedHeight = (height + occlusionDivisor - 1) / occlusionDivisor;
         for (size_t i = 0; i < 3; i++) {
             glBindTexture(GL_TEXTURE_2D, packedTextures[i].get());
             glTexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, packedWidth, packedHeight, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, nullptr);
@@ -1245,7 +1249,7 @@ void main()
         countDraw(3);
     }
 
-    void OcclusionPass::apply(uint32_t sceneFramebuffer, uint32_t sceneDepth, uint32_t sceneMask, int width, int height, OcclusionQuality quality, float nearPlane, float farPlane, float tanHalfWidth, float tanHalfHeight)
+    void OcclusionPass::apply(uint32_t sceneFramebuffer, uint32_t sceneDepth, uint32_t sceneMask, int width, int height, float nearPlane, float farPlane, float tanHalfWidth, float tanHalfHeight)
     {
         GLint savedProgram = 0;
         GLint savedViewport[4] = {};
@@ -1285,8 +1289,7 @@ void main()
         glDepthMask(GL_FALSE);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
-        int divisor = quality == OcclusionQuality::High ? 1 : 2;
-        resize(width, height, divisor);
+        resize(width, height);
         bool attached = sceneDepth != 0;
         if (!attached) {
             resolve(sceneFramebuffer, width, height);
@@ -1300,17 +1303,16 @@ void main()
         glBindTexture(GL_TEXTURE_2D, sceneDepth);
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, sceneMask);
-        float scale = static_cast<float>(divisor);
-        const Program& estimator = occlusion[static_cast<size_t>(quality) - 1];
+        float scale = static_cast<float>(occlusionDivisor);
         glUseProgram(prepare.id.get());
         glUniform3f(prepare.linearize, nearPlane * farPlane, farPlane, farPlane - nearPlane);
-        glUniform1i(prepare.divisor, divisor);
+        glUniform1i(prepare.divisor, occlusionDivisor);
         run(prepare, packedFramebuffers[0].get(), packedWidth, packedHeight, 0);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, 0);
-        glUseProgram(estimator.id.get());
-        glUniform4f(estimator.unproject, 2.0f * scale * tanHalfWidth / static_cast<float>(width), 2.0f * scale * tanHalfHeight / static_cast<float>(height), (1.0f / static_cast<float>(width) - 1.0f) * tanHalfWidth, (1.0f / static_cast<float>(height) - 1.0f) * tanHalfHeight);
-        run(estimator, packedFramebuffers[1].get(), packedWidth, packedHeight, packedTextures[0].get());
+        glUseProgram(occlusion.id.get());
+        glUniform4f(occlusion.unproject, 2.0f * scale * tanHalfWidth / static_cast<float>(width), 2.0f * scale * tanHalfHeight / static_cast<float>(height), (1.0f / static_cast<float>(width) - 1.0f) * tanHalfWidth, (1.0f / static_cast<float>(height) - 1.0f) * tanHalfHeight);
+        run(occlusion, packedFramebuffers[1].get(), packedWidth, packedHeight, packedTextures[0].get());
         glUseProgram(blur.id.get());
         glUniform2i(blur.direction, 1, 0);
         run(blur, packedFramebuffers[2].get(), packedWidth, packedHeight, packedTextures[1].get());

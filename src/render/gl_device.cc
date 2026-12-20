@@ -48,19 +48,17 @@ namespace dx {
         return gammaPass->read(rgba, width, height);
     }
 
-    void GLRenderDevice::beginScene(int width, int height, int samples, OcclusionQuality ambientOcclusion)
+    void GLRenderDevice::beginScene(int width, int height, int samples, bool ambientOcclusion)
     {
-        bool occluding = ambientOcclusion != OcclusionQuality::Off;
-        if (occluding && !occlusionPass) {
+        if (ambientOcclusion && !occlusionPass) {
             occlusionPass = std::make_unique<OcclusionPass>();
         }
-        if (!occluding && occlusionPass) {
+        if (!ambientOcclusion && occlusionPass) {
             occlusionPass->release();
         }
         sceneWidth = width;
         sceneHeight = height;
-        occlusionQuality = ambientOcclusion;
-        scenePass->begin(width, height, samples, occluding);
+        scenePass->begin(width, height, samples, ambientOcclusion);
     }
 
     void GLRenderDevice::endScene(int width, int height, bool fxaa)
@@ -93,7 +91,7 @@ namespace dx {
         if (!scenePass->occluding()) {
             return;
         }
-        occlusionPass->apply(scenePass->sceneFramebuffer(), scenePass->sceneDepth(), scenePass->sceneMask(), sceneWidth, sceneHeight, occlusionQuality, nearPlane, farPlane, tanHalfWidth, tanHalfHeight);
+        occlusionPass->apply(scenePass->sceneFramebuffer(), scenePass->sceneDepth(), scenePass->sceneMask(), sceneWidth, sceneHeight, nearPlane, farPlane, tanHalfWidth, tanHalfHeight);
     }
 
     void GLRenderDevice::readPixels(int width, int height, uint8_t* rgba)

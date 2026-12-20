@@ -145,7 +145,7 @@ namespace dx::game {
         addSwitchChoice(screen, 3, "MenuChoice_FXAA", "|&FXAA", "Fast edge smoothing for the 3D view. It also smooths masked textures such as fences.", dx::settings::fxaa);
         addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Filters lightmaps with a bicubic filter to soften blocky shadow edges.", dx::settings::smoothLightmaps);
         addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away detail textures stay visible. Normal matches the original game.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
-        addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft contact shadows under characters and objects. Higher levels are smoother and cost more performance. Off matches the original game.", dx::settings::ambientOcclusion, { "Off", "Low", "Medium", "High" });
+        addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft shadows around objects and characters.", dx::settings::ambientOcclusion, { "Off", "On" });
         addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Modern lights what you are facing instead of a small spot where you aim. Enemies notice both the same.", dx::settings::modernFlashlight, 88, { "Original", "Modern" });
         if (screen) {
             sizeOptionsScreen(screen->defaultObject, 8);

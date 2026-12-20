@@ -21,7 +21,7 @@ namespace dx {
         void applyGamma(int width, int height, float exponent);
         void keepFrame(int width, int height);
         bool readKeptFrame(std::vector<uint8_t>& rgba, int& width, int& height);
-        void beginScene(int width, int height, int samples, OcclusionQuality ambientOcclusion);
+        void beginScene(int width, int height, int samples, bool ambientOcclusion);
         void endScene(int width, int height, bool fxaa);
         void beginOcclusion();
         void setOcclusionSource(OcclusionSource source);
@@ -95,7 +95,6 @@ namespace dx {
         std::unique_ptr<TextureCache> textures;
         std::unique_ptr<GLCanvas> canvasImpl;
         int sceneWidth = 0;
-        OcclusionQuality occlusionQuality = OcclusionQuality::Off;
         int sceneHeight = 0;
     };
 }

@@ -45,7 +45,7 @@ namespace dx {
         bool smoothLightmaps = false;
         float detailDistance = 380;
         float textureRate = 0;
-        OcclusionQuality ambientOcclusion = OcclusionQuality::Off;
+        bool ambientOcclusion = false;
         // Draws the light augmentation as a cone from the player's eyes.
         bool modernFlashlight = false;
     };

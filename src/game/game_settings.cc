@@ -79,7 +79,7 @@ namespace dx::game {
         const float detailDistances[] = { 380.0f, 1024.0f, 2048.0f };
         render.detailDistance = detailDistances[dx::settings::get(dx::settings::detailDistance)];
         render.textureRate = dx::settings::get(dx::settings::frameTiming) == 0 ? dx::steadyTextureRate : 0.0f;
-        render.ambientOcclusion = static_cast<dx::OcclusionQuality>(dx::settings::get(dx::settings::ambientOcclusion));
+        render.ambientOcclusion = dx::settings::get(dx::settings::ambientOcclusion) != 0;
         render.modernFlashlight = dx::settings::get(dx::settings::modernFlashlight);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));

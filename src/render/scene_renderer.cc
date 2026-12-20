@@ -214,7 +214,7 @@ namespace dx {
         device->flushCanvas();
         bool post = renderDebug.postChain;
         int samples = post ? options.multisample : 0;
-        OcclusionQuality ambient = post && renderMode == RenderMode::Textured ? options.ambientOcclusion : OcclusionQuality::Off;
+        bool ambient = post && renderMode == RenderMode::Textured && options.ambientOcclusion;
         device->beginScene(frameWidth, frameHeight, samples, ambient);
         drawSceneRect(world, level, actors, location, rotation, fov, viewActor, 0, 0, frameWidth, frameHeight);
         {
