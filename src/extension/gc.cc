@@ -522,8 +522,11 @@ namespace dx::extension {
         }
         left = std::floor(left);
         top = std::floor(top);
-        right = std::floor(right);
-        bottom = std::floor(bottom);
+        // The screen can end partway through a unit, and what reaches its edge covers that too.
+        float screenRight = canvas->width() / virtualScale();
+        float screenBottom = canvas->height() / virtualScale();
+        right = right > screenRight - 0.01f ? screenRight : std::floor(right);
+        bottom = bottom > screenBottom - 0.01f ? screenBottom : std::floor(bottom);
         if (right <= left || bottom <= top) {
             return;
         }

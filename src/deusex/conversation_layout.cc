@@ -33,6 +33,11 @@ namespace dx::deusex {
                 if (!panel) {
                     return;
                 }
+                // For a cinematic conversation the script cuts both bars to whole units, so the
+                // lower one can end a unit above the bottom of the screen with the level showing below.
+                if (panel->y() < height() && panel->y() + panel->height() < height()) {
+                    panel->configureChild(panel->x(), panel->y(), panel->width(), height() - panel->y());
+                }
                 panel->arrangeRows = nullptr;
                 if (!centered) {
                     offset = overflow = 0;

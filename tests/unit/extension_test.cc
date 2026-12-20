@@ -2080,6 +2080,34 @@ TEST_CASE("Conversation letterbox bars cover an ultrawide screen while the conve
     dx::extension::setViewportSize(800, 600);
 }
 
+TEST_CASE("The lower bar of a cinematic conversation reaches the bottom of the screen", "[data]")
+{
+    dx::UObject* root = makeRoot("DeusEx.DeusExRootWindow");
+    voidCall(root, "DestroyAllChildren");
+    dx::test::atTestEnd([] { dx::extension::setViewportSize(800, 600); });
+    auto* conversation = static_cast<dx::extension::UWindow*>(newChild(root, "DeusEx.ConWindowActive"));
+    REQUIRE(conversation != nullptr);
+    dx::vm::Call(conversation, dx::Name("SetWindowAlignments")).byte(3).byte(3).run();
+    dx::vm::Call(conversation, dx::Name("SetForcePlay")).b(true).run();
+    dx::UObject* texture = dx::script::object(conversation, "conTexture");
+    REQUIRE(texture != nullptr);
+    // At 2x, 1080 is 540 units, whose bars are 67.5 high, and 1081 ends partway through a unit.
+    for (float height : { 1080.0f, 1081.0f, 720.0f }) {
+        INFO(height);
+        dx::extension::setViewportSize(1920, height);
+        layout(1920, height);
+        RecordingCanvas canvas(1920, height);
+        dx::extension::render(canvas);
+        float bottom = 0;
+        for (const RecordedTile& tile : canvas.tiles) {
+            if (tile.texture == texture) {
+                bottom = std::max(bottom, tile.y + tile.h);
+            }
+        }
+        CHECK(bottom == height);
+    }
+}
+
 TEST_CASE("the HUD's speech windows wrap their text and grow with its size, and the rest of the HUD keeps its own", "[data]")
 {
     auto* root = makeRoot("DeusEx.DeusExRootWindow");
