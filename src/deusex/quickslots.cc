@@ -5,7 +5,6 @@
 #include "deusex/game_state.h"
 #include "deusex/glyphs.h"
 #include "deusex/hud.h"
-#include "deusex/menu_backdrop.h"
 #include "deusex/references.h"
 #include "deusex/script.h"
 #include "deusex/ui.h"
@@ -14,6 +13,8 @@
 #include "engine/props_engine.h"
 #include "engine/resources.h"
 #include "extension/extension.h"
+#include "extension/windows.h"
+#include <optional>
 
 #include <algorithm>
 #include <cmath>
@@ -62,8 +63,6 @@ namespace dx::quickslots {
         struct Shown {
             UTexture* icon = nullptr;
             std::string badge;
-            // The line under the icon: an item's short name on the belt, or an aug's state.
-            std::string name;
             // Whether the item is in hand or the aug is on.
             bool active = false;
             BlendStyle style = BlendStyle::Masked;
@@ -80,7 +79,6 @@ namespace dx::quickslots {
             bool aug = id.starts_with("aug:");
             out.style = aug ? BlendStyle::Translucent : BlendStyle::Masked;
             out.active = aug ? script::flag(source, "bIsActive") : source == script::object(player, "inHand");
-            out.name = aug ? (out.active ? "ACTIVE" : "INACTIVE") : script::string(source, "beltDescription");
             UObject* icon = script::object(source, aug ? "smallIcon" : "Icon");
             objects::ensureLoaded(icon);
             out.icon = cast<UTexture>(icon);
@@ -174,17 +172,31 @@ namespace dx::quickslots {
     }
 
     namespace {
-        // A slot is one cell of the game's own belt between the belt's two rounded ends, so all
-        // sizes here are in the belt art's pixels, drawn at the UI's scale like the rest of the HUD.
-        constexpr float slotWidth = 66;
-        constexpr float slotHeight = 58;
-        constexpr float slotGap = 2;
+        // The cross is one panel of four cells about a middle one, each the size of the icon
+        // box of a cell of the game's own belt, so all sizes here are in the belt art's pixels,
+        // drawn at the UI's scale like the rest of the HUD. Neighbours share the line between
+        // them.
+        constexpr int cellWidth = 44;
+        constexpr int cellHeight = 40;
+        constexpr int crossWidth = cellWidth * 3 - 2;
+        constexpr int crossHeight = cellHeight * 3 - 2;
         constexpr float margin = 8;
 
-        // The top left of the slot that would be in the middle of the cross.
-        std::pair<float, float> center(const Canvas2D& canvas, float scale)
+        // The top left of each slot's cell in the cross, and of the middle one.
+        constexpr std::array<std::pair<int, int>, Count> cells { { { cellWidth - 1, 0 }, { cellWidth * 2 - 2, cellHeight - 1 }, { cellWidth - 1, cellHeight * 2 - 2 }, { 0, cellHeight - 1 } } };
+        constexpr std::pair<int, int> middle { cellWidth - 1, cellHeight - 1 };
+
+        // The top left of the cross: in the bottom right corner of the HUD, which on a display
+        // wider than 16:9 stops short of the screen's sides, as the belt it stands in for is.
+        std::pair<float, float> corner(const Canvas2D& canvas, float scale)
         {
-            return { std::round(canvas.width()) - (slotWidth * 2 + slotGap + margin) * scale, std::round(canvas.height()) - (slotHeight * 2 + slotGap + margin) * scale };
+            float right = std::round(canvas.width());
+            float bottom = std::round(canvas.height());
+            auto* belt = cast<extension::UWindow>(hud::belt());
+            if (std::optional<extension::Area> area = belt ? extension::windowArea(belt->parent()) : std::nullopt; area && area->width > 0) {
+                right = std::min(right, std::round((area->x + area->width) * scale));
+            }
+            return { right - (crossWidth + margin) * scale, bottom - (crossHeight + margin) * scale };
         }
 
         UTexture* texture(UObject* object, const char* name, int index = 0)
@@ -200,51 +212,50 @@ namespace dx::quickslots {
             return cls ? cls->defaultObject : nullptr;
         }
 
-        // Seeds for each slot's traces, picked by looking.
-        constexpr std::array<uint64_t, Count> traceSeeds { 3, 18, 15, 36 };
-
-        // A slot's panel: the belt's two ends and a cell between them, with traces of its own in
-        // place of the ones on the belt's left end.
-        UTexture* panel(UObject* belt, int slot)
+        // The cross's panel, in the belt's own greys: its cells filled as the belt's are, with a
+        // lighter line about each; the middle, which holds no item, is left bare for the d-pad's
+        // glyph. `lines` is the border drawn over that: the cells' lines again.
+        UTexture* panel(bool lines)
         {
-            static deusex::CachedObjects<std::map<int, UTexture*>> cache;
-            UTexture*& made = cache.entries[slot];
+            static deusex::CachedObjects<std::map<bool, UTexture*>> cache;
+            UTexture*& made = cache.entries[lines];
             if (made) {
                 return made;
             }
-            constexpr int width = 61;
-            constexpr int height = 54;
-            constexpr int cellX = 9;
-            constexpr int cellWidth = 44;
-            std::vector<uint8_t> pixels(static_cast<size_t>(width * height) * 4, 0);
-            auto copy = [&](UTexture* from, int x, int w) {
-                std::vector<uint8_t> source = from ? from->rgba(0) : std::vector<uint8_t>();
-                int stride = from ? static_cast<int>(from->width()) : 0;
-                if (stride < w || source.size() < static_cast<size_t>(stride * height) * 4) {
-                    return;
+            // The belt's panel grey, from the middle of one of its cells.
+            uint8_t plain = 96;
+            if (UTexture* slot = texture(defaults("DeusEx.HUDObjectSlot"), "texBackground")) {
+                std::vector<uint8_t> source = slot->rgba(0);
+                size_t at = (static_cast<size_t>(slot->height() / 2) * slot->width() + slot->width() / 2) * 4;
+                if (at < source.size() && source[at]) {
+                    plain = source[at];
                 }
-                for (int row = 0; row < height; row++) {
-                    for (int column = 0; column < w; column++) {
-                        uint8_t grey = source[static_cast<size_t>(row * stride + column) * 4];
-                        uint8_t* to = &pixels[static_cast<size_t>(row * width + x + column) * 4];
-                        to[0] = to[1] = to[2] = grey;
-                        to[3] = grey ? 255 : 0;
+            }
+            uint8_t light = static_cast<uint8_t>(std::min(255, plain * 4 / 3));
+            // The grey of the lines of the HUD's frames.
+            constexpr uint8_t lineGrey = 120;
+            std::vector<uint8_t> pixels(static_cast<size_t>(crossWidth * crossHeight) * 4, 0);
+            auto set = [&](int x, int y, uint8_t grey) {
+                uint8_t* to = &pixels[static_cast<size_t>(y * crossWidth + x) * 4];
+                to[0] = to[1] = to[2] = grey;
+                to[3] = 255;
+            };
+            auto cell = [&](std::pair<int, int> at) {
+                for (int row = 0; row < cellHeight; row++) {
+                    for (int column = 0; column < cellWidth; column++) {
+                        bool edge = row == 0 || column == 0 || row == cellHeight - 1 || column == cellWidth - 1;
+                        // The four corners of a cell are left out, which rounds the cross's own.
+                        bool corner = (row == 0 || row == cellHeight - 1) && (column == 0 || column == cellWidth - 1);
+                        if (!corner && (edge || !lines)) {
+                            set(at.first + column, at.second + row, lines ? lineGrey : (edge ? light : plain));
+                        }
                     }
                 }
             };
-            copy(texture(belt, "texBackgroundLeft"), 0, cellX);
-            copy(texture(defaults("DeusEx.HUDObjectSlot"), "texBackground"), cellX, cellWidth);
-            copy(texture(belt, "texBackgroundRight"), cellX + cellWidth, width - cellX - cellWidth);
-            // The belt's own greys: its panel, and a third lighter for its traces.
-            uint8_t plain = pixels[static_cast<size_t>(cellX + cellWidth) * 4];
-            std::vector<uint8_t> traces = deusex::generateTraces(width, height, { deusex::MenuSlot::Kind::Button, cellX, 2, cellWidth, 50 }, traceSeeds[static_cast<size_t>(slot)]);
-            for (size_t i = 0; i < traces.size(); i++) {
-                uint8_t* to = &pixels[i * 4];
-                if (to[3] && (traces[i] || i % width < cellX)) {
-                    to[0] = to[1] = to[2] = traces[i] ? static_cast<uint8_t>(std::min(255, plain * 4 / 3)) : plain;
-                }
+            for (std::pair<int, int> each : cells) {
+                cell(each);
             }
-            made = ui::newTexture(width, height, std::move(pixels));
+            made = ui::newTexture(crossWidth, crossHeight, std::move(pixels));
             return made;
         }
 
@@ -300,31 +311,25 @@ namespace dx::quickslots {
             }
         };
 
-        void drawSlot(const Painter& paint, const Shown& slot, int index)
+        // What a slot holds, in its cell: as HUDObjectSlot.DrawWindow, without the name under
+        // the icon.
+        void drawSlot(const Painter& paint, const Shown& slot)
         {
-            paint.background(panel(paint.belt, index), 2, 2, 61, 54);
-            // The belt's outline without the trim around it.
-            paint.border(texture(paint.belt, "texBorder", 0), 0, 0, 55, 58, 0, 4);
-            paint.border(texture(paint.belt, "texBorder", 2), 55, 0, 8, 3, 2, 4);
-            paint.border(texture(paint.belt, "texBorder", 2), 55, 3, 11, 55, 2, 7);
-            // From here as HUDObjectSlot.DrawWindow.
             if (slot.active) {
-                paint.canvas.drawRect(paint.originX + 12 * paint.scale, paint.originY + 5 * paint.scale, 42 * paint.scale, 37 * paint.scale, ui::scaled(paint.color("colBackground"), 0.5f), BlendStyle::Translucent);
+                paint.canvas.drawRect(paint.originX + 1 * paint.scale, paint.originY + 1 * paint.scale, 42 * paint.scale, 38 * paint.scale, ui::scaled(paint.color("colBackground"), 0.5f), BlendStyle::Translucent);
             }
             if (slot.style == BlendStyle::Translucent) {
-                paint.tile(slot.icon, 17, 7, 32, 32, 0, 0, ui::augmentationColor(slot.active), slot.style);
+                paint.tile(slot.icon, 6, 4, 32, 32, 0, 0, ui::augmentationColor(slot.active), slot.style);
             } else {
-                paint.tile(slot.icon, 12, 5, 42, 37, 0, 0, {}, slot.style);
+                paint.tile(slot.icon, 1, 1, 42, 37, 0, 0, {}, slot.style);
             }
-            paint.text(slot.badge, 12, 34, 42, 8);
-            paint.text(slot.name, 12, 44, 42, 7);
+            paint.text(slot.badge, 1, 30, 42, 8);
         }
     }
 
     float top(const Canvas2D& canvas)
     {
-        float scale = extension::uiScale();
-        return center(canvas, scale).second - (slotHeight + slotGap) * scale;
+        return corner(canvas, extension::uiScale()).second;
     }
 
     void draw(Canvas2D& canvas, UObject* player)
@@ -334,15 +339,21 @@ namespace dx::quickslots {
             return;
         }
         float scale = paint.scale;
-        auto [centerX, centerY] = center(canvas, scale);
-        constexpr std::array<std::pair<float, float>, Count> offsets { { { 0.0f, -1.0f }, { 1.0f, 0.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f } } };
+        auto [left, upper] = corner(canvas, scale);
+        paint.originX = left;
+        paint.originY = upper;
+        paint.background(panel(false), 0, 0, crossWidth, crossHeight);
+        paint.border(panel(true), 0, 0, crossWidth, crossHeight, 0, 0);
         for (int i = 0; i < Count; i++) {
-            paint.originX = centerX + offsets[static_cast<size_t>(i)].first * (slotWidth + slotGap) * scale;
-            paint.originY = centerY + offsets[static_cast<size_t>(i)].second * (slotHeight + slotGap) * scale;
-            drawSlot(paint, shown(player, slotId(i)), i);
+            paint.originX = left + static_cast<float>(cells[static_cast<size_t>(i)].first) * scale;
+            paint.originY = upper + static_cast<float>(cells[static_cast<size_t>(i)].second) * scale;
+            drawSlot(paint, shown(player, slotId(i)));
         }
-        // One d-pad in the middle of the cross says what the four slots answer to.
-        float glyphSize = glyphs::size(32 * scale);
-        glyphs::draw(canvas, glyphs::image(gamepad::Action::QuickSlots), centerX + (slotWidth * scale - glyphSize) * 0.5f, centerY + (slotHeight * scale - glyphSize) * 0.5f, glyphSize, paint.color("colText"));
+        // One d-pad in the middle of the cross says what the four slots answer to, dimmer than
+        // what they hold.
+        float glyphSize = glyphs::size(24 * scale);
+        float middleX = left + (static_cast<float>(middle.first) + cellWidth * 0.5f) * scale;
+        float middleY = upper + (static_cast<float>(middle.second) + cellHeight * 0.5f) * scale;
+        glyphs::draw(canvas, glyphs::image(gamepad::Action::QuickSlots), middleX - glyphSize * 0.5f, middleY - glyphSize * 0.5f, glyphSize, ui::scaled(paint.color("colText"), 0.55f));
     }
 }
