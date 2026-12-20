@@ -98,6 +98,11 @@ namespace dx::game {
             DX_ZONE_NAMED("Delete old world");
             world.reset();
         }
+        // A level the old world asked for while it was being left goes with it. A player dead for 20
+        // seconds with no menu open asks for the title map on every frame drawn (DeusExPlayer's
+        // PlayerCalcView), the LOADING one among them, and starting or loading a game from the menu
+        // closes it first.
+        pendingMap.clear();
         world = std::make_unique<dx::World>();
         world->viewport = viewport;
         world->incomingTravel = travel.take();

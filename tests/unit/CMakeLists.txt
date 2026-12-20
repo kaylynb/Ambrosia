@@ -82,6 +82,20 @@ if(AMBROSIA_DATA_TESTS)
     endif()
 endif()
 
+# A save loaded and a game started once the player has been dead for long enough to be sent to the
+# title map (DXONLY), which is not to take the place of either.
+if(AMBROSIA_DATA_TESTS)
+    set(game_user "${CMAKE_BINARY_DIR}/new-game-after-death-test")
+    file(MAKE_DIRECTORY "${game_user}")
+    add_test(NAME new-game-after-death COMMAND ambrosia 01_NYC_UNATCOIsland --hidden --seed 1 --width 320 --height 240 --fps 20 --script ${CMAKE_SOURCE_DIR}/tests/game/new-game-after-death.txt)
+    set(game_env "XDG_DATA_HOME=${game_user}")
+    if(NOT WIN32)
+        list(APPEND game_env ${GL_TEST_ENV})
+    endif()
+    set_tests_properties(new-game-after-death PROPERTIES ENVIRONMENT "${game_env}" TIMEOUT ${UNIT_TEST_TIMEOUT}
+        PASS_REGULAR_EXPRESSION "memlog exit map=00_Training" FAIL_REGULAR_EXPRESSION "map=DXONLY")
+endif()
+
 if(AMBROSIA_DATA_TESTS AND TARGET dented)
     function(add_editor_test name expected)
         if(WIN32)

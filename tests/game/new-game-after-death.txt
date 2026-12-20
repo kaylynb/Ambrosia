@@ -1,0 +1,19 @@
+wait loaded
+wait 60
+exec QuickSave
+wait 60
+exec suicide
+wait 40
+menu DeusEx.MenuMain
+wait 500
+exec LoadGame -1
+wait loaded
+wait 60
+exec suicide
+wait 40
+menu DeusEx.MenuMain
+wait 500
+exec StartNewGame 00_Training
+wait loaded
+wait 60
+quit
