@@ -293,7 +293,7 @@ namespace dx::padbindings {
 
         static deusex::HeldObject<UClass> row;
         deusex::MenuPatch rowPatch("the Controller Bindings row");
-        makeActionChoice(rowPatch, row, bindingsChoice, "Controller B|&indings...", "Change which of the controller's buttons does what in play.");
+        makeActionChoice(rowPatch, row, bindingsChoice, "Controller B|&indings...", "Change what each button does during play.");
     }
 
     bool buttonPressed(UObject* button)

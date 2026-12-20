@@ -139,14 +139,14 @@ namespace dx::game {
     void Game::addExtraOptions()
     {
         dx::UClass* screen = createOptionsScreen("MenuScreenGraphics", "Graphics");
-        addEnumChoice(screen, 0, "MenuChoice_Anisotropy", "|&Anisotropic Filtering", "Sharpens textures seen at a steep angle, such as floors in the distance.", dx::settings::anisotropy, { "Off", "2x", "4x", "8x", "16x" });
-        addSwitchChoice(screen, 1, "MenuChoice_Trilinear", "|&Trilinear Filtering", "Blends between texture detail levels to remove visible bands on floors and walls.", dx::settings::useTrilinear);
-        addEnumChoice(screen, 2, "MenuChoice_Multisampling", "Multi|&sample AA", "Smooths the edges of world geometry. Higher values cost more performance.", dx::settings::multisampling, { "Off", "2x", "4x", "8x" });
-        addSwitchChoice(screen, 3, "MenuChoice_FXAA", "|&FXAA", "Fast edge smoothing for the 3D view. It also smooths masked textures such as fences.", dx::settings::fxaa);
-        addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Filters lightmaps with a bicubic filter to soften blocky shadow edges.", dx::settings::smoothLightmaps);
-        addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away detail textures stay visible. Normal matches the original game.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
+        addEnumChoice(screen, 0, "MenuChoice_Anisotropy", "|&Anisotropic Filtering", "Sharpens textures seen at an angle, such as floors in the distance.", dx::settings::anisotropy, { "Off", "2x", "4x", "8x", "16x" });
+        addSwitchChoice(screen, 1, "MenuChoice_Trilinear", "|&Trilinear Filtering", "Hides the visible bands where textures change detail on floors and walls.", dx::settings::useTrilinear);
+        addEnumChoice(screen, 2, "MenuChoice_Multisampling", "Multi|&sample AA", "Smooths the edges of the world. Higher levels cost more performance.", dx::settings::multisampling, { "Off", "2x", "4x", "8x" });
+        addSwitchChoice(screen, 3, "MenuChoice_FXAA", "|&FXAA", "Quickly smooths edges in the 3D view, including fences and similar textures.", dx::settings::fxaa);
+        addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Softens the blocky edges of shadows.", dx::settings::smoothLightmaps);
+        addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away fine texture detail is visible. Normal is the original distance.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
         addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft shadows around objects and characters.", dx::settings::ambientOcclusion, { "Off", "On" });
-        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Modern lights what you are facing instead of a small spot where you aim. Enemies notice both the same.", dx::settings::modernFlashlight, 88, { "Original", "Modern" });
+        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Original is a small spot where you aim. Modern lights what you are facing. Enemies notice both the same.", dx::settings::modernFlashlight, 88, { "Original", "Modern" });
         if (screen) {
             sizeOptionsScreen(screen->defaultObject, 8);
         }
@@ -158,10 +158,10 @@ namespace dx::game {
         dx::UClass* display = displayPatch.findClass("DeusEx.MenuScreenDisplay");
         needProperties(displayPatch, display, { "choiceVerticalGap", "ClientHeight", "helpPosY" });
         if (displayPatch.ready()) {
-            addEnumChoice(display, 8, "MenuChoice_VSync", "|&Vertical Sync", "Waits for the display refresh. Adaptive skips the wait when a frame is late.", dx::settings::vsync, { "Off", "On", "Adaptive" });
-            addEnumChoice(display, 9, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Caps the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
-            addEnumChoice(display, 10, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto keeps the whole interface on screen. Larger scales can push long conversations and some menus off the screen.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
-            addEnumChoice(display, 11, "MenuChoice_TextSize", "|&Text Size", "Size of conversations, what people say around you and the name of what you look at.", dx::settings::textSize, { "Small", "Medium", "Large", "X-Large" });
+            addEnumChoice(display, 8, "MenuChoice_VSync", "|&Vertical Sync", "Prevents tearing by waiting for the display. Adaptive skips the wait when a frame is late.", dx::settings::vsync, { "Off", "On", "Adaptive" });
+            addEnumChoice(display, 9, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Limits the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
+            addEnumChoice(display, 10, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto fits everything on screen. Larger sizes can push long conversations and some menus off it.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
+            addEnumChoice(display, 11, "MenuChoice_TextSize", "|&Text Size", "Size of the text in conversations, speech around you and the names of things you look at.", dx::settings::textSize, { "Small", "Medium", "Large", "X-Large" });
             sizeOptionsScreen(display->defaultObject, 12);
         }
 
@@ -181,7 +181,7 @@ namespace dx::game {
             dx::deusex::MenuPatch soundPatch("the Sound screen's background choice");
             dx::UClass* sound = soundPatch.findClass("DeusEx.MenuScreenSound");
             if (soundPatch.ready()) {
-                addSwitchChoice(sound, 5, "MenuChoice_MuteInBackground", "Mute in |&Background", "Silences the game while you are using another window.", dx::settings::muteInBackground, 83);
+                addSwitchChoice(sound, 5, "MenuChoice_MuteInBackground", "Mute in |&Background", "Mutes the game while you use another window.", dx::settings::muteInBackground, 83);
             }
         }
 
@@ -217,16 +217,16 @@ namespace dx::game {
         // The width of the game's own Enabled/Disabled buttons on the Controls screen.
         constexpr int infoWidth = 77;
         int row = 0;
-        addSliderChoice(screen, row++, "MenuChoice_LookSpeed", "L|&ook Speed", "How fast the controller's Look stick turns the view. 5 is the usual speed.", dx::settings::gamepadLookSpeed, 1, 10);
+        addSliderChoice(screen, row++, "MenuChoice_LookSpeed", "L|&ook Speed", "How fast the Look stick turns the view.", dx::settings::gamepadLookSpeed, 1, 10);
         if (available.buttonPrompts.offered) {
             // The choice's index is the value saved, so Auto comes after the styles it adds to.
-            addEnumChoice(screen, row++, "MenuChoice_ButtonGlyphs", "|&Button Prompts", "Which controller's buttons the prompts show. Auto matches the controller in use.", dx::settings::gamepadGlyphs, { "Xbox", "PlayStation", "Switch", "Auto" }, infoWidth);
+            addEnumChoice(screen, row++, "MenuChoice_ButtonGlyphs", "|&Button Prompts", "The style of button icons shown on screen. Auto matches your controller.", dx::settings::gamepadGlyphs, { "Xbox", "PlayStation", "Switch", "Auto" }, infoWidth);
         }
-        addSwitchChoice(screen, row++, "MenuChoice_AimAssist", "|&Aim Assist", "Slows turning near a target and gently follows it. Inactive while Gyro Aiming is on.", dx::settings::gamepadAimAssist, infoWidth);
-        addSwitchChoice(screen, row++, "MenuChoice_GyroAiming", "|&Gyro Aiming", "Turn the controller to fine-tune your aim while you use the Look stick. Needs a controller with a gyro.", dx::settings::gamepadGyro, infoWidth);
-        addEnumChoice(screen, row++, "MenuChoice_GyroSpace", "Gyro S|&pace", "How turning the controller turns the view. Player turns left and right however the controller is tilted. Local follows the controller's own axes, which suits a handheld or a controller held level.", dx::settings::gamepadGyroSpace, { "Local", "Player" }, infoWidth);
+        addSwitchChoice(screen, row++, "MenuChoice_AimAssist", "|&Aim Assist", "Slows turning near a target and gently follows it. Off while Gyro Aiming is on.", dx::settings::gamepadAimAssist, infoWidth);
+        addSwitchChoice(screen, row++, "MenuChoice_GyroAiming", "|&Gyro Aiming", "Turn the controller to fine-tune your aim. Needs a controller with a gyro.", dx::settings::gamepadGyro, infoWidth);
+        addEnumChoice(screen, row++, "MenuChoice_GyroSpace", "Gyro S|&pace", "How turning the controller turns the view. Player works however the controller is tilted. Local is for handhelds, or a controller held level.", dx::settings::gamepadGyroSpace, { "Local", "Player" }, infoWidth);
         addSliderChoice(screen, row++, "MenuChoice_GyroSensitivity", "G|&yro Sensitivity", "How far the view turns when you turn the controller.", dx::settings::gamepadGyroSensitivity, 1, 10);
-        addSwitchChoice(screen, row++, "MenuChoice_FlickStick", "|&Flick Stick", "With Gyro Aiming on, push the Look stick all the way to turn to face where it points, and turn it around its edge to keep turning. The gyro does the rest of the aiming.", dx::settings::gamepadFlickStick, infoWidth);
+        addSwitchChoice(screen, row++, "MenuChoice_FlickStick", "|&Flick Stick", "Push the Look stick all the way to face that direction, then rotate it to keep turning. Needs Gyro Aiming, which does the rest of the aiming.", dx::settings::gamepadFlickStick, infoWidth);
         defaultField<dx::UObject*>(defaults, "choices", row++) = calibrateRow;
         defaultField<dx::UObject*>(defaults, "choices", row++) = layoutRow;
         defaultField<dx::UObject*>(defaults, "choices", row++) = bindingsRow;
@@ -258,7 +258,7 @@ namespace dx::game {
             dx::log::warn("DevUI", "skipping the Audio Mixer menu choice: DeusEx.MenuScreenSound not found");
             return;
         }
-        dx::UClass* choice = addChoice(screen, 4, "DeusEx.MenuUIChoiceEnum", "MenuChoice_AudioMixer", "Audio |&Mixer", "Stereo is Deus Ex's own mix. HRTF uses Steam Audio to place sounds all around you, including above and below. Use headphones with HRTF.", dx::settings::hrtf.setting, { "Stereo", "HRTF", "Raytraced" }, 83);
+        dx::UClass* choice = addChoice(screen, 4, "DeusEx.MenuUIChoiceEnum", "MenuChoice_AudioMixer", "Audio |&Mixer", "Stereo is the original mix. HRTF is for headphones and makes sounds come from all around you, including above and below.", dx::settings::hrtf.setting, { "Stereo", "HRTF", "Raytraced" }, 83);
         if (choice) {
             defaultField<std::string>(choice->defaultObject, "configSetting") = dx::settings::audioMixerConfigSetting();
         }
@@ -321,7 +321,7 @@ namespace dx::game {
         defaultField<dx::UObject*>(screen->defaultObject, "choices", 2) = choice;
         dx::UObject* defaults = choice->defaultObject;
         defaultField<std::string>(defaults, "actionText") = "Field of |&View";
-        defaultField<std::string>(defaults, "helpText") = "Horizontal field of view on a 4:3 screen. Wider screens show more at the sides.";
+        defaultField<std::string>(defaults, "helpText") = "How much you see from side to side, measured on a 4:3 screen. Wider screens show more.";
         defaultField<std::string>(defaults, "configSetting") = dx::settings::configSetting(dx::settings::fieldOfViewIndex.setting);
         defaultField<int32_t>(defaults, "defaultValue") = static_cast<int32_t>(dx::settings::defaultNumber(dx::settings::fieldOfViewIndex.setting));
         defaultField<int32_t>(defaults, "defaultInfoWidth") = 98;

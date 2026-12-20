@@ -540,9 +540,9 @@ namespace dx::padlayout {
         static deusex::HeldObject<UClass> layoutRow;
         static deusex::HeldObject<UClass> calibrateRow;
         deusex::MenuPatch layoutPatch("the Controller Layout row");
-        makeActionChoice(layoutPatch, layoutRow, layoutChoice, "Controller |&Layout...", "Shows what each of the controller's buttons and sticks does.");
+        makeActionChoice(layoutPatch, layoutRow, layoutChoice, "Controller |&Layout...", "Shows what each button and stick does.");
         deusex::MenuPatch calibratePatch("the Calibrate Gyro row");
-        makeActionChoice(calibratePatch, calibrateRow, calibrateChoice, calibrateLabel, "Set the controller down on a flat surface, then press to find the gyro's resting point.");
+        makeActionChoice(calibratePatch, calibrateRow, calibrateChoice, calibrateLabel, "Set the controller down on a flat surface, then press to calibrate the gyro.");
     }
 
     bool isCalibrateButton(UObject* button)
