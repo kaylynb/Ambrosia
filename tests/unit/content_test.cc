@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "audio/audio.h"
 #include "test_paths.h"
 #include "compiler/asset_package.h"
@@ -248,14 +249,14 @@ TEST_CASE("saving shipped texture and sound packages reproduces every export", "
         { "Sounds", "MoverSFX.uax", "Sound", 60 },
     }));
     dx::engine::initialize(dx::test::gameData());
-    std::string stem = std::filesystem::path(packageName).stem().string();
+    std::string stem = dx::files::utf8String(dx::files::utf8Path(packageName).stem());
     dx::UObject* package = dx::objects::packageObject(dx::Name(stem));
     REQUIRE(dx::objects::loadPackage(dx::Name(stem)) != nullptr);
     std::filesystem::path file = scratch("shipped") / packageName;
     std::string error;
     REQUIRE(dx::compiler::saveAssetPackage(package, file, &error));
-    std::filesystem::path system = std::filesystem::path(dx::test::gameData()) / "System";
-    auto expected = dx::compiler::dumpPackage(std::filesystem::path(dx::test::gameData()) / folder / packageName, system);
+    std::filesystem::path system = dx::test::gameData() / "System";
+    auto expected = dx::compiler::dumpPackage(dx::test::gameData() / folder / packageName, system);
     std::map<std::string, dx::compiler::DumpedExport> actual;
     for (auto& [path, entry] : dx::compiler::dumpPackage(file, system)) {
         actual[lowerText(path)] = entry;

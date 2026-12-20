@@ -38,13 +38,13 @@ namespace dx::compiler {
             for (const auto& item : std::filesystem::directory_iterator(directory)) {
                 if (directories && item.is_directory()) {
                     entries.push_back(item.path());
-                } else if (!directories && item.is_regular_file() && iequals(item.path().extension().string(), ".txt")) {
+                } else if (!directories && item.is_regular_file() && iequals(files::utf8String(item.path().extension()), ".txt")) {
                     entries.push_back(item.path());
                 }
             }
             std::sort(entries.begin(), entries.end(), [](const std::filesystem::path& a, const std::filesystem::path& b) {
-                std::string left = a.filename().string();
-                std::string right = b.filename().string();
+                std::string left = files::utf8String(a.filename());
+                std::string right = files::utf8String(b.filename());
                 return std::lexicographical_compare(left.begin(), left.end(), right.begin(), right.end(), [](char x, char y) {
                     return std::tolower(static_cast<unsigned char>(x)) < std::tolower(static_cast<unsigned char>(y));
                 });
@@ -56,11 +56,11 @@ namespace dx::compiler {
         {
             std::replace(file.begin(), file.end(), '\\', '/');
             std::filesystem::path result = directory;
-            for (const std::filesystem::path& part : std::filesystem::path(file)) {
+            for (const std::filesystem::path& part : files::utf8Path(file)) {
                 std::filesystem::path exact = result / part;
                 if (!std::filesystem::exists(exact) && std::filesystem::is_directory(result)) {
                     for (const auto& item : std::filesystem::directory_iterator(result)) {
-                        if (iequals(item.path().filename().string(), part.string())) {
+                        if (iequals(files::utf8String(item.path().filename()), files::utf8String(part))) {
                             exact = item.path();
                             break;
                         }
@@ -85,11 +85,11 @@ namespace dx::compiler {
         {
             std::optional<std::string> contents = files::readFile(file);
             if (!contents) {
-                context.log("DeusExTextImport WARNING: Can't find file '" + file.string() + "' for import");
+                context.log("DeusExTextImport WARNING: Can't find file '" + files::utf8String(file) + "' for import");
                 return;
             }
             std::string text = contents->substr(0, contents->find('\0'));
-            Name name(file.stem().string());
+            Name name(files::utf8String(file.stem()));
             UObject* object = findText(context.package, name);
             if (!object) {
                 object = objects::newObject(extStringClass(), context.package, name, RF_Public | RF_Standalone);
@@ -147,7 +147,7 @@ namespace dx::compiler {
                 for (UObject* object : objects::all()) {
                     if (object && !object->destroyed && object->outer == context.package && isExtString(object)) {
                         std::string name = object->name.str();
-                        success = writeText(object, context.directory / "Text" / directoryFor(name) / (name + ".txt")) && success;
+                        success = writeText(object, context.directory / "Text" / directoryFor(name) / files::utf8Path(name + ".txt")) && success;
                     }
                 }
                 return success;
@@ -160,7 +160,7 @@ namespace dx::compiler {
                 return false;
             }
             std::replace(file.begin(), file.end(), '\\', '/');
-            UObject* object = findText(context.package, Name(std::filesystem::path(file).stem().string()));
+            UObject* object = findText(context.package, Name(files::utf8String(files::utf8Path(file).stem())));
             std::filesystem::path path;
             return object && exportPath(context, context.directory, file, path) && writeText(object, path);
         }

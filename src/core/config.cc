@@ -324,8 +324,8 @@ namespace dx {
         {
             // $XDG_DATA_HOME/ambrosia when it is set, on every platform, so tests can isolate their
             // user data; otherwise the platform's own place (platform::userDataDirectory).
-            const char* xdg = std::getenv("XDG_DATA_HOME");
-            std::filesystem::path directory = xdg && *xdg ? std::filesystem::path(xdg) / "ambrosia" : platform::userDataDirectory();
+            std::filesystem::path xdg = platform::environmentPath("XDG_DATA_HOME");
+            std::filesystem::path directory = xdg.empty() ? platform::userDataDirectory() : xdg / "ambrosia";
             std::error_code error;
             std::filesystem::create_directories(directory, error);
             return directory;
@@ -457,7 +457,7 @@ namespace dx {
                 return it->second.get();
             }
             auto ini = std::make_unique<Ini>();
-            loadPreferred(*ini, userDirectory() / (configName.str() + ".ini"), state().systemDirectory / (configName.str() + ".ini"), state().systemDirectory / (configName.str() + ".ini"));
+            loadPreferred(*ini, userDirectory() / files::utf8Path(configName.str() + ".ini"), state().systemDirectory / files::utf8Path(configName.str() + ".ini"), state().systemDirectory / files::utf8Path(configName.str() + ".ini"));
             Ini* result = ini.get();
             state().others.emplace(key, std::move(ini));
             return result;
@@ -471,7 +471,7 @@ namespace dx {
                 return it->second.get();
             }
             auto ini = std::make_unique<Ini>();
-            if (!ini->load(state().systemDirectory / (std::string(package) + ".int"))) {
+            if (!ini->load(state().systemDirectory / files::utf8Path(std::string(package) + ".int"))) {
                 std::error_code error;
                 std::filesystem::directory_iterator items(state().systemDirectory, error);
                 if (error) {

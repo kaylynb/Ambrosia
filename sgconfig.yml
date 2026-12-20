@@ -1,0 +1,5 @@
+# Checks ast-grep makes over the sources: `nu x.nu lint`. The rules are in lint/.
+ruleDirs:
+  - lint
+languageGlobs:
+  cpp: ["*.h"]

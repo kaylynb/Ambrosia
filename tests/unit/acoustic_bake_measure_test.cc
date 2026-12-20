@@ -2,6 +2,7 @@
 // default ("[.bake-measure]"): probes, bake time and baked size, on a few threads as while
 // playing and on all but one as a batch bake.
 
+#include "core/files.h"
 #include "audio/acoustic_bake.h"
 #include "test_paths.h"
 #include "audio/acoustic_scene.h"
@@ -43,9 +44,9 @@ TEST_CASE("baking acoustics in a small, a typical and the largest level", "[.bak
     std::vector<std::string> maps = { "02_NYC_Bar", "01_NYC_UNATCOHQ", "15_Area51_Page" };
     if (only && std::string(only) == "all") {
         maps.clear();
-        for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(dx::test::gameData()) / "Maps")) {
+        for (const auto& entry : std::filesystem::directory_iterator(dx::test::gameData() / "Maps")) {
             if (entry.path().extension() == ".dx") {
-                maps.push_back(entry.path().stem().string());
+                maps.push_back(dx::files::utf8String(entry.path().stem()));
             }
         }
         std::sort(maps.begin(), maps.end());
@@ -252,12 +253,8 @@ TEST_CASE("the cathedral klaxon behind a wall in the original mode and raytraced
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
     dx::test::TempDir userData("klaxon-cache");
-    std::string previous = std::getenv("XDG_DATA_HOME") ? std::getenv("XDG_DATA_HOME") : "";
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", userData.path().string().c_str());
-#else
-    setenv("XDG_DATA_HOME", userData.path().string().c_str(), 1);
-#endif
+    std::filesystem::path previous = dx::test::userDataHome();
+    dx::test::setUserDataHome(userData.path());
     const char* section = "Galaxy.GalaxyAudioSubsystem";
     dx::config::system().set(section, "AmbrosiaRaytracedAudio", "False");
     dx::config::system().set(section, "AmbrosiaHRTF", "False");
@@ -486,15 +483,7 @@ TEST_CASE("the cathedral klaxon behind a wall in the original mode and raytraced
         dx::objects::unloadPackage(dx::Name("11_Paris_Cathedral"));
     }
     audio.shutdown();
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", previous.c_str());
-#else
-    if (previous.empty()) {
-        unsetenv("XDG_DATA_HOME");
-    } else {
-        setenv("XDG_DATA_HOME", previous.c_str(), 1);
-    }
-#endif
+    dx::test::setUserDataHome(previous);
 }
 
 // What pathing costs with every channel playing: the mixer's time for each second of sound, and
@@ -504,12 +493,8 @@ TEST_CASE("pathing's cost in 15_Area51_Page with every channel playing", "[.bake
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
     dx::test::TempDir userData("pathing-cost-cache");
-    std::string previous = std::getenv("XDG_DATA_HOME") ? std::getenv("XDG_DATA_HOME") : "";
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", userData.path().string().c_str());
-#else
-    setenv("XDG_DATA_HOME", userData.path().string().c_str(), 1);
-#endif
+    std::filesystem::path previous = dx::test::userDataHome();
+    dx::test::setUserDataHome(userData.path());
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "EffectsChannels", "64");
     dx::test::OfflineAudio audio;
@@ -603,15 +588,7 @@ TEST_CASE("pathing's cost in 15_Area51_Page with every channel playing", "[.bake
         dx::objects::unloadPackage(dx::Name("15_Area51_Page"));
     }
     audio.shutdown();
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", previous.c_str());
-#else
-    if (previous.empty()) {
-        unsetenv("XDG_DATA_HOME");
-    } else {
-        setenv("XDG_DATA_HOME", previous.c_str(), 1);
-    }
-#endif
+    dx::test::setUserDataHome(previous);
 }
 
 // What the overlay's path drawing does in play: each voice's path traced in turn, in the
@@ -621,12 +598,8 @@ TEST_CASE("tracing each voice's path in the cathedral", "[.bake-measure][data]")
     dx::engine::initialize(dx::test::gameData());
     dx::test::ConfigSnapshot settings;
     dx::test::TempDir userData("trace-cache");
-    std::string previous = std::getenv("XDG_DATA_HOME") ? std::getenv("XDG_DATA_HOME") : "";
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", userData.path().string().c_str());
-#else
-    setenv("XDG_DATA_HOME", userData.path().string().c_str(), 1);
-#endif
+    std::filesystem::path previous = dx::test::userDataHome();
+    dx::test::setUserDataHome(userData.path());
     dx::config::system().set("Galaxy.GalaxyAudioSubsystem", "AmbrosiaRaytracedAudio", "True");
     dx::test::OfflineAudio audio;
     if (!dx::audio::raytracedActive()) {
@@ -667,15 +640,7 @@ TEST_CASE("tracing each voice's path in the cathedral", "[.bake-measure][data]")
         dx::objects::unloadPackage(dx::Name("11_Paris_Cathedral"));
     }
     audio.shutdown();
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", previous.c_str());
-#else
-    if (previous.empty()) {
-        unsetenv("XDG_DATA_HOME");
-    } else {
-        setenv("XDG_DATA_HOME", previous.c_str(), 1);
-    }
-#endif
+    dx::test::setUserDataHome(previous);
 }
 
 // Leaving a level, or the game, while its bake runs: cancelled at each stage.
@@ -683,11 +648,7 @@ TEST_CASE("cancelling a bake at each stage", "[.bake-measure][data]")
 {
     dx::engine::initialize(dx::test::gameData());
     dx::test::TempDir userData("cancel-cache");
-#ifdef _WIN32
-    _putenv_s("XDG_DATA_HOME", userData.path().string().c_str());
-#else
-    setenv("XDG_DATA_HOME", userData.path().string().c_str(), 1);
-#endif
+    dx::test::setUserDataHome(userData.path());
     dx::objects::unloadPackage(dx::Name("11_Paris_Cathedral"));
     dx::World world;
     REQUIRE(world.loadMap("11_Paris_Cathedral"));

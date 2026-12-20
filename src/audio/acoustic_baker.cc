@@ -1,4 +1,5 @@
 #include "audio/acoustic_baker.h"
+#include "core/files.h"
 
 #include "core/log.h"
 #include "core/profile.h"
@@ -300,7 +301,7 @@ namespace dx::audio::acoustics {
         result.spacing = data->spacing;
         std::error_code code;
         result.bytes = std::filesystem::file_size(path, code);
-        result.message += path.string();
+        result.message += files::utf8String(path);
         return result;
     }
 }

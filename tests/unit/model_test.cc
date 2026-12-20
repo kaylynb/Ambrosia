@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/objects.h"
 #include "test_paths.h"
 #include "deusex/startup.h"
@@ -53,13 +54,13 @@ TEST_CASE("level actor list of UNATCO Island", "[data]")
 TEST_CASE("every map loads without native serialization mismatches", "[data]")
 {
     size_t maps = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(dx::test::gameData() + "/Maps")) {
-        dx::ULevel* level = loadLevel(entry.path().stem().string());
-        INFO(entry.path().filename().string());
+    for (const auto& entry : std::filesystem::directory_iterator(dx::test::gameData() / "Maps")) {
+        dx::ULevel* level = loadLevel(dx::files::utf8String(entry.path().stem()));
+        INFO(dx::files::utf8String(entry.path().filename()));
         REQUIRE(level != nullptr);
         dx::objects::ensureLoaded(level->model);
         CHECK_FALSE(level->model->nodes.empty());
-        dx::objects::unloadPackage(dx::Name(entry.path().stem().string()));
+        dx::objects::unloadPackage(dx::Name(dx::files::utf8String(entry.path().stem())));
         maps++;
     }
     CHECK(maps == 88);

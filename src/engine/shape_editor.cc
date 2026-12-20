@@ -447,17 +447,17 @@ namespace dx {
             }
             std::ofstream out(file, std::ios::binary | std::ios::trunc);
             if (!out) {
-                return failWith(error, "Cannot write " + file.string());
+                return failWith(error, "Cannot write " + files::utf8String(file));
             }
             out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-            return static_cast<bool>(out) || failWith(error, "Cannot write " + file.string());
+            return static_cast<bool>(out) || failWith(error, "Cannot write " + files::utf8String(file));
         }
 
         bool load(Document& document, const std::filesystem::path& file, std::string* error)
         {
             std::optional<std::string> contents = files::readFile(file);
             if (!contents) {
-                return failWith(error, "Cannot open " + file.string());
+                return failWith(error, "Cannot open " + files::utf8String(file));
             }
             std::vector<uint8_t> bytes(contents->begin(), contents->end());
             size_t at = 0;
@@ -501,7 +501,7 @@ namespace dx {
                     segments.push_back(segment);
                 }
                 if (truncated || segments.size() < 3) {
-                    return failWith(error, "Bad 2D shape file " + file.string());
+                    return failWith(error, "Bad 2D shape file " + files::utf8String(file));
                 }
                 std::vector<size_t> order { 0 };
                 std::vector<bool> used(segments.size(), false);
@@ -544,7 +544,7 @@ namespace dx {
                 result.shapes.push_back(shape);
             }
             if (truncated) {
-                return failWith(error, "Bad 2D shape file " + file.string());
+                return failWith(error, "Bad 2D shape file " + files::utf8String(file));
             }
             document = result;
             return true;

@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/command_line.h"
 #include "core/run_steps.h"
 
@@ -69,11 +70,11 @@ TEST_CASE("--script reads a file of steps, in order with --do", "[cli]")
 {
     std::filesystem::path file = std::filesystem::temp_directory_path() / "ambrosia-steps-test.txt";
     std::ofstream(file) << "# a comment\r\nexec one\n\n  wait 1s  \nquit\n";
-    Parsed parsed = parseWords({ "--do", "first", "--script", file.string(), "--do", "last" });
+    Parsed parsed = parseWords({ "--do", "first", "--script", dx::files::utf8String(file), "--do", "last" });
     std::filesystem::remove(file);
     REQUIRE_FALSE(parsed.exit);
     CHECK(parsed.options.steps == std::vector<std::string> { "first", "exec one", "wait 1s", "quit", "last" });
-    CHECK(parseWords({ "--script", (std::filesystem::temp_directory_path() / "ambrosia-no-such-steps.txt").string() }).exit == 2);
+    CHECK(parseWords({ "--script", dx::files::utf8String((std::filesystem::temp_directory_path() / "ambrosia-no-such-steps.txt")) }).exit == 2);
 }
 
 TEST_CASE("the shared run options keep their defaults when none is given", "[cli]")

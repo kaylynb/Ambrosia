@@ -1,4 +1,5 @@
 #include "game/console_report.h"
+#include "core/files.h"
 
 #include "core/config.h"
 #include "core/log.h"
@@ -46,7 +47,7 @@ namespace dx::game::report {
         std::string text = message;
         std::filesystem::path file = log::filePath();
         if (!file.empty()) {
-            text += "\n\nThe log is in " + file.string();
+            text += "\n\nThe log is in " + files::utf8String(file);
         }
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ambrosia", text.c_str(), nullptr);
     }

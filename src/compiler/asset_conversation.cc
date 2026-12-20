@@ -137,11 +137,11 @@ namespace dx::compiler {
         {
             std::replace(file.begin(), file.end(), '\\', '/');
             std::filesystem::path result = directory;
-            for (const std::filesystem::path& part : std::filesystem::path(file)) {
+            for (const std::filesystem::path& part : files::utf8Path(file)) {
                 std::filesystem::path exact = result / part;
                 if (!std::filesystem::exists(exact) && std::filesystem::is_directory(result)) {
                     for (const auto& item : std::filesystem::directory_iterator(result)) {
-                        if (iequals(item.path().filename().string(), part.string())) {
+                        if (iequals(files::utf8String(item.path().filename()), files::utf8String(part))) {
                             exact = item.path();
                             break;
                         }
@@ -206,8 +206,8 @@ namespace dx::compiler {
                 }
                 bindJumpLinks();
                 std::filesystem::path system = context.directory.parent_path() / "System";
-                save(textPackage, system / (prefix + "Text.u"));
-                save(audioPackage, system / (prefix + "Audio" + audioName + ".u"));
+                save(textPackage, system / files::utf8Path(prefix + "Text.u"));
+                save(audioPackage, system / files::utf8Path(prefix + "Audio" + audioName + ".u"));
             }
 
         private:
@@ -221,7 +221,7 @@ namespace dx::compiler {
                 std::string error;
                 std::filesystem::create_directories(path.parent_path());
                 if (!saveScriptPackage(package, path, &error)) {
-                    context.log("Failed to save " + path.string() + ": " + error);
+                    context.log("Failed to save " + files::utf8String(path) + ": " + error);
                 }
             }
 
@@ -326,7 +326,7 @@ namespace dx::compiler {
                 std::filesystem::path file = resolve(context.directory.parent_path(), directory + "\\Audio\\" + audioName + "\\" + path + ".mp3");
                 std::optional<std::string> bytes = files::readFile(file);
                 if (!bytes || bytes->empty()) {
-                    context.log("ImportSpeechAudio Failed: " + file.string());
+                    context.log("ImportSpeechAudio Failed: " + files::utf8String(file));
                     return -1;
                 }
                 int32_t& count = integer(audioList, "audioCount");
@@ -918,15 +918,15 @@ namespace dx::compiler {
                     success = false;
                     return;
                 }
-                auto written = writtenAudio.find(file.string());
+                auto written = writtenAudio.find(files::utf8String(file));
                 if (written != writtenAudio.end()) {
                     if (written->second != sound && cast<USound>(written->second)->bytes != sound->bytes) {
-                        context.log("Warning: two sounds map to " + file.string());
+                        context.log("Warning: two sounds map to " + files::utf8String(file));
                         success = false;
                     }
                     return;
                 }
-                writtenAudio.emplace(file.string(), sound);
+                writtenAudio.emplace(files::utf8String(file), sound);
                 std::filesystem::create_directories(file.parent_path());
                 std::ofstream stream(file, std::ios::binary);
                 stream.write(reinterpret_cast<const char*>(sound->bytes.data()), static_cast<std::streamsize>(sound->bytes.size()));
@@ -1188,13 +1188,13 @@ namespace dx::compiler {
             std::filesystem::path path = resolve(context.directory, file);
             std::optional<std::string> bytes = files::readFile(path);
             if (!bytes) {
-                context.log("CONIMPORT WARNING: Can't find file '" + path.string() + "' for import");
+                context.log("CONIMPORT WARNING: Can't find file '" + files::utf8String(path) + "' for import");
                 return true;
             }
             std::vector<uint8_t> data(bytes->begin(), bytes->end());
             ConFile source;
             if (!readConFile(data, source, nullptr, ConReadMode::Import)) {
-                context.log("CONIMPORT WARNING: Attempt to import obsolete conversation file " + path.string());
+                context.log("CONIMPORT WARNING: Attempt to import obsolete conversation file " + files::utf8String(path));
                 return true;
             }
             ConImport(context, source).run();

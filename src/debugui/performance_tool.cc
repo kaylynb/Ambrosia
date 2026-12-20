@@ -1,4 +1,5 @@
 #include "debugui/performance_tool.h"
+#include "core/files.h"
 #include "debugui/imgui_setup.h"
 
 #include "core/config.h"
@@ -307,9 +308,9 @@ namespace dx::debugui {
 
     std::string performanceFile(const std::string& name)
     {
-        std::filesystem::path given(name);
+        std::filesystem::path given = files::utf8Path(name);
         if (!name.empty() && given.is_absolute()) {
-            return given.string();
+            return files::utf8String(given);
         }
         std::filesystem::path folder = config::userDirectory() / "Profiles";
         if (!name.empty()) {
@@ -317,17 +318,17 @@ namespace dx::debugui {
             if (!file.has_extension()) {
                 file += ".csv";
             }
-            return file.string();
+            return files::utf8String(file);
         }
         std::error_code error;
         for (int index = 0; index < 10000; index++) {
             char file[32];
             std::snprintf(file, sizeof(file), "Frames%04d.csv", index);
             if (!std::filesystem::exists(folder / file, error)) {
-                return (folder / file).string();
+                return files::utf8String(folder / file);
             }
         }
-        return (folder / "Frames.csv").string();
+        return files::utf8String(folder / "Frames.csv");
     }
 
     void addPerformanceTool(Overlay& overlay)

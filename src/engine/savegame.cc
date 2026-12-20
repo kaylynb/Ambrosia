@@ -237,7 +237,7 @@ namespace dx {
             std::vector<int32_t> result;
             std::error_code error;
             for (std::filesystem::directory_iterator it(saveRoot(), error), end; !error && it != end; it.increment(error)) {
-                std::string name = it->path().filename().string();
+                std::string name = files::utf8String(it->path().filename());
                 std::error_code typeError;
                 if (!it->is_directory(typeError) || name.size() != 8 || name.compare(0, 4, "Save") != 0) {
                     continue;
@@ -286,7 +286,7 @@ namespace dx {
             if (hash != std::string::npos) {
                 map = map.substr(0, hash);
             }
-            map = std::filesystem::path(map).filename().string();
+            map = files::utf8String(files::utf8Path(map).filename());
             size_t dot = map.rfind('.');
             if (dot != std::string::npos) {
                 map = map.substr(0, dot);
@@ -539,7 +539,7 @@ namespace dx {
             deusExPlayer = player && engineClasses().deusExPlayer && player->isA(engineClasses().deusExPlayer);
             std::string error;
             std::filesystem::path current = currentDirectory();
-            if (!saveLevel(world, current / (map + ".dxs"), true, &error)) {
+            if (!saveLevel(world, current / files::utf8Path(map + ".dxs"), true, &error)) {
                 log::error("DevSave", "save failed: {}", error);
                 dropSnapshot();
                 return false;
@@ -690,7 +690,7 @@ namespace dx {
                     }
                 }
             } catch (const std::exception& failure) {
-                log::error("DevLoad", "cannot read save info {}: {}", file.string(), failure.what());
+                log::error("DevLoad", "cannot read save info {}: {}", files::utf8String(file), failure.what());
             }
             return nullptr;
         }
@@ -715,7 +715,7 @@ namespace dx {
             map = deusexsaveinfo::MapName(info);
             std::filesystem::path slot = slotDirectory(index);
             std::error_code error;
-            if (map.empty() || !std::filesystem::is_regular_file(slot / (map + ".dxs"), error)) {
+            if (map.empty() || !std::filesystem::is_regular_file(slot / files::utf8Path(map + ".dxs"), error)) {
                 return false;
             }
             std::filesystem::path current = currentDirectory();
@@ -739,10 +739,10 @@ namespace dx {
             UObject* levelInfo = findLevelInfo(world, "DeusExLevelInfo");
             int32_t mission = levelInfo ? deusexlevelinfo::missionNumber(levelInfo) : -1;
             if (!map.empty() && lowered(map) == lowered(target)) {
-                std::filesystem::remove(current / (map + ".dxs"), error);
+                std::filesystem::remove(current / files::utf8Path(map + ".dxs"), error);
             } else if (!map.empty() && mission >= 0 && mission < 98) {
                 std::string message;
-                if (!saveLevel(world, current / (map + ".dxs"), false, &message)) {
+                if (!saveLevel(world, current / files::utf8Path(map + ".dxs"), false, &message)) {
                     log::error("DevSave", "cannot store {}: {}", map, message);
                 }
             }
@@ -752,7 +752,7 @@ namespace dx {
             }
             std::vector<std::filesystem::path> stale;
             for (std::filesystem::directory_iterator it(current, error), end; !error && it != end; it.increment(error)) {
-                if (it->path().extension() == ".dxs" && twoDigitPrefix(it->path().stem().string()) != prefix) {
+                if (it->path().extension() == ".dxs" && twoDigitPrefix(files::utf8String(it->path().stem())) != prefix) {
                     stale.push_back(it->path());
                 }
             }
@@ -764,7 +764,7 @@ namespace dx {
 
         bool selectLevel(const std::string& url)
         {
-            std::filesystem::path file = currentDirectory() / (mapBaseName(url) + ".dxs");
+            std::filesystem::path file = currentDirectory() / files::utf8Path(mapBaseName(url) + ".dxs");
             std::error_code error;
             if (!std::filesystem::is_regular_file(file, error)) {
                 state().pending.clear();
@@ -782,13 +782,13 @@ namespace dx {
             std::filesystem::path file = state().pending;
             state().pending.clear();
             std::string base = mapBaseName(map);
-            if (lowered(file.stem().string()) != lowered(base)) {
+            if (lowered(files::utf8String(file.stem())) != lowered(base)) {
                 return nullptr;
             }
             try {
                 return objects::loadPackageFile(Name("SaveGame_" + base), file, true);
             } catch (const std::exception& failure) {
-                log::error("DevLoad", "cannot open saved level {}: {}", file.string(), failure.what());
+                log::error("DevLoad", "cannot open saved level {}: {}", files::utf8String(file), failure.what());
                 return nullptr;
             }
         }

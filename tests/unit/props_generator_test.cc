@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/props_generator.h"
 #include "test_paths.h"
 #include "deusex/startup.h"
@@ -35,7 +36,7 @@ TEST_CASE("the checked-in property bindings match a fresh generation from the li
     REQUIRE(written);
     size_t count = 0;
     for (const auto& item : std::filesystem::directory_iterator(output.path())) {
-        INFO(item.path().filename().string() << " differs; run ucc genprops src/engine/props_bindings.txt src/engine");
+        INFO(dx::files::utf8String(item.path().filename()) << " differs; run ucc genprops src/engine/props_bindings.txt src/engine");
         CHECK(readFile(item.path()) == readFile(engine / item.path().filename()));
         count++;
     }

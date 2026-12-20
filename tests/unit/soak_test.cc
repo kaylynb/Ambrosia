@@ -299,7 +299,7 @@ namespace {
 
     std::filesystem::path mapFile(const char* map)
     {
-        return std::filesystem::path(dx::test::gameData()) / "Maps" / (std::string(map) + ".dx");
+        return dx::test::gameData() / "Maps" / (std::string(map) + ".dx");
     }
 
     void travelLoop(const char* scenario, const char* first, const char* second)

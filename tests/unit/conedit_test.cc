@@ -412,14 +412,14 @@ TEST_CASE("an edited shipped conversation recompiles into Conversation objects w
 TEST_CASE("ucc make compiles an authored .con with every event type into a conversation package", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "conedit-make";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "conedit-make";
     std::filesystem::remove_all(home);
     std::filesystem::path user = home / "ambrosia";
     std::filesystem::create_directories(user / "ModCons" / "Classes");
     {
-        std::ifstream in(std::filesystem::path(dx::test::gameData()) / "System" / "DeusEx.ini", std::ios::binary);
+        std::ifstream in(dx::test::gameData() / "System" / "DeusEx.ini", std::ios::binary);
         std::stringstream ini;
         ini << in.rdbuf();
         std::string content = ini.str();

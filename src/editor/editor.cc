@@ -46,7 +46,7 @@ namespace dx::editor {
         log.start();
         dx::objects::setEditorMode(true);
         std::filesystem::path gameRoot = dx::config::findGameRoot();
-        dx::engine::initialize(gameRoot.string());
+        dx::engine::initialize(gameRoot);
         renderer = std::make_unique<dx::SceneRenderer>();
         for (const auto& entry : std::filesystem::directory_iterator(gameRoot / "Maps")) {
             if (entry.path().extension() == ".dx") {
@@ -674,8 +674,8 @@ namespace dx::editor {
         const wchar_t* args[] = { quotedExecutable.c_str(), quotedMap.c_str(), nullptr };
         bool started = _wspawnv(_P_NOWAIT, gamePath.c_str(), args) != -1;
 #else
-        std::string executable = gamePath.string();
-        std::string map = file.string();
+        std::string executable = gamePath.native();
+        std::string map = file.native();
         char* args[] = { executable.data(), map.data(), nullptr };
         pid_t pid = 0;
         bool started = posix_spawn(&pid, executable.c_str(), nullptr, nullptr, args, environ) == 0;

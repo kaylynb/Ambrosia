@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/config.h"
 #include "core/objects.h"
 #include "core/vm.h"
@@ -145,7 +146,7 @@ TEST_CASE("editor exports changed scripts and saves a package ucc can read", "[.
     }
     REQUIRE(hasClass);
     std::filesystem::path out = dx::config::userDirectory() / "reexport";
-    REQUIRE(ucctest::runUcc("batchexport EdTestSaved.u class uc \"" + out.string() + "\"") == 0);
+    REQUIRE(ucctest::runUcc("batchexport EdTestSaved.u class uc \"" + dx::files::utf8String(out) + "\"") == 0);
     std::string reexported = readFile(out / "EdTestStored.uc");
     REQUIRE(reexported.find("return 4;") != std::string::npos);
     REQUIRE(reexported.find("Stored=9") != std::string::npos);

@@ -3,7 +3,6 @@
 #include "core/config.h"
 #include "core/files.h"
 
-#include <exception>
 #include <system_error>
 #include <vector>
 
@@ -42,16 +41,6 @@ namespace dx::gamefolder {
             return text;
         }
 
-        // Whether path::string(), which the package reader names its files with, can give the
-        // path: on Windows it throws for a name outside the system's code page.
-        bool nameReadable(const std::filesystem::path& path)
-        {
-            try {
-                return !path.string().empty();
-            } catch (const std::exception&) {
-                return false;
-            }
-        }
     }
 
     Check check(const std::filesystem::path& chosen)
@@ -81,9 +70,7 @@ namespace dx::gamefolder {
             if (std::string missing = missingFrom(root); !missing.empty()) {
                 return { {}, "This copy of Deus Ex is incomplete. It has no " + missing + "." };
             }
-            if (!nameReadable(root)) {
-                return { {}, "Deus Ex is here, but the folder's name has characters Ambrosia can't read. Rename or move the folder." };
-            }
+
             return { root, {} };
         }
         if (isFolder(folder / "System")) {

@@ -68,6 +68,20 @@ if(NOT WIN32)
     endforeach()
 endif()
 
+# The game, ucc and DentEd with a game folder, a user folder, arguments and a map whose names
+# are outside any one Windows code page.
+if(AMBROSIA_DATA_TESTS)
+    set(unicode_dented "")
+    if(TARGET dented)
+        set(unicode_dented "-DDENTED=$<TARGET_FILE:dented>")
+    endif()
+    add_test(NAME unicode-paths COMMAND ${CMAKE_COMMAND} "-DAMBROSIA=$<TARGET_FILE:ambrosia>" "-DUCC=$<TARGET_FILE:ucc>" ${unicode_dented} "-DWORK=${CMAKE_BINARY_DIR}/unicode-paths-test" -P ${CMAKE_SOURCE_DIR}/tests/check_unicode_paths.cmake)
+    set_tests_properties(unicode-paths PROPERTIES TIMEOUT 300)
+    if(NOT WIN32)
+        set_tests_properties(unicode-paths PROPERTIES ENVIRONMENT "${GL_TEST_ENV}")
+    endif()
+endif()
+
 if(AMBROSIA_DATA_TESTS AND TARGET dented)
     function(add_editor_test name expected)
         if(WIN32)

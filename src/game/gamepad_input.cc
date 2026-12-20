@@ -1,4 +1,5 @@
 #include "game/gamepad_input.h"
+#include "core/files.h"
 
 #include "core/config.h"
 #include "core/log.h"
@@ -346,7 +347,7 @@ namespace dx::game {
             saved.load(config::userDirectory() / calibrationFile);
             saved.set("Gyro", key, value);
             if (!saved.save()) {
-                log::warn("DevInput", "gyro calibration: cannot save {}", saved.path.string());
+                log::warn("DevInput", "gyro calibration: cannot save {}", files::utf8String(saved.path));
             }
         }
         log::info("DevInput", "gyro calibration for {}: drift {:.4f} {:.4f} {:.4f} rad/s", key, drift.pitch, drift.yaw, drift.roll);

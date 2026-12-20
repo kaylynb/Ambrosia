@@ -379,7 +379,7 @@ namespace dx::compiler {
     {
         std::optional<std::string> text = files::readFile(listFile);
         if (!text) {
-            errors.push_back("cannot read " + listFile.string());
+            errors.push_back("cannot read " + files::utf8String(listFile));
             return false;
         }
         std::map<std::string, std::string> files = generateProps(*text, errors);
@@ -391,7 +391,7 @@ namespace dx::compiler {
             std::ofstream out(outputDirectory / name, std::ios::binary);
             out << content;
             if (!out) {
-                errors.push_back("cannot write " + (outputDirectory / name).string());
+                errors.push_back("cannot write " + files::utf8String((outputDirectory / name)));
                 return false;
             }
         }

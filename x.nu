@@ -7,6 +7,7 @@
 #     nu x.nu build switch --tracy        the Switch homebrew build, always in its container
 #     nu x.nu run ambrosia 02_NYC_BatteryPark
 #     nu x.nu format [--check]
+#     nu x.nu lint                        the rules in lint/, with ast-grep
 #     nu x.nu screenshots [name...]       the README's pictures (scripts/screenshots.nu)
 #     nu x.nu runner status               the Switch runner (scripts/switch-runner.py)
 #
@@ -270,6 +271,19 @@ def "main format" [
     } | any {|failure| $failure }
     if $failed {
         fail (if $check { "format the files above with `nu x.nu format`" } else { "clang-format failed" })
+    }
+}
+
+# Check the sources against the rules in lint/ with ast-grep ($AST_GREP, or ast-grep on the PATH).
+def "main lint" [] {
+    let ast_grep = $env.AST_GREP? | default "ast-grep"
+    if (which $ast_grep | is-empty) {
+        fail $"($ast_grep) not found; run `mise install`, or set AST_GREP"
+    }
+    cd $ROOT
+    run-external $ast_grep scan
+    if $env.LAST_EXIT_CODE != 0 {
+        fail "fix what the rules above found; each rule in lint/ says why"
     }
 }
 

@@ -1,4 +1,5 @@
 #include "deusex/menu_layout.h"
+#include "core/files.h"
 
 #include "core/log.h"
 #include "core/objects.h"
@@ -171,19 +172,19 @@ namespace dx::deusex {
                 log::warn("DevUI", "no layout to write for {}", name);
                 continue;
             }
-            std::filesystem::path file = directory / (name + ".json");
+            std::filesystem::path file = directory / files::utf8Path(name + ".json");
             std::ofstream out(file, std::ios::binary);
             out << layoutJson(*layout);
             if (!out) {
-                log::warn("DevUI", "cannot write {}", file.string());
+                log::warn("DevUI", "cannot write {}", files::utf8String(file));
                 continue;
             }
             Backdrop art = generateBackdrop(*layout, backdropSeed(name));
-            std::filesystem::path picture = directory / (name + ".png");
-            if (!sdl::savePng(picture.string(), art.bgra, art.width, art.height)) {
-                log::warn("DevUI", "cannot write {}", picture.string());
+            std::filesystem::path picture = directory / files::utf8Path(name + ".png");
+            if (!sdl::savePng(files::utf8String(picture), art.bgra, art.width, art.height)) {
+                log::warn("DevUI", "cannot write {}", files::utf8String(picture));
             }
-            log::info("DevUI", "wrote {}'s layout {} and art to {}", name, layoutHash(*layout), directory.string());
+            log::info("DevUI", "wrote {}'s layout {} and art to {}", name, layoutHash(*layout), files::utf8String(directory));
         }
     }
 

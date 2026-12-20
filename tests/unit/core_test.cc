@@ -613,9 +613,9 @@ TEST_CASE("relinking a struct refreshes findProperty even when the property vect
 
 TEST_CASE("the user directory is ambrosia under the XDG data directory")
 {
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    CHECK(dx::config::userDirectory() == std::filesystem::path(xdg) / "ambrosia");
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    CHECK(dx::config::userDirectory() == xdg / "ambrosia");
     CHECK(std::filesystem::is_directory(dx::config::userDirectory()));
 }
 

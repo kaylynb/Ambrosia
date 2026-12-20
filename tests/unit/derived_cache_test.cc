@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "test_paths.h"
 #include "core/config.h"
 #include "core/derived_cache.h"
@@ -60,7 +61,7 @@ TEST_CASE("a derived data file reads back whole for its key and is refused other
     }
     std::string error;
     REQUIRE(dx::derivedcache::write(consumer, path, key, payload, &error));
-    CHECK_FALSE(std::filesystem::exists(path.string() + ".partial"));
+    CHECK_FALSE(std::filesystem::exists(dx::files::utf8Path(dx::files::utf8String(path) + ".partial")));
     dx::derivedcache::Read read = dx::derivedcache::read(consumer, path, key);
     REQUIRE(read.state == dx::derivedcache::State::Valid);
     CHECK(read.payload == payload);

@@ -28,7 +28,7 @@
 #include <vector>
 
 namespace {
-    std::vector<uint8_t> resourceBytes(const std::string& path, const char* className, const char* objectName)
+    std::vector<uint8_t> resourceBytes(const std::filesystem::path& path, const char* className, const char* objectName)
     {
         dx::Package package(path);
         int32_t ref = package.findExport(className, objectName);
@@ -44,7 +44,7 @@ namespace {
 
     void loadSound(dx::USound& sound, const char* name)
     {
-        sound.bytes = resourceBytes(dx::test::gameData() + "/System/DeusExSounds.u", "Sound", name);
+        sound.bytes = resourceBytes(dx::test::gameData() / "System/DeusExSounds.u", "Sound", name);
     }
 
     std::vector<uint8_t> sampleWave(const std::vector<int16_t>& samples, uint32_t rate)
@@ -115,7 +115,7 @@ namespace {
 
     std::shared_ptr<const dx::audio::ItModule> trainingMusic()
     {
-        std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() + "/Music/Training_Music.umx", "Music", "Training_Music");
+        std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() / "Music/Training_Music.umx", "Music", "Training_Music");
         auto module = std::make_shared<dx::audio::ItModule>();
         REQUIRE(module->load(bytes.data(), bytes.size()));
         return module;
@@ -254,7 +254,7 @@ namespace {
 
 TEST_CASE("PCM wav sound decodes with header format and length", "[data]")
 {
-    std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() + "/System/DeusExSounds.u", "Sound", "AlarmUnitHum");
+    std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() / "System/DeusExSounds.u", "Sound", "AlarmUnitHum");
     auto pcm = dx::audio::decodeBytes(bytes);
     REQUIRE(pcm);
     CHECK(pcm->sampleRate == 22050);
@@ -266,7 +266,7 @@ TEST_CASE("PCM wav sound decodes with header format and length", "[data]")
 
 TEST_CASE("mp3 speech decodes every mpeg frame", "[data]")
 {
-    std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() + "/System/DeusExConAudioMission01.u", "Sound", "ConAudioMission01_0");
+    std::vector<uint8_t> bytes = resourceBytes(dx::test::gameData() / "System/DeusExConAudioMission01.u", "Sound", "ConAudioMission01_0");
     dx::USound sound;
     // The decoded-sound cache keys on the USound pointer; shutting audio down drops the entry
     // before this sound goes.
@@ -964,14 +964,14 @@ TEST_CASE("module player starts at the requested song section", "[data]")
 
 TEST_CASE("wav loop points come from the smpl chunk", "[data]")
 {
-    auto looped = dx::audio::decodeBytes(resourceBytes(dx::test::gameData() + "/System/DeusExSounds.u", "Sound", "TechGogglesLoop"));
+    auto looped = dx::audio::decodeBytes(resourceBytes(dx::test::gameData() / "System/DeusExSounds.u", "Sound", "TechGogglesLoop"));
     REQUIRE(looped);
     CHECK(looped->frames() == 55295);
     CHECK(looped->looped);
     CHECK(looped->loopStart == 13);
     CHECK(looped->loopEnd == 55252);
 
-    auto oneShot = dx::audio::decodeBytes(resourceBytes(dx::test::gameData() + "/System/DeusExSounds.u", "Sound", "GlassBreakSmall"));
+    auto oneShot = dx::audio::decodeBytes(resourceBytes(dx::test::gameData() / "System/DeusExSounds.u", "Sound", "GlassBreakSmall"));
     REQUIRE(oneShot);
     CHECK_FALSE(oneShot->looped);
 }
@@ -1110,7 +1110,7 @@ TEST_CASE("a fast fade drops three per second and switches two latencies after s
 {
     dx::test::OfflineAudio audio;
     dx::UMusic music;
-    music.bytes = resourceBytes(dx::test::gameData() + "/Music/LibertyIsland_Music.umx", "Music", "LibertyIsland_Music");
+    music.bytes = resourceBytes(dx::test::gameData() / "Music/LibertyIsland_Music.umx", "Music", "LibertyIsland_Music");
     const uint8_t instant = 1;
     const uint8_t fade = 3;
     const uint8_t fastFade = 4;
@@ -1163,9 +1163,9 @@ TEST_CASE("asking again for the music a fade is leaving plays it whether the fad
 {
     dx::test::OfflineAudio audio;
     dx::UMusic first;
-    first.bytes = resourceBytes(dx::test::gameData() + "/Music/Training_Music.umx", "Music", "Training_Music");
+    first.bytes = resourceBytes(dx::test::gameData() / "Music/Training_Music.umx", "Music", "Training_Music");
     dx::UMusic second;
-    second.bytes = resourceBytes(dx::test::gameData() + "/Music/LibertyIsland_Music.umx", "Music", "LibertyIsland_Music");
+    second.bytes = resourceBytes(dx::test::gameData() / "Music/LibertyIsland_Music.umx", "Music", "LibertyIsland_Music");
     const uint8_t instant = 1;
     const uint8_t fastFade = 4;
     auto heard = [] {
@@ -1212,7 +1212,7 @@ TEST_CASE("a segue or a repeated section restarts the section at once and keeps 
 {
     dx::test::OfflineAudio audio;
     dx::UMusic music;
-    music.bytes = resourceBytes(dx::test::gameData() + "/Music/Training_Music.umx", "Music", "Training_Music");
+    music.bytes = resourceBytes(dx::test::gameData() / "Music/Training_Music.umx", "Music", "Training_Music");
     const uint8_t instant = 1;
     const uint8_t segue = 2;
     dx::audio::playMusic(&music, 7, instant);

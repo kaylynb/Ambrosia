@@ -25,11 +25,11 @@ namespace dx::compiler {
         {
             std::replace(file.begin(), file.end(), '\\', '/');
             std::filesystem::path result = directory;
-            for (const std::filesystem::path& part : std::filesystem::path(file)) {
+            for (const std::filesystem::path& part : files::utf8Path(file)) {
                 std::filesystem::path exact = result / part;
                 if (!std::filesystem::exists(exact) && std::filesystem::is_directory(result)) {
                     for (const auto& item : std::filesystem::directory_iterator(result)) {
-                        if (iequals(item.path().filename().string(), part.string())) {
+                        if (iequals(files::utf8String(item.path().filename()), files::utf8String(part))) {
                             exact = item.path();
                             break;
                         }
@@ -74,7 +74,7 @@ namespace dx::compiler {
             if (!parseString(text, "NAME=", name)) {
                 std::string file = target.file;
                 std::replace(file.begin(), file.end(), '\\', '/');
-                name = std::filesystem::path(file).stem().string();
+                name = files::utf8String(files::utf8Path(file).stem());
             }
             target.name = Name(name);
             return true;
@@ -90,7 +90,7 @@ namespace dx::compiler {
                 return true;
             }
             std::filesystem::path path = sourcePath(context.directory, target.file);
-            std::string extension = upper(path.extension().string());
+            std::string extension = upper(files::utf8String(path.extension()));
             if (!extension.empty()) {
                 extension.erase(0, 1);
             }

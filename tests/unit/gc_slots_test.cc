@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/gc.h"
 #include "test_paths.h"
 #include "core/objects.h"
@@ -99,13 +100,18 @@ namespace {
     {
         dx::test::TempDir dir("gc-stderr");
         std::filesystem::path path = dir.path() / "stderr.txt";
+
         struct CloseFile {
             void operator()(std::FILE* handle) const
             {
                 std::fclose(handle);
             }
         };
-        std::unique_ptr<std::FILE, CloseFile> file(std::fopen(path.string().c_str(), "wb"));
+#ifdef _WIN32
+        std::unique_ptr<std::FILE, CloseFile> file(_wfopen(path.c_str(), L"wb"));
+#else
+        std::unique_ptr<std::FILE, CloseFile> file(std::fopen(path.c_str(), "wb"));
+#endif
         REQUIRE(file != nullptr);
         {
             // stderr comes back even when a failed REQUIRE in action throws out of here.
@@ -119,6 +125,7 @@ namespace {
                     }
                 }
             } restore { redirectStderr(file.get()) };
+
             REQUIRE(restore.saved >= 0);
             action();
         }
@@ -294,11 +301,11 @@ TEST_CASE("running out of object slots stops with a clear error", "[data][gc]")
 #endif
     dx::test::TempDir dir("gc-slots");
     std::filesystem::path log = dir.path() / "exhaustion.txt";
-    std::string command = "\"\"" + exe + "\" \"[.slot-exhaustion]\" > \"" + log.string() + "\" 2>&1\"";
+    std::string command = "\"\"" + exe + "\" \"[.slot-exhaustion]\" > \"" + dx::files::utf8String(log) + "\" 2>&1\"";
 #ifndef _WIN32
-    command = "\"" + exe + "\" \"[.slot-exhaustion]\" > \"" + log.string() + "\" 2>&1";
+    command = "\"" + exe + "\" \"[.slot-exhaustion]\" > \"" + dx::files::utf8String(log) + "\" 2>&1";
 #endif
-    int status = std::system(command.c_str());
+    int status = dx::test::runCommand(command);
     CHECK(status != 0);
     std::ifstream in(log);
     std::stringstream text;

@@ -1,4 +1,5 @@
 #include "core/config.h"
+#include "core/files.h"
 #include "core/log.h"
 #include "core/objects.h"
 #include "core/random.h"
@@ -339,7 +340,7 @@ namespace dx {
                 savegame::deleteCurrent();
                 return;
             }
-            std::filesystem::path target = std::filesystem::path(directory).lexically_normal();
+            std::filesystem::path target = files::utf8Path(directory).lexically_normal();
             std::filesystem::path root = savegame::saveRoot().lexically_normal();
             auto mismatch = std::mismatch(root.begin(), root.end(), target.begin(), target.end());
             if (mismatch.first == root.end() && target != root) {
@@ -372,7 +373,7 @@ namespace dx {
             listing.entries.clear();
             if (listing.type == 1) {
                 for (int32_t index : savegame::slotIndices()) {
-                    listing.entries.push_back(savegame::slotDirectory(index).filename().string());
+                    listing.entries.push_back(files::utf8String(savegame::slotDirectory(index).filename()));
                 }
                 return;
             }
@@ -383,7 +384,7 @@ namespace dx {
             std::string filter = listing.filter;
             filter.erase(std::remove(filter.begin(), filter.end(), '*'), filter.end());
             for (const auto& entry : std::filesystem::directory_iterator(maps)) {
-                std::string name = entry.path().filename().string();
+                std::string name = files::utf8String(entry.path().filename());
                 if (filter.empty() || name.find(filter) != std::string::npos) {
                     listing.entries.push_back(name);
                 }
@@ -401,7 +402,7 @@ namespace dx {
         {
             int32_t index = vm::getOpt<int32_t>(stack, 0);
             vm::finish(stack);
-            vm::ret<std::string>(result, savegame::slotDirectory(index > 0 ? index : savegame::newSlotIndex()).string());
+            vm::ret<std::string>(result, files::utf8String(savegame::slotDirectory(index > 0 ? index : savegame::newSlotIndex())));
         }
 
         void nativeGetDirCount(UObject* self, Frame& stack, void* result)
@@ -736,7 +737,7 @@ namespace dx {
         {
             int32_t index = vm::getOpt<int32_t>(stack, 0);
             vm::finish(stack);
-            vm::ret<std::string>(result, savegame::slotDirectory(index).string());
+            vm::ret<std::string>(result, files::utf8String(savegame::slotDirectory(index)));
         }
 
         void linkConversations()

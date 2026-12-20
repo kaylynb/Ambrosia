@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/package.h"
 #include "test_paths.h"
 #include "core/objects.h"
@@ -78,7 +79,7 @@ TEST_CASE("a string's length is checked against the bytes left, for narrow and w
 
 TEST_CASE("package header and tables of Engine.u", "[data]")
 {
-    dx::Package package(dx::test::gameData() + "/System/Engine.u");
+    dx::Package package(dx::test::gameData() / "System/Engine.u");
     CHECK(package.version() == 68);
     CHECK(package.licensee() == 0);
     CHECK(package.names().size() == 3574);
@@ -88,7 +89,7 @@ TEST_CASE("package header and tables of Engine.u", "[data]")
 
 TEST_CASE("tagged properties of a texture", "[data]")
 {
-    dx::Package package(dx::test::gameData() + "/Textures/CoreTexBrick.utx");
+    dx::Package package(dx::test::gameData() / "Textures/CoreTexBrick.utx");
     int32_t ref = package.findExport("Texture", "rough_greywall");
     REQUIRE(ref != 0);
     CHECK(package.groupOf(ref) == "Brick");
@@ -184,8 +185,8 @@ TEST_CASE("every name and string property in the shipped packages is written bac
     size_t files = 0;
     for (const char* folder : { "System", "Textures", "Sounds", "Music", "Maps" }) {
         std::error_code error;
-        for (const auto& item : std::filesystem::directory_iterator(std::filesystem::path(dx::test::gameData()) / folder, error)) {
-            std::string extension = item.path().extension().string();
+        for (const auto& item : std::filesystem::directory_iterator(dx::test::gameData() / folder, error)) {
+            std::string extension = dx::files::utf8String(item.path().extension());
             if (extension != ".u" && extension != ".utx" && extension != ".uax" && extension != ".umx" && extension != ".dx") {
                 continue;
             }

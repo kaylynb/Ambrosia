@@ -1,10 +1,18 @@
 #include "core/platform.h"
 
+#include <cstdlib>
+
 namespace dx::platform {
     // One fixed place on the SD card, beside the program in sdmc:/switch/ambrosia.
     std::vector<std::filesystem::path> gameDataCandidates()
     {
         return { "sdmc:/switch/ambrosia/game-data" };
+    }
+
+    std::filesystem::path environmentPath(const char* name)
+    {
+        const char* value = std::getenv(name);
+        return value && *value ? std::filesystem::path(value) : std::filesystem::path();
     }
 
     bool remembersGameFolder()

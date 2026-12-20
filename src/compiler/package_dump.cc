@@ -1,5 +1,6 @@
 #include "compiler/package_dump.h"
 
+#include "core/files.h"
 #include "core/package.h"
 #include "core/reader.h"
 #include "core/text.h"
@@ -63,7 +64,7 @@ namespace dx::compiler {
                     return it->second.get();
                 }
                 std::unique_ptr<Package> package;
-                std::filesystem::path path = system / (name + ".u");
+                std::filesystem::path path = system / files::utf8Path(name + ".u");
                 if (std::filesystem::exists(path)) {
                     package = std::make_unique<Package>(path);
                 }

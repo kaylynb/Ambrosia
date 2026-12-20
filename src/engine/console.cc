@@ -1,4 +1,5 @@
 #include "engine/console.h"
+#include "core/files.h"
 
 #include "audio/audio.h"
 #include "core/config.h"
@@ -422,7 +423,7 @@ namespace dx {
                         return {};
                     }
                     if (!settings::write(config::system(), { { section, propertyName, valueRest } })) {
-                        return "Cannot save " + config::system().path.string();
+                        return "Cannot save " + files::utf8String(config::system().path);
                     }
                     return {};
                 }

@@ -847,7 +847,7 @@ namespace dx::compiler {
         std::optional<std::string> bytes = files::readFile(path);
         if (!bytes) {
             if (error) {
-                *error = "cannot open " + path.string();
+                *error = "cannot open " + files::utf8String(path);
             }
             return false;
         }
@@ -866,7 +866,7 @@ namespace dx::compiler {
         out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
         if (!out) {
             if (error) {
-                *error = "cannot write " + path.string();
+                *error = "cannot write " + files::utf8String(path);
             }
             return false;
         }

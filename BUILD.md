@@ -680,6 +680,12 @@ nu x.nu format --check    # fail if any file would change
 It uses `$CLANG_FORMAT` when set, such as Visual Studio's, and clang-format on the
 PATH otherwise.
 
+`nu x.nu lint` checks the sources against the rules in `lint/` with ast-grep, which
+`mise install` also installs. Each rule's file says what it is for. The two there now keep
+paths readable outside the system's code page on Windows: a `std::string` that holds a path
+is UTF-8, and only `files::utf8Path` and `files::utf8String` (`src/core/files.h`) go
+between the two. The `unicode-paths` test runs the game and ucc from such folders.
+
 ## Desktop releases
 
 On a native x64 Windows (Visual Studio 2026) or Linux build host:

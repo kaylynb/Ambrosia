@@ -1,4 +1,5 @@
 #include "core/settings.h"
+#include "core/files.h"
 
 #include "core/log.h"
 #include "core/package.h"
@@ -438,7 +439,7 @@ namespace dx::settings {
         }
         bool saved = target.save();
         if (!saved) {
-            log::error("DevConfig", "cannot save the settings to {}", target.path.string());
+            log::error("DevConfig", "cannot save the settings to {}", files::utf8String(target.path));
         }
         for (const Entry& entry : entries) {
             config::settingChanged(target, entry.section, entry.key);

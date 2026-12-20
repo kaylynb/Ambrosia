@@ -1,4 +1,5 @@
 #include "game/game.h"
+#include "core/files.h"
 
 #include "audio/audio.h"
 #include "core/config.h"
@@ -67,7 +68,7 @@ namespace dx::game {
 
     bool Game::start()
     {
-        dx::engine::initialize(dx::config::findGameRoot().string());
+        dx::engine::initialize(dx::config::findGameRoot());
         if (options.hidden && !options.nullSound) {
             // Mixes as usual but without an output device.
             dx::audio::initializeOffline(44100);
@@ -129,7 +130,7 @@ namespace dx::game {
             std::error_code error;
             std::filesystem::create_directories(directory, error);
             if (error) {
-                dx::log::error("Log", "cannot create {}: {}", directory.string(), error.message());
+                dx::log::error("Log", "cannot create {}: {}", files::utf8String(directory), error.message());
                 return;
             }
             int index = 0;
@@ -140,13 +141,13 @@ namespace dx::game {
                 file = directory / name;
             } while (std::filesystem::exists(file, error));
             if (error) {
-                dx::log::error("Log", "cannot pick a screenshot name in {}", directory.string());
+                dx::log::error("Log", "cannot pick a screenshot name in {}", files::utf8String(directory));
                 return;
             }
-            pendingShot = file.string();
+            pendingShot = files::utf8String(file);
         };
         overlay = std::make_unique<dx::debugui::Overlay>(window);
-        overlay->setSettingsFile(options.hidden ? std::string() : (dx::config::userDirectory() / "DebugOverlay.ini").string());
+        overlay->setSettingsFile(options.hidden ? std::string() : files::utf8String(dx::config::userDirectory() / "DebugOverlay.ini"));
         dx::debugui::addGameDebugTool(*overlay);
         dx::debugui::addAudioSection(*overlay);
         dx::debugui::addAcousticsSection(*overlay);
@@ -365,14 +366,14 @@ namespace dx::game {
         // After every other change, so the layout it looks for is the one the screens end up with.
         dx::deusex::applyGeneratedMenuArt();
         if (!options.dumpMenuLayouts.empty()) {
-            dx::deusex::dumpMenuLayouts(options.dumpMenuLayouts);
+            dx::deusex::dumpMenuLayouts(files::utf8Path(options.dumpMenuLayouts));
         }
         dx::deusex::skipMissionScripts = options.noMissionScript;
         dx::deusex::skipTriggers = options.noTriggers;
         std::string map = options.map;
-        std::filesystem::path mapFile = map;
+        std::filesystem::path mapFile = files::utf8Path(map);
         if (mapFile.has_parent_path() && std::filesystem::is_regular_file(mapFile)) {
-            map = mapFile.stem().string();
+            map = files::utf8String(mapFile.stem());
             dx::objects::loadPackageFile(dx::Name(map), mapFile, false);
             fileMap = map;
         }

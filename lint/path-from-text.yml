@@ -1,0 +1,28 @@
+# The other direction of path-string.yml: a path made from a std::string reads it in the system's
+# code page on Windows, so UTF-8 text names the wrong file there. A join (path / text) does the
+# same and is not caught here, as nothing in the syntax tells a path from a number; neither is
+# a path declared with its text in brackets, which reads the same as a function's declaration.
+id: path-from-text
+language: Cpp
+severity: error
+message: a path made from text reads it in the system's code page on Windows; use files::utf8Path(text)
+files:
+  - src/**
+  - tests/**
+ignores:
+  - src/switch-runner/**
+  # Where the conversions themselves and the platforms' own wide or byte strings are.
+  - src/core/files.cc
+  - src/core/desktop/platform.cc
+  - src/core/switch/platform.cc
+rule:
+  any:
+    # Alone, the pattern would parse as a declaration of X.
+    - pattern:
+        context: auto a = std::filesystem::path($X);
+        selector: call_expression
+constraints:
+  # A literal in the source is ASCII or marked u8, and reads the same in any code page.
+  X:
+    not:
+      kind: string_literal

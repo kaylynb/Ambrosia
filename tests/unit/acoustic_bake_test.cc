@@ -10,6 +10,7 @@
 #include "engine/resources.h"
 #include "fixtures.h"
 
+#include "test_paths.h"
 #include <catch_amalgamated.hpp>
 
 #include <algorithm>
@@ -228,36 +229,21 @@ namespace {
     class UserData {
     public:
         explicit UserData(const std::filesystem::path& path)
+            : previous(dx::test::userDataHome())
         {
-            if (const char* value = std::getenv("XDG_DATA_HOME")) {
-                previous = value;
-            }
-            set(path.string());
+            dx::test::setUserDataHome(path);
         }
 
         ~UserData()
         {
-            set(previous.value_or(""));
+            dx::test::setUserDataHome(previous);
         }
 
         UserData(const UserData&) = delete;
         UserData& operator=(const UserData&) = delete;
 
     private:
-        static void set(const std::string& value)
-        {
-#ifdef _WIN32
-            _putenv_s("XDG_DATA_HOME", value.c_str());
-#else
-            if (value.empty()) {
-                unsetenv("XDG_DATA_HOME");
-            } else {
-                setenv("XDG_DATA_HOME", value.c_str(), 1);
-            }
-#endif
-        }
-
-        std::optional<std::string> previous;
+        std::filesystem::path previous;
     };
 }
 

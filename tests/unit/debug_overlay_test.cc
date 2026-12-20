@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "debugui/overlay.h"
 
 #include "core/objects.h"
@@ -173,7 +174,7 @@ TEST_CASE("Debug overlay performance, render and input tools take console contro
     REQUIRE(overlay.runCommand("perf-record-for", "2f", reply));
     CHECK(reply.find("recording 2 frames") == 0);
     // The file goes in the test's user data folder (test_environment.cc).
-    std::filesystem::path written = reply.substr(reply.find("the file goes to ") + 17);
+    std::filesystem::path written = dx::files::utf8Path(reply.substr(reply.find("the file goes to ") + 17));
     std::filesystem::remove(written);
     CHECK(dx::profile::isRecording());
     // Three frame ends: the first starts the recording, then two whole frames; the file is
@@ -187,7 +188,7 @@ TEST_CASE("Debug overlay performance, render and input tools take console contro
     // A name after the length names the file.
     REQUIRE(overlay.runCommand("perf-record-for", "1f spot-a", reply));
     CHECK(reply.find("recording 1 frames") == 0);
-    written = reply.substr(reply.find("the file goes to ") + 17);
+    written = dx::files::utf8Path(reply.substr(reply.find("the file goes to ") + 17));
     CHECK(written.filename() == "spot-a.csv");
     dx::profile::endFrame();
     dx::profile::endFrame();
@@ -198,9 +199,9 @@ TEST_CASE("Debug overlay performance, render and input tools take console contro
     CHECK(has(overlay.switchNames(), "gpu-timers"));
 
     std::string file = dx::debugui::performanceFile("run");
-    CHECK(std::filesystem::path(file).filename() == "run.csv");
-    CHECK(std::filesystem::path(file).parent_path().filename() == "Profiles");
-    CHECK(std::filesystem::path(dx::debugui::performanceFile("")).filename().string().rfind("Frames", 0) == 0);
+    CHECK(dx::files::utf8Path(file).filename() == "run.csv");
+    CHECK(dx::files::utf8Path(file).parent_path().filename() == "Profiles");
+    CHECK(dx::files::utf8String(dx::files::utf8Path(dx::debugui::performanceFile("")).filename()).rfind("Frames", 0) == 0);
 
     for (const char* stage : { "render-mirrors", "render-sky", "render-lightmap-animation", "render-procedural", "render-meshes", "render-translucent", "render-occlusion", "render-coronas", "render-post", "render-msaa", "render-ao", "render-fxaa", "render-gamma", "render-hud" }) {
         CHECK(has(overlay.switchNames(), stage));

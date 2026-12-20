@@ -224,7 +224,7 @@ namespace dx {
         {
             std::optional<std::string> contents = files::readFile(file);
             if (!contents) {
-                return failWith(error, "Cannot open " + file.string());
+                return failWith(error, "Cannot open " + files::utf8String(file));
             }
             std::vector<uint8_t> bytes(contents->begin(), contents->end());
             if (bytes.size() >= 54 && bytes[0] == 'B' && bytes[1] == 'M') {

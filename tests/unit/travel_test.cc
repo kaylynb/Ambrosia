@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/objects.h"
 #include "core/url.h"
 #include "test_paths.h"
@@ -70,7 +71,7 @@ TEST_CASE("packageFile answers from the loader's package index", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
     std::filesystem::path map = dx::objects::packageFile(dx::Name("02_NYC_BatteryPark"));
-    CHECK(map.filename().string() == "02_NYC_BatteryPark.dx");
+    CHECK(dx::files::utf8String(map.filename()) == "02_NYC_BatteryPark.dx");
     CHECK(dx::objects::packageFile(dx::Name("02_nyc_batterypark")) == map);
     CHECK(dx::objects::packageFile(dx::Name("nosuchmap")).empty());
     dx::objects::setPackageFile(dx::Name("TravelTestMap"), map);

@@ -51,7 +51,7 @@ namespace dx::derivedcache {
         for (char c : entry) {
             name += std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' ? static_cast<char>(std::tolower(static_cast<unsigned char>(c))) : '_';
         }
-        return directory(consumer) / (name + consumer.extension);
+        return directory(consumer) / files::utf8Path(name + consumer.extension);
     }
 
     const char* stateName(State state)
@@ -139,7 +139,7 @@ namespace dx::derivedcache {
             out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
             if (!out) {
                 if (error) {
-                    *error = "it could not be written to " + partial.string();
+                    *error = "it could not be written to " + files::utf8String(partial);
                 }
                 return false;
             }
@@ -148,7 +148,7 @@ namespace dx::derivedcache {
         if (code) {
             std::filesystem::remove(partial, code);
             if (error) {
-                *error = "it could not be moved into place at " + file.string();
+                *error = "it could not be moved into place at " + files::utf8String(file);
             }
             return false;
         }

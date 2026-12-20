@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/assets.h"
 
 #include "core/log.h"
@@ -97,9 +98,9 @@ namespace dx::compiler {
     bool exportPath(ExecContext& context, const std::filesystem::path& root, std::string file, std::filesystem::path& result)
     {
         std::replace(file.begin(), file.end(), '\\', '/');
-        std::filesystem::path relative = std::filesystem::path(file).lexically_normal();
+        std::filesystem::path relative = files::utf8Path(file).lexically_normal();
         if (relative.empty() || relative.has_root_path() || *relative.begin() == "..") {
-            context.log("Warning: export path " + file + " is outside " + root.string());
+            context.log("Warning: export path " + file + " is outside " + files::utf8String(root));
             return false;
         }
         result = root / relative;
@@ -120,7 +121,7 @@ namespace dx::compiler {
     {
         std::replace(text.begin(), text.end(), '\\', '/');
         std::filesystem::path result = directory;
-        for (const std::filesystem::path& part : std::filesystem::path(text)) {
+        for (const std::filesystem::path& part : files::utf8Path(text)) {
             std::filesystem::path exact = result / part;
             if (std::filesystem::exists(exact) || !std::filesystem::is_directory(result)) {
                 result = exact;
@@ -128,7 +129,7 @@ namespace dx::compiler {
             }
             std::filesystem::path match = exact;
             for (const auto& entry : std::filesystem::directory_iterator(result)) {
-                if (iequals(entry.path().filename().string(), part.string())) {
+                if (iequals(files::utf8String(entry.path().filename()), files::utf8String(part))) {
                     match = entry.path();
                     break;
                 }

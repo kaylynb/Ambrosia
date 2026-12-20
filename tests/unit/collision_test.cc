@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/objects.h"
 #include "test_paths.h"
 #include "deusex/startup.h"
@@ -211,11 +212,11 @@ TEST_CASE("count shipped BSP leaves with more than 64 hull planes", "[.][scan]")
     size_t leaves = 0;
     size_t over = 0;
     size_t maps = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(std::filesystem::path(dx::test::gameData()) / "Maps")) {
+    for (const auto& entry : std::filesystem::directory_iterator(dx::test::gameData() / "Maps")) {
         if (entry.path().extension() != ".dx") {
             continue;
         }
-        std::string name = entry.path().stem().string();
+        std::string name = dx::files::utf8String(entry.path().stem());
         dx::Linker* linker = dx::objects::loadPackage(dx::Name(name));
         if (!linker) {
             continue;

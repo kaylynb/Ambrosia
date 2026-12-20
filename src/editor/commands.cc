@@ -89,7 +89,7 @@ namespace dx::editor {
             return newMap(rest.empty() ? std::string("Untitled") : rest);
         }
         if (verb == "save") {
-            std::filesystem::path file = currentFile.empty() ? userMapsDirectory() / (currentMap + ".dx") : currentFile;
+            std::filesystem::path file = currentFile.empty() ? userMapsDirectory() / dx::files::utf8Path(currentMap + ".dx") : currentFile;
             return saveTo(file);
         }
         if (verb == "saveas") {

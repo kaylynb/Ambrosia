@@ -24,15 +24,14 @@ namespace dx::files {
     bool writeFile(const std::filesystem::path& path, std::string_view bytes);
     bool writeFile(const std::filesystem::path& path, std::span<const uint8_t> bytes);
 
-    // ImGui text is UTF-8; path::string() uses the ANSI code page on Windows and can throw.
-    inline std::filesystem::path utf8Path(const std::string& text)
-    {
-        return std::filesystem::path(std::u8string(text.begin(), text.end()));
-    }
-
-    inline std::string utf8String(const std::filesystem::path& path)
-    {
-        std::u8string text = path.u8string();
-        return std::string(text.begin(), text.end());
-    }
+    // Any std::string that holds a path is UTF-8, on every platform: that is what SDL, ImGui, the
+    // logs and the ini files use. path::string() and a path made from a std::string use the
+    // system's code page on Windows instead, which loses or refuses names outside it, so these
+    // two are the only way between the two (`nu x.nu lint` checks).
+    //
+    // Neither throws. On Windows, text that is not UTF-8, such as a Latin-1 name out of an old
+    // package or script, is read byte for byte as Latin-1, and a name that is not valid Unicode
+    // gets U+FFFD where it is not. Elsewhere file names are bytes and pass through unchanged.
+    std::filesystem::path utf8Path(std::string_view text);
+    std::string utf8String(const std::filesystem::path& path);
 }

@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "game/platform.h"
 
 #include "core/config.h"
@@ -76,7 +77,7 @@ namespace dx::game::platform {
             report::fatal(message);
             return 1;
         }
-        report::stage("user data: %s", config::userDirectory().string().c_str());
+        report::stage("user data: %s", files::utf8String(config::userDirectory()).c_str());
         return std::nullopt;
     }
 
@@ -145,7 +146,7 @@ namespace dx::game::platform {
                 entries.push_back(it->path());
             }
             if (error) {
-                failure = folder.string() + ": " + error.message();
+                failure = files::utf8String(folder) + ": " + error.message();
                 return 0;
             }
             std::uintmax_t removed = 0;
@@ -158,12 +159,12 @@ namespace dx::game::platform {
                 } else if (std::filesystem::remove(entry, error)) {
                     removed++;
                 } else {
-                    failure = entry.string() + ": " + (error ? error.message() : std::string("not removed"));
+                    failure = files::utf8String(entry) + ": " + (error ? error.message() : std::string("not removed"));
                     return removed;
                 }
             }
             if (!std::filesystem::remove(folder, error)) {
-                failure = folder.string() + ": " + (error ? error.message() : std::string("not removed"));
+                failure = files::utf8String(folder) + ": " + (error ? error.message() : std::string("not removed"));
                 return removed;
             }
             return removed + 1;

@@ -1,3 +1,5 @@
+#include "test_paths.h"
+
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -17,11 +19,7 @@ namespace {
             std::error_code error;
             std::filesystem::remove_all(directory, error);
             std::filesystem::create_directories(directory, error);
-#ifdef _WIN32
-            _putenv_s("XDG_DATA_HOME", directory.string().c_str());
-#else
-            setenv("XDG_DATA_HOME", directory.string().c_str(), 1);
-#endif
+            dx::test::setUserDataHome(directory);
         }
 
         ~IsolatedUserData()

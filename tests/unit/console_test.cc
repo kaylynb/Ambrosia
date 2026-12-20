@@ -79,7 +79,7 @@ TEST_CASE("a first run takes Ambrosia's keys, or those imported from the origina
         dx::config::user() = {};
         dx::config::initialize(system.path());
         CHECK(dx::config::user().get("Engine.Input", "R") == "LookUp");
-        dx::config::initialize(dx::test::gameData() + "/System");
+        dx::config::initialize(dx::test::gameData() / "System");
     }
 }
 

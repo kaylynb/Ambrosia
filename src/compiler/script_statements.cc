@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/script_parser.h"
 #include "core/gc.h"
 
@@ -903,7 +904,7 @@ namespace dx::compiler::detail {
             }
             return true;
         } catch (const std::exception& error) {
-            std::string file = context.files.count(cls) ? context.files[cls].string() : cls->name.str() + ".uc";
+            std::string file = context.files.count(cls) ? files::utf8String(context.files[cls]) : cls->name.str() + ".uc";
             context.log(file + "(" + std::to_string(inputLine) + ") : Error, " + error.what());
             context.errorCount++;
             cls->classFlags &= ~(CLASS_Parsed | CLASS_Compiled);

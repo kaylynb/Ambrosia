@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "editor/editor.h"
 #include "debugui/imgui_setup.h"
 
@@ -275,13 +276,13 @@ namespace dx::editor {
 
     bool Editor::conOpenPackage(const std::string& packageName, const std::string& file)
     {
-        std::filesystem::path directory = dx::config::userDirectory() / "ConEdit" / packageName;
+        std::filesystem::path directory = dx::config::userDirectory() / "ConEdit" / utf8Path(packageName);
         if (!dx::compiler::exportPackageConFile(packageName, file, directory, conLog)) {
             status = "cannot export " + file + " from " + packageName;
             conLog.push_back(status);
             return false;
         }
-        return conLoad(directory / file);
+        return conLoad(directory / utf8Path(file));
     }
 
     bool Editor::conSave(const std::filesystem::path& file)
@@ -311,7 +312,7 @@ namespace dx::editor {
             return false;
         }
         std::vector<std::string> lines;
-        int32_t count = dx::compiler::compileConFile(conPath.parent_path(), conPath.filename().string(), packageName, lines);
+        int32_t count = dx::compiler::compileConFile(conPath.parent_path(), files::utf8String(conPath.filename()), packageName, lines);
         conLog.insert(conLog.end(), lines.begin(), lines.end());
         std::filesystem::path output = conPath.parent_path().parent_path() / "System";
         conLog.push_back("compiled " + std::to_string(count) + " conversations into " + utf8String(output / (packageName + "Text.u")));

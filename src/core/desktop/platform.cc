@@ -27,21 +27,20 @@
 #endif
 
 namespace dx::platform {
+    std::filesystem::path environmentPath(const char* name)
+    {
+#ifdef _WIN32
+        std::wstring wide(name, name + std::char_traits<char>::length(name));
+        const wchar_t* value = _wgetenv(wide.c_str());
+        return value && *value ? std::filesystem::path(value) : std::filesystem::path();
+#else
+        const char* value = std::getenv(name);
+        return value && *value ? std::filesystem::path(value) : std::filesystem::path();
+#endif
+    }
+
     namespace {
 #ifndef AMBROSIA_DEV_BUILD
-        // An environment variable as a path, or an empty path when it is unset or empty.
-        std::filesystem::path environmentPath(const char* name)
-        {
-#ifdef _WIN32
-            std::wstring wide(name, name + std::char_traits<char>::length(name));
-            const wchar_t* value = _wgetenv(wide.c_str());
-            return value && *value ? std::filesystem::path(value) : std::filesystem::path();
-#else
-            const char* value = std::getenv(name);
-            return value && *value ? std::filesystem::path(value) : std::filesystem::path();
-#endif
-        }
-
         // The game-data folders in the system's places for program data: on Windows
         // %LOCALAPPDATA%\Ambrosia and then %PROGRAMDATA%\Ambrosia; elsewhere
         // $XDG_DATA_HOME/ambrosia (~/.local/share/ambrosia when unset) and then
@@ -139,8 +138,8 @@ namespace dx::platform {
     std::vector<std::filesystem::path> gameDataCandidates()
     {
         std::vector<std::filesystem::path> candidates;
-        if (const char* value = std::getenv("DEUSEX_GAME_DATA")) {
-            candidates.emplace_back(value);
+        if (std::filesystem::path given = environmentPath("DEUSEX_GAME_DATA"); !given.empty()) {
+            candidates.push_back(given);
         }
 #ifndef AMBROSIA_DEV_BUILD
         if (std::filesystem::path chosen = gamefolder::read(config::startupFile()); !chosen.empty()) {

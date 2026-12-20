@@ -387,7 +387,7 @@ namespace dx::compiler {
             if (!seeded.insert(key).second) {
                 return;
             }
-            std::filesystem::path shipped = objects::gameRoot() / "System" / (package->name.str() + ".u");
+            std::filesystem::path shipped = objects::gameRoot() / "System" / files::utf8Path(package->name.str() + ".u");
             if (!std::filesystem::exists(shipped)) {
                 return;
             }
@@ -635,7 +635,7 @@ namespace dx::compiler {
 
         bool writeImage(const Image& image, const std::filesystem::path& file)
         {
-            std::string extension = file.extension().string();
+            std::string extension = files::utf8String(file.extension());
             if (iequals(extension, ".bmp")) {
                 return files::writeFile(file, encodeBmp(image));
             }
@@ -1069,13 +1069,13 @@ namespace dx::compiler {
             std::filesystem::path path = resolveFile(context.directory, file);
             std::optional<std::string> text = files::readFile(path);
             if (!text) {
-                context.log("Warning: Can't open file " + path.string());
+                context.log("Warning: Can't open file " + files::utf8String(path));
                 return false;
             }
             std::vector<uint8_t> bytes(text->begin(), text->end());
             std::string error;
             if (!decodeImage(bytes, image, error)) {
-                context.log("Warning: " + error + " (" + path.string() + ")");
+                context.log("Warning: " + error + " (" + files::utf8String(path) + ")");
                 return false;
             }
             return true;
@@ -1251,12 +1251,12 @@ namespace dx::compiler {
 
         std::filesystem::path trueTypeMetrics(const std::filesystem::path& directory, const std::string& name)
         {
-            return directory / "Fonts" / (name + ".txt");
+            return directory / "Fonts" / files::utf8Path(name + ".txt");
         }
 
         std::filesystem::path trueTypePage(const std::filesystem::path& directory, const std::string& name, size_t page)
         {
-            return directory / "Fonts" / (name + "_" + std::to_string(page) + ".pcx");
+            return directory / "Fonts" / files::utf8Path(name + "_" + std::to_string(page) + ".pcx");
         }
 
         void importTrueTypeFont(ExecContext& context, std::string_view text)
@@ -1269,7 +1269,7 @@ namespace dx::compiler {
             parseBool(text, "AntiAlias=", antiAlias);
             std::ifstream metrics(trueTypeMetrics(context.directory, name));
             if (name.empty() || perPage <= 0 || !metrics) {
-                context.log("Warning: TrueTypeFontFactory needs the glyphs of " + name + " in " + trueTypeMetrics(context.directory, name).string() + ", font was not created");
+                context.log("Warning: TrueTypeFontFactory needs the glyphs of " + name + " in " + files::utf8String(trueTypeMetrics(context.directory, name)) + ", font was not created");
                 return;
             }
             seedCounters(context.package);
@@ -1292,7 +1292,7 @@ namespace dx::compiler {
                 size_t page = index / static_cast<size_t>(perPage);
                 if (page >= font->pages.size()) {
                     Image image;
-                    if (!loadImage(context, trueTypePage(context.directory, name, page).string(), image)) {
+                    if (!loadImage(context, files::utf8String(trueTypePage(context.directory, name, page)), image)) {
                         font->destroyed = true;
                         return;
                     }
@@ -1755,7 +1755,7 @@ namespace dx::compiler {
                 return false;
             }
             if (!writeImage(image, path)) {
-                context.log("Warning: cannot write " + path.string());
+                context.log("Warning: cannot write " + files::utf8String(path));
                 return false;
             }
             return true;

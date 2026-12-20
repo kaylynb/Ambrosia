@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "core/platform.h"
@@ -96,7 +97,7 @@ int main(int argc, char** argv)
     ImGui::GetIO().Fonts->AddFontFromMemoryCompressedTTF(TablerIcons_compressed_data, static_cast<int>(TablerIcons_compressed_size), 13.0f, &iconConfig);
     std::filesystem::path gamePath = "deusex";
     if (const char* base = SDL_GetBasePath()) {
-        gamePath = std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(base))) / "deusex";
+        gamePath = dx::files::utf8Path(base) / "deusex";
     }
     int result = 0;
     try {

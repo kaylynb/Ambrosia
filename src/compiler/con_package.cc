@@ -2,6 +2,7 @@
 #include "compiler/assets.h"
 #include "compiler/con_file.h"
 #include "compiler/script_package.h"
+#include "core/files.h"
 #include "core/objects.h"
 #include "core/package.h"
 
@@ -57,7 +58,7 @@ namespace dx::compiler {
     {
         ConFile source;
         std::string error;
-        if (!loadConFile(directory / file, source, &error)) {
+        if (!loadConFile(directory / files::utf8Path(file), source, &error)) {
             log.push_back(error);
             return -1;
         }

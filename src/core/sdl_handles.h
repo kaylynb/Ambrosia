@@ -50,7 +50,7 @@ namespace dx::sdl {
         return text ? std::string(text.get()) : std::string();
     }
 
-    // Writes RGBA pixels, rows top first, as a BMP; false with SDL's error set when it cannot.
+    // Writes RGBA pixels, rows top first, as a BMP at a path in UTF-8 (files::utf8String); false with SDL's error set when it cannot.
     // The surface borrows the pixels, which SDL only reads. The file is opened here rather than
     // by SDL_SaveBMP, which (in SDL 3.4.20) loses the converted copy it has made of the surface
     // when the file cannot be made; SDL_SaveBMP_IO frees it, and closes the file either way.

@@ -60,7 +60,7 @@ namespace dx::cli {
                 } else if (option == fileOption) {
                     const std::string& file = sources->files.at(nextFile++);
                     // The arguments are UTF-8 (SDL_main gives them so on Windows too).
-                    std::optional<std::string> text = dx::files::readFile(std::filesystem::path(std::u8string(file.begin(), file.end())));
+                    std::optional<std::string> text = dx::files::readFile(dx::files::utf8Path(file));
                     if (!text) {
                         throw CLI::ValidationError("--script", "cannot read " + file);
                     }

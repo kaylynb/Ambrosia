@@ -1,4 +1,5 @@
 #include "core/log.h"
+#include "core/files.h"
 
 #include "core/platform.h"
 #include "core/scoped_value.h"
@@ -205,7 +206,7 @@ namespace dx::log {
         std::filesystem::create_directories(path.parent_path(), error);
         if (std::filesystem::exists(path, error)) {
             std::filesystem::path old = path;
-            old.replace_filename(path.stem().string() + ".old" + path.extension().string());
+            old.replace_filename(files::utf8Path(files::utf8String(path.stem()) + ".old" + files::utf8String(path.extension())));
             std::filesystem::rename(path, old, error);
         }
 #ifdef _WIN32

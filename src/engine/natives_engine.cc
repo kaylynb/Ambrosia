@@ -1,4 +1,5 @@
 #include "audio/audio.h"
+#include "core/files.h"
 #include "core/config.h"
 #include "core/gc.h"
 #include "core/log.h"
@@ -785,7 +786,7 @@ namespace dx {
             std::filesystem::path directory = objects::gameRoot() / "Maps";
             if (std::filesystem::is_directory(directory)) {
                 for (const auto& item : std::filesystem::directory_iterator(directory)) {
-                    std::string file = item.path().filename().string();
+                    std::string file = files::utf8String(item.path().filename());
                     if (prefix.empty() || iequals(file.substr(0, prefix.size()), prefix)) {
                         maps.push_back(file);
                     }

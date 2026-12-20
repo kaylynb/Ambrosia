@@ -19,6 +19,9 @@ namespace dx::platform {
     Kind kind();
     // The places to look for the game data, in order, each a directory holding System/DeusEx.u.
     std::vector<std::filesystem::path> gameDataCandidates();
+    // An environment variable as a path, or an empty path when it is unset or empty. Read as wide
+    // text on Windows, where getenv gives the system's code page and loses what is not in it.
+    std::filesystem::path environmentPath(const char* name);
     // Whether the game folder the player chose is kept for the next start
     // (config::chooseGameRoot), as one of gameDataCandidates.
     bool remembersGameFolder();

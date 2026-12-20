@@ -1,4 +1,5 @@
 #include "render/texture_replacement.h"
+#include "core/files.h"
 
 #include "core/config.h"
 #include "core/objects.h"
@@ -22,7 +23,7 @@ namespace dx {
                 return {};
             }
             for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(directory, error)) {
-                if (lowered(entry.path().filename().string()) == name && entry.is_directory(error)) {
+                if (lowered(files::utf8String(entry.path().filename())) == name && entry.is_directory(error)) {
                     return entry.path();
                 }
             }
@@ -93,12 +94,13 @@ namespace dx {
             std::error_code error;
             for (std::filesystem::recursive_directory_iterator it(directory, error), end; !error && it != end; it.increment(error)) {
                 const std::filesystem::path& file = it->path();
-                if (lowered(file.extension().string()) != ".png" || !it->is_regular_file(error)) {
+                if (lowered(files::utf8String(file.extension())) != ".png" || !it->is_regular_file(error)) {
                     continue;
                 }
                 std::filesystem::path relative = file.lexically_relative(directory);
                 relative.replace_extension();
-                indexes[i].emplace(lowered(relative.generic_string()), file);
+                std::u8string key = relative.generic_u8string();
+                indexes[i].emplace(lowered(std::string(key.begin(), key.end())), file);
                 empty = false;
             }
         }

@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/scoped_value.h"
 #include "core/sdl_handles.h"
 #include "fixtures.h"
@@ -107,7 +108,7 @@ TEST_CASE("a scoped value puts the old one back however its scope ends", "[handl
 TEST_CASE("saveBmp writes the pixels top row first, as SDL reads them back", "[handles]")
 {
     dx::test::TempDir dir("handles-bmp");
-    std::string path = (dir / "two.bmp").string();
+    std::string path = dx::files::utf8String((dir / "two.bmp"));
     // Two rows of one pixel: red over blue, as RGBA bytes.
     std::vector<uint8_t> rgba = { 255, 0, 0, 255, 0, 0, 255, 255 };
     REQUIRE(dx::sdl::saveBmp(path, rgba, 1, 2));
@@ -129,7 +130,7 @@ TEST_CASE("saveBmp writes the pixels top row first, as SDL reads them back", "[h
 TEST_CASE("saveBmp fails, with nothing written, when the file cannot be made", "[handles]")
 {
     dx::test::TempDir dir("handles-bmp-missing");
-    std::string path = (dir / "no-such-folder" / "one.bmp").string();
+    std::string path = dx::files::utf8String((dir / "no-such-folder" / "one.bmp"));
     std::vector<uint8_t> rgba = { 1, 2, 3, 255 };
     CHECK_FALSE(dx::sdl::saveBmp(path, rgba, 1, 1));
 }

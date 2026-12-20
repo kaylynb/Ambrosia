@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/exec_parse.h"
 #include "test_paths.h"
 #include "compiler/exporter.h"
@@ -85,7 +86,7 @@ namespace {
 
     std::vector<std::string> editPackages()
     {
-        std::ifstream in(std::filesystem::path(dx::test::gameData()) / "System" / "DeusEx.ini");
+        std::ifstream in(dx::test::gameData() / "System" / "DeusEx.ini");
         std::vector<std::string> packages;
         std::string line;
         while (std::getline(in, line)) {
@@ -104,7 +105,7 @@ namespace {
     std::map<std::string, dx::compiler::DumpedExport> dumpByPath(const std::filesystem::path& file)
     {
         std::map<std::string, dx::compiler::DumpedExport> result;
-        for (auto& [path, entry] : dx::compiler::dumpPackage(file, std::filesystem::path(dx::test::gameData()) / "System")) {
+        for (auto& [path, entry] : dx::compiler::dumpPackage(file, dx::test::gameData() / "System")) {
             result[lowered(path)] = entry;
         }
         return result;
@@ -150,9 +151,9 @@ TEST_CASE("exported floats that six decimals cannot represent keep full precisio
 
 TEST_CASE("ucc make rebuilds every EditPackage from exported sources", "[data]")
 {
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-make";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-make";
     std::filesystem::remove_all(home);
     std::filesystem::path user = home / "ambrosia";
     std::vector<std::string> packages = editPackages();
@@ -160,14 +161,14 @@ TEST_CASE("ucc make rebuilds every EditPackage from exported sources", "[data]")
     CHECK(packages.front() == "Core");
     for (const std::string& package : packages) {
         INFO(package);
-        REQUIRE(runUcc(home, "exportsources " + package + ".u \"" + user.string() + "\"") == 0);
+        REQUIRE(runUcc(home, "exportsources " + package + ".u \"" + dx::files::utf8String(user) + "\"") == 0);
     }
     CHECK(std::filesystem::exists(user / "Engine" / "Fonts" / "LargeFont.txt"));
     REQUIRE(runUcc(home, "make") == 0);
     const std::set<std::string> lossyMeshes = { "DeusExCharacters", "MPCharacters", "DeusExDeco" };
     for (const std::string& package : packages) {
         INFO(package);
-        std::filesystem::path shipped = std::filesystem::path(dx::test::gameData()) / "System" / (package + ".u");
+        std::filesystem::path shipped = dx::test::gameData() / "System" / (package + ".u");
         std::filesystem::path built = user / "System" / (package + ".u");
         REQUIRE(std::filesystem::exists(built));
         auto expected = withCanonicalPalettes(dumpByPath(shipped));
@@ -205,14 +206,14 @@ TEST_CASE("ucc make rebuilds every EditPackage from exported sources", "[data]")
 
 TEST_CASE("ucc make rebuilds Core on its own", "[data]")
 {
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-core";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-core";
     std::filesystem::remove_all(home);
     std::filesystem::path user = home / "ambrosia";
     std::filesystem::create_directories(user);
     {
-        std::ifstream in(std::filesystem::path(dx::test::gameData()) / "System" / "DeusEx.ini", std::ios::binary);
+        std::ifstream in(dx::test::gameData() / "System" / "DeusEx.ini", std::ios::binary);
         std::ofstream out(user / "DeusEx.ini", std::ios::binary);
         std::string line;
         while (std::getline(in, line)) {
@@ -221,7 +222,7 @@ TEST_CASE("ucc make rebuilds Core on its own", "[data]")
             }
         }
     }
-    REQUIRE(runUcc(home, "exportsources Core.u \"" + user.string() + "\"") == 0);
+    REQUIRE(runUcc(home, "exportsources Core.u \"" + dx::files::utf8String(user) + "\"") == 0);
     std::filesystem::path log = home / "make.log";
     REQUIRE(runUcc(home, "make", log) == 0);
     std::stringstream output;
@@ -232,7 +233,7 @@ TEST_CASE("ucc make rebuilds Core on its own", "[data]")
     }
     CHECK(output.str().find("Building Core from ") != std::string::npos);
     CHECK(output.str().find("--------------------Engine") == std::string::npos);
-    auto expected = dumpByPath(std::filesystem::path(dx::test::gameData()) / "System" / "Core.u");
+    auto expected = dumpByPath(dx::test::gameData() / "System" / "Core.u");
     auto actual = dumpByPath(user / "System" / "Core.u");
     REQUIRE(actual.size() == expected.size());
     int mismatches = 0;
@@ -265,16 +266,16 @@ TEST_CASE("ucc make reports script errors with file and line and writes no packa
         { "class Broken extends Actor;\r\n\r\nvar", "Broken.uc(4) : Error, Variable declaration: Missing variable type" },
         { "class Broken extends Actor", "Broken.uc(2) : Error, Missing ';' in 'Class'" },
     };
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-errors";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-errors";
     std::filesystem::path user = home / "ambrosia";
     for (const BrokenScript& broken : cases) {
         INFO(broken.error);
         std::filesystem::remove_all(home);
         std::filesystem::create_directories(user / "BrokenMod" / "Classes");
         {
-            std::ifstream in(std::filesystem::path(dx::test::gameData()) / "System" / "DeusEx.ini", std::ios::binary);
+            std::ifstream in(dx::test::gameData() / "System" / "DeusEx.ini", std::ios::binary);
             std::stringstream ini;
             ini << in.rdbuf();
             std::string text = ini.str();
@@ -305,7 +306,7 @@ namespace {
         dx::compiler::PackageCompiler compiler(dx::objects::packageObject(dx::Name(package)), [&log](const std::string& line) {
             log += line + "\n";
         });
-        dx::UClass* cls = compiler.importClass(std::filesystem::path(package) / "Classes" / (std::string(className) + ".uc"), source);
+        dx::UClass* cls = compiler.importClass(dx::files::utf8Path(package) / "Classes" / (std::string(className) + ".uc"), source);
         if (!cls || !compiler.compile()) {
             return nullptr;
         }
@@ -371,7 +372,7 @@ namespace {
         std::string wanted = lowered(prefix);
         size_t copied = 0;
         for (const auto& item : std::filesystem::recursive_directory_iterator(from)) {
-            std::string path = item.path().lexically_relative(from).generic_string();
+            std::string path = dx::files::utf8String(item.path().lexically_relative(from).generic_u8string());
             std::string key = lowered(path);
             if (item.is_regular_file() && (key == wanted || key.rfind(wanted + "/", 0) == 0)) {
                 std::filesystem::path target = to / (prefix + path.substr(prefix.size()));
@@ -389,16 +390,16 @@ namespace {
     {
         // ucc (or the child run) needs the data too; this fails saying it is missing, not with an exit code.
         dx::test::gameData();
-        const char* xdg = std::getenv("XDG_DATA_HOME");
-        REQUIRE(xdg != nullptr);
-        std::filesystem::path home = std::filesystem::path(xdg) / testName;
+        std::filesystem::path xdg = dx::test::userDataHome();
+        REQUIRE_FALSE(xdg.empty());
+        std::filesystem::path home = xdg / testName;
         std::filesystem::remove_all(home);
         std::filesystem::path sources = home / "sources";
-        REQUIRE(runUcc(home, "exportsources " + shipped + ".u \"" + sources.string() + "\"") == 0);
+        REQUIRE(runUcc(home, "exportsources " + shipped + ".u \"" + dx::files::utf8String(sources) + "\"") == 0);
         std::filesystem::path user = home / "ambrosia";
         std::filesystem::create_directories(user / mod / "Classes");
         {
-            std::ifstream in(std::filesystem::path(dx::test::gameData()) / "System" / "DeusEx.ini", std::ios::binary);
+            std::ifstream in(dx::test::gameData() / "System" / "DeusEx.ini", std::ios::binary);
             std::stringstream ini;
             ini << in.rdbuf();
             std::string text = ini.str();
@@ -450,7 +451,7 @@ namespace {
 
     void checkSameExports(const std::map<std::string, dx::compiler::DumpedExport>& built, const std::string& shipped, const std::string& mod, const std::vector<std::string>& paths)
     {
-        auto expected = dumpByPath(std::filesystem::path(dx::test::gameData()) / "System" / (shipped + ".u"));
+        auto expected = dumpByPath(dx::test::gameData() / "System" / (shipped + ".u"));
         for (const std::string& path : paths) {
             INFO(path);
             auto want = expected.find(path);
@@ -554,7 +555,7 @@ TEST_CASE("conversations imported by #exec match the shipped ones", "[data]")
         "#exec CONVERSATION IMPORT FILE=\"Mission8_Infolink.Con\"\r\n",
         { "Mission8_Infolink.Con", "Audio\\Mission08" }, "ConImportTestText");
     auto actual = conversationsByName(built);
-    auto expected = conversationsByName(dumpByPath(std::filesystem::path(dx::test::gameData()) / "System" / "DeusExConText.u"));
+    auto expected = conversationsByName(dumpByPath(dx::test::gameData() / "System" / "DeusExConText.u"));
     size_t count = 0;
     for (const auto& [name, contents] : actual) {
         INFO(name);
@@ -621,15 +622,15 @@ TEST_CASE("a defaults line ending in a backslash escape or an object name stops 
 
 TEST_CASE("ucc exportsources fails when it cannot create the output directory", "[data]")
 {
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-unwritable";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-unwritable";
     std::filesystem::remove_all(home);
     std::filesystem::create_directories(home);
     {
         std::ofstream blocker(home / "blocker");
         blocker << "not a directory";
     }
-    CHECK(runUcc(home, "exportsources Core.u \"" + (home / "blocker" / "out").string() + "\"") != 0);
+    CHECK(runUcc(home, "exportsources Core.u \"" + dx::files::utf8String((home / "blocker" / "out")) + "\"") != 0);
     std::filesystem::remove_all(home);
 }

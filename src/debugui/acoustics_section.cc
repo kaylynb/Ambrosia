@@ -1,4 +1,5 @@
 #include "debugui/acoustics_section.h"
+#include "core/files.h"
 #include "debugui/imgui_setup.h"
 
 #include "audio/acoustic_scene.h"
@@ -506,12 +507,12 @@ namespace dx::debugui {
                 ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "Cache %s: %s", audio::acoustics::cacheStateName(report.cache), report.reason.c_str());
             }
             if (report.fileBytes > 0) {
-                ImGui::Text("Cache file %s: %.2f MB, written %s", report.path.filename().string().c_str(), static_cast<double>(report.fileBytes) / 1048576.0, describeAge(report.fileAgeSeconds).c_str());
+                ImGui::Text("Cache file %s: %.2f MB, written %s", files::utf8String(report.path.filename()).c_str(), static_cast<double>(report.fileBytes) / 1048576.0, describeAge(report.fileAgeSeconds).c_str());
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", report.path.string().c_str());
+                    ImGui::SetTooltip("%s", files::utf8String(report.path).c_str());
                 }
             } else if (!report.path.empty()) {
-                ImGui::TextDisabled("No cache file at %s", report.path.string().c_str());
+                ImGui::TextDisabled("No cache file at %s", files::utf8String(report.path).c_str());
             }
             if (report.data) {
                 ImGui::Text("%zu probes; baked in %.1f s (reverb %.1f s, paths %.1f s); reverb %.1f KB, paths %.1f KB", report.data->probes.size(), (report.data->probeMilliseconds + report.data->reverbMilliseconds + report.data->pathMilliseconds) / 1000.0, report.data->reverbMilliseconds / 1000.0, report.data->pathMilliseconds / 1000.0, static_cast<double>(report.data->reverbBytes) / 1024.0, static_cast<double>(report.data->pathBytes) / 1024.0);

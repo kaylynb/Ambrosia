@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/package_dump.h"
 #include "test_paths.h"
 #include "core/package.h"
@@ -55,12 +56,12 @@ TEST_CASE("batchexport sound wav writes the stored wave file", "[data]")
 {
     // ucc (or the child run) needs the data too; this fails saying it is missing, not with an exit code.
     dx::test::gameData();
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-audio-export";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-audio-export";
     std::filesystem::remove_all(home);
     std::filesystem::path directory = home / "wav";
-    REQUIRE(ucctest::runUcc(home, "batchexport DeusExSounds.u sound wav \"" + directory.string() + "\"") == 0);
+    REQUIRE(ucctest::runUcc(home, "batchexport DeusExSounds.u sound wav \"" + dx::files::utf8String(directory) + "\"") == 0);
     std::vector<uint8_t> wave = readFile(directory / "CatDie.wav");
     REQUIRE(wave.size() == 65656);
     CHECK(std::memcmp(wave.data(), "RIFF", 4) == 0);
@@ -79,18 +80,18 @@ TEST_CASE("exportsources and make rebuild DeusExSounds identical to the shipped 
 {
     // ucc (or the child run) needs the data too; this fails saying it is missing, not with an exit code.
     dx::test::gameData();
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    REQUIRE(xdg != nullptr);
-    std::filesystem::path home = std::filesystem::path(xdg) / "ucc-audio-make";
+    std::filesystem::path xdg = dx::test::userDataHome();
+    REQUIRE_FALSE(xdg.empty());
+    std::filesystem::path home = xdg / "ucc-audio-make";
     std::filesystem::remove_all(home);
     std::filesystem::path user = home / "ambrosia";
-    REQUIRE(ucctest::runUcc(home, "exportsources DeusExSounds.u \"" + user.string() + "\"") == 0);
+    REQUIRE(ucctest::runUcc(home, "exportsources DeusExSounds.u \"" + dx::files::utf8String(user) + "\"") == 0);
     CHECK(std::filesystem::exists(user / "DeusExSounds" / "Sounds" / "Generic" / "AlarmUnitL.wav"));
     REQUIRE(ucctest::runUcc(home, "make") == 0);
-    std::filesystem::path shipped = std::filesystem::path(dx::test::gameData()) / "System" / "DeusExSounds.u";
+    std::filesystem::path shipped = dx::test::gameData() / "System" / "DeusExSounds.u";
     std::filesystem::path built = user / "System" / "DeusExSounds.u";
     REQUIRE(std::filesystem::exists(built));
-    std::filesystem::path system = std::filesystem::path(dx::test::gameData()) / "System";
+    std::filesystem::path system = dx::test::gameData() / "System";
     auto expected = dx::compiler::dumpPackage(shipped, system);
     auto actual = dx::compiler::dumpPackage(built, system);
     std::map<std::string, dx::compiler::DumpedExport> actualByPath;

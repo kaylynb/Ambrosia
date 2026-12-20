@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "core/objects.h"
 
 #include "core/config.h"
@@ -465,8 +466,7 @@ namespace dx {
             // For log lines: path::string() throws on Windows for names outside the narrow code page.
             std::string displayPath(const std::filesystem::path& path)
             {
-                std::u8string text = path.u8string();
-                return std::string(text.begin(), text.end());
+                return files::utf8String(path);
             }
         }
 
@@ -504,16 +504,8 @@ namespace dx {
                         break;
                     }
                     const std::filesystem::directory_entry& item = *items;
-                    std::string extension;
-                    std::string stem;
-                    try {
-                        extension = lowered(item.path().extension().string());
-                        stem = lowered(item.path().stem().string());
-                    } catch (const std::exception&) {
-                        // path::string() throws for a name the narrow encoding cannot represent.
-                        log::warn("DevLoad", "skipping a file in {} whose name cannot be converted", displayPath(directory));
-                        continue;
-                    }
+                    std::string extension = lowered(displayPath(item.path().extension()));
+                    std::string stem = lowered(displayPath(item.path().stem()));
                     bool known = false;
                     for (const char* candidate : extensions) {
                         if (extension == candidate) {

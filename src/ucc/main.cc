@@ -42,7 +42,7 @@ namespace {
     int genProps(const std::string& list, const std::string& directory)
     {
         std::vector<std::string> errors;
-        bool written = dx::compiler::writeProps(list, directory, errors);
+        bool written = dx::compiler::writeProps(dx::files::utf8Path(list), dx::files::utf8Path(directory), errors);
         for (const std::string& error : errors) {
             std::fprintf(stderr, "%s\n", error.c_str());
         }
@@ -56,7 +56,7 @@ namespace {
 
     dx::Linker* loadForExport(const std::string& file)
     {
-        std::string packageName = std::filesystem::path(file).stem().string();
+        std::string packageName = dx::files::utf8String(dx::files::utf8Path(file).stem());
         dx::Linker* linker = dx::objects::loadPackage(dx::Name(packageName));
         if (!linker) {
             std::fprintf(stderr, "cannot load package %s\n", packageName.c_str());
@@ -71,7 +71,7 @@ namespace {
         std::error_code error;
         std::filesystem::create_directories(directory, error);
         if (error) {
-            std::fprintf(stderr, "cannot create %s: %s\n", directory.string().c_str(), error.message().c_str());
+            std::fprintf(stderr, "cannot create %s: %s\n", dx::files::utf8String(directory).c_str(), error.message().c_str());
             return 1;
         }
         const dx::Package& file = linker->file();
@@ -98,7 +98,7 @@ namespace {
             out << dx::compiler::exportClass(cls);
             out.close();
             if (!out) {
-                std::fprintf(stderr, "cannot write %s\n", path.string().c_str());
+                std::fprintf(stderr, "cannot write %s\n", dx::files::utf8String(path).c_str());
                 failed++;
                 continue;
             }
@@ -121,7 +121,7 @@ namespace {
         if (!linker) {
             return 1;
         }
-        std::filesystem::path directory(args.directory);
+        std::filesystem::path directory = dx::files::utf8Path(args.directory);
         if (dx::lowered(args.className) == "class" && dx::lowered(args.extension) == "uc") {
             return exportClasses(linker, directory);
         }
@@ -139,7 +139,7 @@ namespace {
             }
             std::filesystem::path file = directory / (object->name.str() + "." + args.extension);
             if (dx::compiler::exportAssetObject(object, dx::lowered(args.extension), file)) {
-                std::printf("Exported %s to %s\n", object->pathName().c_str(), file.string().c_str());
+                std::printf("Exported %s to %s\n", object->pathName().c_str(), dx::files::utf8String(file).c_str());
                 exported++;
             } else {
                 std::printf("Can't export %s to %s\n", object->pathName().c_str(), args.extension.c_str());
@@ -155,7 +155,7 @@ namespace {
         if (!linker) {
             return 1;
         }
-        std::filesystem::path root = std::filesystem::path(directory) / linker->packageName.str();
+        std::filesystem::path root = dx::files::utf8Path(directory) / linker->packageName.str();
         if (exportClasses(linker, root / "Classes") != 0) {
             return 1;
         }
@@ -202,12 +202,12 @@ namespace {
     {
         std::vector<std::filesystem::path> files;
         for (const auto& item : std::filesystem::directory_iterator(directory)) {
-            if (item.is_regular_file() && dx::lowered(item.path().extension().string()) == ".uc") {
+            if (item.is_regular_file() && dx::lowered(dx::files::utf8String(item.path().extension())) == ".uc") {
                 files.push_back(item.path());
             }
         }
         std::sort(files.begin(), files.end(), [](const std::filesystem::path& a, const std::filesystem::path& b) {
-            return dx::lowered(a.filename().string()) < dx::lowered(b.filename().string());
+            return dx::lowered(dx::files::utf8String(a.filename())) < dx::lowered(dx::files::utf8String(b.filename()));
         });
         return files;
     }
@@ -238,10 +238,10 @@ namespace {
 
     bool buildPackage(const std::filesystem::path& root, const std::string& name, const std::filesystem::path& sources, const std::filesystem::path& output)
     {
-        std::printf("Building %s from %s\n", name.c_str(), sources.string().c_str());
+        std::printf("Building %s from %s\n", name.c_str(), dx::files::utf8String(sources).c_str());
         std::vector<std::filesystem::path> files = classFiles(sources);
         if (files.empty()) {
-            std::printf("No files for package: %s\n", sources.string().c_str());
+            std::printf("No files for package: %s\n", dx::files::utf8String(sources).c_str());
             return false;
         }
         dx::Linker* residentLinker = dx::objects::findLinker(dx::Name(name));
@@ -276,8 +276,8 @@ namespace {
                 }
             }
             std::stable_sort(files.begin(), files.end(), [&](const std::filesystem::path& a, const std::filesystem::path& b) {
-                auto first = created.find(dx::lowered(a.stem().string()));
-                auto second = created.find(dx::lowered(b.stem().string()));
+                auto first = created.find(dx::lowered(dx::files::utf8String(a.stem())));
+                auto second = created.find(dx::lowered(dx::files::utf8String(b.stem())));
                 size_t left = first != created.end() ? first->second : created.size();
                 size_t right = second != created.end() ? second->second : created.size();
                 return left < right;
@@ -286,7 +286,7 @@ namespace {
         for (const std::filesystem::path& file : files) {
             std::optional<std::string> text = dx::files::readFile(file);
             if (!text) {
-                std::printf("Failure - cannot read %s\n", file.string().c_str());
+                std::printf("Failure - cannot read %s\n", dx::files::utf8String(file).c_str());
                 return false;
             }
             compiler.importClass(file, *text);
@@ -308,10 +308,10 @@ namespace {
         });
         std::string error;
         if (!dx::compiler::saveScriptPackage(package, contents, output, &error)) {
-            std::printf("Failed to save %s: %s\n", output.string().c_str(), error.c_str());
+            std::printf("Failed to save %s: %s\n", dx::files::utf8String(output).c_str(), error.c_str());
             return false;
         }
-        std::printf("Saved %s\n", output.string().c_str());
+        std::printf("Saved %s\n", dx::files::utf8String(output).c_str());
         dx::objects::setPackageFile(dx::Name(name), output);
         if (resident) {
             return true;
@@ -324,7 +324,7 @@ namespace {
         }
         dx::Linker* linker = dx::objects::loadPackageFile(dx::Name(name), output, false);
         if (!linker) {
-            std::printf("Failed to reload %s\n", output.string().c_str());
+            std::printf("Failed to reload %s\n", dx::files::utf8String(output).c_str());
             return false;
         }
         dx::objects::loadAllExports(linker);
@@ -349,7 +349,7 @@ namespace {
             if (std::filesystem::exists(output)) {
                 dx::Linker* linker = dx::objects::loadPackage(dx::Name(name));
                 if (!linker) {
-                    std::printf("Failed to load %s\n", output.string().c_str());
+                    std::printf("Failed to load %s\n", dx::files::utf8String(output).c_str());
                     return 1;
                 }
                 dx::objects::loadAllExports(linker);
@@ -384,17 +384,17 @@ namespace {
             if (dx::lowered(arg) == "all") {
                 std::error_code error;
                 for (const auto& entry : std::filesystem::directory_iterator(root / "Maps", error)) {
-                    if (dx::lowered(entry.path().extension().string()) == ".dx") {
-                        maps.push_back(entry.path().stem().string());
+                    if (dx::lowered(dx::files::utf8String(entry.path().extension())) == ".dx") {
+                        maps.push_back(dx::files::utf8String(entry.path().stem()));
                     }
                 }
             } else {
-                std::filesystem::path path(arg);
-                maps.push_back(path.has_extension() ? path.stem().string() : arg);
+                std::filesystem::path path = dx::files::utf8Path(arg);
+                maps.push_back(path.has_extension() ? dx::files::utf8String(path.stem()) : arg);
             }
         }
         if (maps.empty()) {
-            std::fprintf(stderr, "ucc bakeacoustics: no maps in %s\n", (root / "Maps").string().c_str());
+            std::fprintf(stderr, "ucc bakeacoustics: no maps in %s\n", dx::files::utf8String((root / "Maps")).c_str());
             return 1;
         }
         if (!dx::audio::acoustics::bakingAvailable()) {
@@ -410,10 +410,10 @@ namespace {
 #else
         [[maybe_unused]] int niceness = nice(10);
 #endif
-        dx::engine::initialize(root.string());
+        dx::engine::initialize(root);
         dx::audio::acoustics::BakeSettings settings;
         settings.threads = std::max(1, (dx::workers::threadCap() + 1) / 2);
-        std::printf("Baking into %s\n", dx::audio::acoustics::cacheDirectory().string().c_str());
+        std::printf("Baking into %s\n", dx::files::utf8String(dx::audio::acoustics::cacheDirectory()).c_str());
         int failed = 0;
         for (const std::string& map : maps) {
             dx::audio::acoustics::BatchResult result;
@@ -448,6 +448,25 @@ namespace {
 
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+    // What ucc prints is UTF-8, which a console shows as such only while its code page says so;
+    // the page is the console's, not ucc's, so it is put back on the way out.
+    struct ConsolePage {
+        UINT before = GetConsoleOutputCP();
+
+        ConsolePage()
+        {
+            SetConsoleOutputCP(CP_UTF8);
+        }
+
+        ~ConsolePage()
+        {
+            if (before != 0) {
+                SetConsoleOutputCP(before);
+            }
+        }
+    } consolePage;
+#endif
     dx::random::seed(dx::random::clockSeed());
     CLI::App app("Ambrosia's UCC: the original's commands for building and exporting UnrealScript packages, and Ambrosia's own.", "ucc");
     app.require_subcommand(0, 1);
@@ -484,6 +503,9 @@ int main(int argc, char** argv)
     bakeCommand->add_option("maps", bakeMaps, "Maps to bake, or all")->required();
     bakeCommand->add_flag("--force", bakeForce, "Bake maps whose baked file is already valid too");
 
+    // On Windows argv is in the system's code page, which loses what is not in it; this fetches
+    // the arguments again as UTF-8.
+    argv = app.ensure_utf8(argv);
     try {
         app.parse(argc, argv);
     } catch (const CLI::ParseError& error) {
@@ -507,7 +529,7 @@ int main(int argc, char** argv)
     dx::config::setApplyClassDefaults(false);
     std::string name = app.get_subcommands().front()->get_name();
     try {
-        dx::engine::initializeCore(root.string());
+        dx::engine::initializeCore(root);
         if (batchCommand->parsed()) {
             return batchExport(batch);
         }

@@ -1,0 +1,22 @@
+# A std::string that holds a path is UTF-8 (see core/files.h). path::string() gives the system's
+# code page on Windows instead: it turns names outside that page into question marks or throws.
+id: path-string
+language: Cpp
+severity: error
+message: path::string() uses the system's code page on Windows; use files::utf8String(path)
+files:
+  - src/**
+  - tests/**
+ignores:
+  - src/switch-runner/**
+  # Its readers go by other names.
+  - tests/unit/package_test.cc
+rule:
+  any:
+    - pattern: $P.string()
+    - pattern: $P.generic_string()
+constraints:
+  # The byte readers have a string() of their own, and are named one of these wherever it is called.
+  P:
+    not:
+      regex: ^(reader|in|actors)$

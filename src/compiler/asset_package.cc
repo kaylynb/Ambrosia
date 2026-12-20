@@ -2,6 +2,7 @@
 
 #include "compiler/assets.h"
 #include "compiler/script_package.h"
+#include "core/files.h"
 #include "core/config.h"
 #include "core/objects.h"
 #include "engine/mesh.h"
@@ -60,18 +61,18 @@ namespace dx::compiler {
         std::filesystem::path user = config::userDirectory();
         std::string name = package->name.str();
         if (code) {
-            return user / "System" / (name + ".u");
+            return user / "System" / files::utf8Path(name + ".u");
         }
         if (sounds) {
-            return user / "Sounds" / (name + ".uax");
+            return user / "Sounds" / files::utf8Path(name + ".uax");
         }
         if (music) {
-            return user / "Music" / (name + ".umx");
+            return user / "Music" / files::utf8Path(name + ".umx");
         }
         if (textures) {
-            return user / "Textures" / (name + ".utx");
+            return user / "Textures" / files::utf8Path(name + ".utx");
         }
-        return user / "System" / (name + ".u");
+        return user / "System" / files::utf8Path(name + ".u");
     }
 
     bool saveAssetPackage(UObject* package, const std::filesystem::path& path, std::string* error)

@@ -19,14 +19,13 @@
 #include <vector>
 
 namespace dx::engine {
-    void initializeCore(const std::string& gameRoot)
+    void initializeCore(const std::filesystem::path& root)
     {
         static bool initialized = false;
         if (initialized) {
             return;
         }
         initialized = true;
-        std::filesystem::path root(gameRoot);
         config::initialize(root / "System");
         registerEngineResources();
         registerMeshResources();
@@ -37,7 +36,7 @@ namespace dx::engine {
         objects::initialize(root);
     }
 
-    void initialize(const std::string& gameRoot)
+    void initialize(const std::filesystem::path& gameRoot)
     {
         static bool initialized = false;
         if (initialized) {

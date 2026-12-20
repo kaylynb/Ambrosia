@@ -593,17 +593,17 @@ namespace dx {
             {
                 std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
                 if (!out) {
-                    throw std::runtime_error("cannot write " + temporary.string());
+                    throw std::runtime_error("cannot write " + files::utf8String(temporary));
                 }
                 out.write(reinterpret_cast<const char*>(file.data().data()), static_cast<std::streamsize>(file.size()));
                 if (!out) {
-                    throw std::runtime_error("write failed for " + temporary.string());
+                    throw std::runtime_error("write failed for " + files::utf8String(temporary));
                 }
             }
             std::error_code moveError;
             files::replace(temporary, path, moveError);
             if (moveError) {
-                throw std::runtime_error("cannot replace " + path.string() + ": " + moveError.message());
+                throw std::runtime_error("cannot replace " + files::utf8String(path) + ": " + moveError.message());
             }
             return true;
         } catch (const std::exception& failure) {

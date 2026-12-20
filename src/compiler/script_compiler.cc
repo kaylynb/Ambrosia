@@ -1,3 +1,4 @@
+#include "core/files.h"
 #include "compiler/script_compiler.h"
 
 #include "compiler/assets.h"
@@ -69,7 +70,7 @@ namespace dx::compiler {
                 return;
             }
             std::replace(file.begin(), file.end(), '\\', '/');
-            std::string packageName = std::filesystem::path(file).stem().string();
+            std::string packageName = files::utf8String(files::utf8Path(file).stem());
             Linker* linker = objects::loadPackage(Name(packageName));
             if (!linker) {
                 context.log("Warning: OBJ LOAD could not load " + file);
@@ -155,10 +156,10 @@ namespace dx::compiler {
                 }
             }
         }
-        std::string expected = file.stem().string();
+        std::string expected = files::utf8String(file.stem());
         Name fileName(expected);
         if (className.empty() || (baseClassName.empty() && className != "Object")) {
-            impl->log("Bad class definition '" + className + "'/'" + baseClassName + "' in " + file.string());
+            impl->log("Bad class definition '" + className + "'/'" + baseClassName + "' in " + files::utf8String(file));
             impl->errorCount++;
             return nullptr;
         }

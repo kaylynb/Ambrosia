@@ -1402,7 +1402,7 @@ namespace dx::compiler {
             context.directory = file.parent_path();
             context.log = [](const std::string&) {
             };
-            std::string stem = file.stem().string();
+            std::string stem = files::utf8String(file.stem());
             std::string command = "MESH IMPORT MESH=" + mesh->name.str() + " ANIVFILE=" + stem + "_a.3d DATAFILE=" + stem + "_d.3d";
             if (!cast<ULodMesh>(mesh)) {
                 command += " MLOD=0";

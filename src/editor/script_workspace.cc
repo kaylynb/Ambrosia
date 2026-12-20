@@ -359,7 +359,7 @@ namespace dx::editor {
                 cls->scriptText->text = original;
             }
             saved[cls] = save(cls);
-            files[sourcePath(cls).string()] = cls;
+            files[files::utf8String(sourcePath(cls))] = cls;
         }
         for (UObject* object : objects::all()) {
             if (!object || object->destroyed) {
@@ -481,7 +481,7 @@ namespace dx::editor {
         }
         std::string rule = "//=============================================================================\r\n";
         std::string text = rule + "// " + className + ".\r\n" + rule + "class " + className + " expands " + parent->name.str() + ";\r\n";
-        std::filesystem::path path = config::userDirectory() / packageName / "Classes" / (className + ".uc");
+        std::filesystem::path path = config::userDirectory() / dx::files::utf8Path(packageName) / "Classes" / dx::files::utf8Path(className + ".uc");
         std::map<std::string, UClass*> files;
         size_t firstNew = objects::all().size();
         UObject* package = objects::packageObject(Name(packageName));
@@ -490,7 +490,7 @@ namespace dx::editor {
         });
         UClass* cls = packageCompiler.importClass(path, text);
         if (cls) {
-            files[path.string()] = cls;
+            files[files::utf8String(path)] = cls;
         }
         if (!cls || !packageCompiler.compile()) {
             destroyArtifacts(firstNew, {}, { package });
@@ -522,7 +522,7 @@ namespace dx::editor {
             std::ofstream out(path, std::ios::binary);
             out << compiler::exportClass(cls);
             if (!out) {
-                report("Error, cannot write " + path.string(), true);
+                report("Error, cannot write " + files::utf8String(path), true);
                 continue;
             }
             count++;
@@ -533,7 +533,7 @@ namespace dx::editor {
         for (UClass* cls : written) {
             changedClasses.erase(cls);
         }
-        report("Exported " + std::to_string(count) + " class(es) to " + config::userDirectory().string(), false);
+        report("Exported " + std::to_string(count) + " class(es) to " + files::utf8String(config::userDirectory()), false);
         return count;
     }
 
@@ -552,15 +552,15 @@ namespace dx::editor {
                 return false;
             }
         }
-        std::filesystem::path path = config::userDirectory() / "System" / (packageName + ".u");
+        std::filesystem::path path = config::userDirectory() / "System" / dx::files::utf8Path(packageName + ".u");
         std::error_code ignored;
         std::filesystem::create_directories(path.parent_path(), ignored);
         std::string error;
         if (!compiler::saveScriptPackage(package, path, &error)) {
-            report("Error, failed to save " + path.string() + ": " + error, true);
+            report("Error, failed to save " + files::utf8String(path) + ": " + error, true);
             return false;
         }
-        report("Saved " + path.string(), false);
+        report("Saved " + files::utf8String(path), false);
         return true;
     }
 
@@ -579,11 +579,11 @@ namespace dx::editor {
         std::ofstream out(path, std::ios::binary);
         out << compiler::exportClass(cls);
         if (!out) {
-            report("Error, cannot write " + path.string(), true);
+            report("Error, cannot write " + files::utf8String(path), true);
             return false;
         }
         changedClasses.erase(cls);
-        report("Exported " + cls->name.str() + " to " + path.string(), false);
+        report("Exported " + cls->name.str() + " to " + files::utf8String(path), false);
         return true;
     }
 
@@ -592,14 +592,14 @@ namespace dx::editor {
         results.clear();
         std::optional<std::string> contents = files::readFile(file);
         if (!contents) {
-            report("Error, cannot open " + file.string(), true);
+            report("Error, cannot open " + files::utf8String(file), true);
             return nullptr;
         }
         std::string text = std::move(*contents);
-        std::string className = file.stem().string();
-        std::string packageName = iequals(file.parent_path().filename().string(), "Classes") ? file.parent_path().parent_path().filename().string() : std::string("MyLevel");
+        std::string className = files::utf8String(file.stem());
+        std::string packageName = iequals(files::utf8String(file.parent_path().filename()), "Classes") ? files::utf8String(file.parent_path().parent_path().filename()) : std::string("MyLevel");
         if (!validName(packageName) || !validName(className)) {
-            report("Error, invalid package or class name for " + file.string(), true);
+            report("Error, invalid package or class name for " + files::utf8String(file), true);
             return nullptr;
         }
         loadClasses();
@@ -615,7 +615,7 @@ namespace dx::editor {
             if (!compile({ { cls, text } }, false)) {
                 return nullptr;
             }
-            report("Loaded " + cls->pathName() + " from " + file.string(), false);
+            report("Loaded " + cls->pathName() + " from " + files::utf8String(file), false);
             return cls;
         }
         std::map<std::string, UClass*> files;
@@ -626,7 +626,7 @@ namespace dx::editor {
         });
         UClass* cls = packageCompiler.importClass(file, text);
         if (cls) {
-            files[file.string()] = cls;
+            files[files::utf8String(file)] = cls;
         }
         bool compiled = cls && packageCompiler.compile() && (cls->classFlags & CLASS_Compiled);
         if (!compiled) {
@@ -634,11 +634,11 @@ namespace dx::editor {
                 report("Error, superclass " + cls->superClass()->name.str() + " of class " + className + " not found", true);
             }
             destroyArtifacts(firstNew, {}, { package });
-            report("Failure: " + file.string() + " was not loaded", true);
+            report("Failure: " + files::utf8String(file) + " was not loaded", true);
             return nullptr;
         }
         changedClasses.insert(cls);
-        report("Loaded " + cls->pathName() + " from " + file.string(), false);
+        report("Loaded " + cls->pathName() + " from " + files::utf8String(file), false);
         return cls;
     }
 
@@ -726,7 +726,7 @@ namespace dx::editor {
 
     std::filesystem::path ScriptWorkspace::sourcePath(UClass* cls) const
     {
-        return config::userDirectory() / cls->outer->name.str() / "Classes" / (cls->name.str() + ".uc");
+        return config::userDirectory() / dx::files::utf8Path(cls->outer->name.str()) / "Classes" / dx::files::utf8Path(cls->name.str() + ".uc");
     }
 
     const std::vector<CompileMessage>& ScriptWorkspace::messages() const

@@ -1,4 +1,5 @@
 #include "core/profile.h"
+#include "core/files.h"
 
 #include <algorithm>
 #include <chrono>
@@ -620,12 +621,12 @@ namespace dx::profile {
 
     bool writeCsv(const std::string& path, std::string& error)
     {
-        std::filesystem::path file(path);
+        std::filesystem::path file = files::utf8Path(path);
         std::error_code code;
         if (file.has_parent_path()) {
             std::filesystem::create_directories(file.parent_path(), code);
             if (code) {
-                error = "cannot create " + file.parent_path().string() + ": " + code.message();
+                error = "cannot create " + files::utf8String(file.parent_path()) + ": " + code.message();
                 return false;
             }
         }
