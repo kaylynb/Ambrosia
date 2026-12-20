@@ -657,7 +657,9 @@ of the host's memory and no swap, so a run that outgrows it is stopped rather th
 (wslc has no such limit; WSL's own is `memory=` in `.wslconfig`); with Docker Desktop and Podman
 machines that is the less of this machine's memory and their virtual machine's. The asan and tsan
 tests run fewer at once than there are CPU threads, by the memory each needs (about 2 GB and
-5 GB), on the host too; `--jobs N` sets the count. Run one sanitizer build at a time.
+5 GB), on the host too; `--jobs N` sets the count. Every build compiles as many files at once as
+fit in that memory too (1 GB each for asan and tsan, half that for the rest), up to one per CPU
+thread; `CMAKE_BUILD_PARALLEL_LEVEL` sets that count. Run one sanitizer build at a time.
 
 The tsan tests run under `setarch -R`, with address randomisation off: TSan cannot place its
 shadow memory on a kernel with 32 bits of mmap randomisation, such as WSL's, and every test stops

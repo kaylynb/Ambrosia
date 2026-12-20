@@ -20,6 +20,10 @@ const TESTED = [release debug asan tsan]
 # Memory a test of a sanitizer preset takes at most, in GB, which sets how many run at once.
 # tsan's is gameplay_test's peak (5.1 GB); world_test takes 4.4 GB, most others 3.
 const TEST_GB = {asan: 2, tsan: 5}
+# Memory the compiler takes at most for one file, in GB, which sets how many it compiles at once:
+# GCC peaks at 0.8 GB for a sanitizer preset and 0.47 for release.
+const COMPILE_GB = {asan: 1, tsan: 1}
+const COMPILE_GB_OTHERS = 0.5
 # Docker first on Windows, where Docker Desktop is the usual engine and wslc can stop answering;
 # elsewhere wslc is never installed and Podman comes before Docker.
 const WINDOWS_RUNTIMES = [docker wslc podman]
@@ -68,9 +72,10 @@ def "main package" [
     if $container {
         let rt = find-runtime $runtime --skip ["wslc"]
         build-image $rt $DESKTOP_IMAGE "Containerfile"
-        run-in-container $rt $DESKTOP_IMAGE $steps null (runtime-memory $rt) true
+        let memory = runtime-memory $rt
+        run-in-container $rt $DESKTOP_IMAGE $steps null $memory (compile-jobs "release" $memory) true
     } else {
-        with-env (host-env) {
+        with-env (host-env "release") {
             for step in $steps { exec-checked $step }
         }
     }
@@ -208,9 +213,9 @@ def --wrapped "main build" [
             [{tag: $DESKTOP_IMAGE, file: "Containerfile"}]
         }
         for image in $images { build-image $rt $image.tag $image.file }
-        run-in-container $rt ($images | last | get tag) $steps $data $memory ($preset != "switch") $options
+        run-in-container $rt ($images | last | get tag) $steps $data $memory (compile-jobs $preset $memory) ($preset != "switch") $options
     } else {
-        with-env (host-env) {
+        with-env (host-env $preset) {
             for step in $steps { exec-checked $step }
         }
     }
@@ -364,11 +369,22 @@ def game-data [] {
 # How many tests run at once: one per CPU thread, fewer for a sanitizer preset, by the memory
 # each test takes, with three quarters of the machine's memory to share.
 def test-jobs [preset: string, memory: filesize] {
-    let cpus = sys cpu | length
     let per_test = $TEST_GB | get -o $preset
-    if $per_test == null { return $cpus }
-    let fit = ($memory * 0.75 / (1GiB * $per_test)) | math floor | into int
-    [$cpus ([$fit 1] | math max)] | math min
+    if $per_test == null { return (sys cpu | length) }
+    jobs-within $memory $per_test
+}
+
+# How many files compile at once: $CMAKE_BUILD_PARALLEL_LEVEL, else as test-jobs does.
+def compile-jobs [preset: string, memory: filesize] {
+    let given = $env.CMAKE_BUILD_PARALLEL_LEVEL?
+    if $given != null { return ($given | into int) }
+    jobs-within $memory ($COMPILE_GB | get -o $preset | default $COMPILE_GB_OTHERS)
+}
+
+# A job per CPU thread, or as many of `each` GB as three quarters of the memory holds, if fewer.
+def jobs-within [memory: filesize, each: number] {
+    let fit = ($memory * 0.75 / (1GiB * $each)) | math floor | into int
+    [(sys cpu | length) ([$fit 1] | math max)] | math min
 }
 
 # The memory a build and its tests have: this machine's, or the less of it and Podman's or Docker's
@@ -388,10 +404,10 @@ def runtime-memory [rt] {
     [$host ($bytes | into filesize)] | math min
 }
 
-# Ninja and a job per CPU thread on this machine, unless set already; Visual Studio on Windows.
-def host-env [] {
+# Ninja on this machine, unless set already, or Visual Studio on Windows; and the compile jobs.
+def host-env [preset: string] {
     let generator = if $nu.os-info.name == "windows" { {} } else { {CMAKE_GENERATOR: ($env.CMAKE_GENERATOR? | default "Ninja")} }
-    $generator | merge {CMAKE_BUILD_PARALLEL_LEVEL: ($env.CMAKE_BUILD_PARALLEL_LEVEL? | default (sys cpu | length | into string))}
+    $generator | merge {CMAKE_BUILD_PARALLEL_LEVEL: (compile-jobs $preset (sys mem).total | into string)}
 }
 
 # The first container runtime that is installed and answers, in the order docker, wslc, podman on
@@ -437,7 +453,7 @@ def sh-quote [arg: string] {
 # host. The container may use three quarters of the memory, swap included, so a build or test run
 # that outgrows it is stopped instead of the desktop; wslc has no such limit (WSL's own is set in
 # .wslconfig). Compiler output is cached in a volume that outlives the containers.
-def run-in-container [rt: string, image: string, steps: list, data, memory: filesize, ccache: bool, options: list = []] {
+def run-in-container [rt: string, image: string, steps: list, data, memory: filesize, jobs: int, ccache: bool, options: list = []] {
     let windows = $nu.os-info.name == "windows"
     let workdir = if $windows { "/src" } else { $ROOT }
     let user = if $windows or $rt == "wslc" {
@@ -449,7 +465,7 @@ def run-in-container [rt: string, image: string, steps: list, data, memory: file
     }
     mut mounts = ["-v" $"($ROOT):($workdir)"]
     if $ccache { $mounts ++= ["-v" $"($CCACHE_VOLUME):/ccache"] }
-    mut env_args = ["-e" "CMAKE_GENERATOR=Ninja" "-e" $"CMAKE_BUILD_PARALLEL_LEVEL=(sys cpu | length)" "-e" "HOME=/tmp"]
+    mut env_args = ["-e" "CMAKE_GENERATOR=Ninja" "-e" $"CMAKE_BUILD_PARALLEL_LEVEL=($jobs)" "-e" "HOME=/tmp"]
     if $data != null {
         let inside = if ($data | str starts-with $ROOT) {
             $workdir + ($data | str substring ($ROOT | str length).. | str replace --all '\' '/')
