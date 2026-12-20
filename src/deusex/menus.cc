@@ -667,6 +667,18 @@ namespace dx::deusex {
                 lastChoice = nullptr;
             }
         });
+
+        // Grays out a choice's button. The disabled row takes no clicks for its value either,
+        // which keeps its own color: the disabled one is too dark to read on the value's box.
+        // The game's own locked choices, such as the gore level's, look the same.
+        void setChoiceLocked(UObject* choice, bool locked)
+        {
+            for (UObject* part : { script::object(choice, "btnAction"), choice }) {
+                if (auto* window = cast<extension::UWindow>(part)) {
+                    window->setSensitivity(!locked);
+                }
+            }
+        }
     }
 
     void syncResolutionChoice(const std::string& windowState, bool locked, int refreshRate)
@@ -711,12 +723,7 @@ namespace dx::deusex {
             lastChoice = choice;
             lastState = windowState;
         }
-        for (const char* part : { "btnAction", "btnInfo" }) {
-            if (auto* button = cast<extension::UWindow>(script::object(choice, part))) {
-                button->setSensitivity(!locked);
-            }
-        }
-        cast<extension::UWindow>(choice)->setSensitivity(!locked);
+        setChoiceLocked(choice, locked);
     }
 
     void syncAimAssistChoice()
@@ -744,12 +751,7 @@ namespace dx::deusex {
                     vm::Call(info, Name("SetButtonText")).s(*label).run();
                 }
             }
-            assist->setSensitivity(!gyro);
-            for (const char* part : { "btnAction", "btnInfo" }) {
-                if (auto* button = cast<extension::UWindow>(script::object(assist, part))) {
-                    button->setSensitivity(!gyro);
-                }
-            }
+            setChoiceLocked(assist, gyro);
         }
     }
 

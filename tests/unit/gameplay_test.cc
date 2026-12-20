@@ -507,18 +507,24 @@ TEST_CASE("inventory equip and drop follow gamepad focus without making use auto
     releaseWorld(world, "01_NYC_UNATCOIsland");
 }
 
-TEST_CASE("gamepad browsing reaches quickbar slots and clears assignments without dropping items", "[gamepad][data]")
-{
+namespace {
+    // Draws nothing: rendering to it lays the windows out.
     class LayoutCanvas : public dx::Canvas2D {
     public:
+        LayoutCanvas(float width, float height)
+            : canvasWidth(width)
+            , canvasHeight(height)
+        {
+        }
+
         float width() const override
         {
-            return 1280;
+            return canvasWidth;
         }
 
         float height() const override
         {
-            return 800;
+            return canvasHeight;
         }
 
         void setClip(float, float, float, float) override
@@ -540,7 +546,16 @@ TEST_CASE("gamepad browsing reaches quickbar slots and clears assignments withou
         void drawLine(float, float, float, float, dx::LinearColor) override
         {
         }
-    } canvas;
+
+    private:
+        float canvasWidth;
+        float canvasHeight;
+    };
+}
+
+TEST_CASE("gamepad browsing reaches quickbar slots and clears assignments without dropping items", "[gamepad][data]")
+{
+    LayoutCanvas canvas(1280, 800);
 
     std::unique_ptr<dx::World> world = freshWorld("01_NYC_UNATCOIsland");
     dx::UObject* player = world->player();
@@ -1346,7 +1361,20 @@ TEST_CASE("Screen Resolution follows the window between windowed and fullscreen"
     auto sensitive = [choice] {
         return dx::cast<dx::extension::UWindow>(dx::script::object(choice, "btnAction"))->sensitive();
     };
+    auto* value = dx::cast<dx::extension::UWindow>(dx::script::object(choice, "btnInfo"));
+    REQUIRE(value != nullptr);
+    auto valueTakesClicks = [&] {
+        auto* row = dx::cast<dx::extension::UWindow>(choice);
+        float relativeX = 0;
+        float relativeY = 0;
+        auto* root = dx::cast<dx::extension::URootWindow>(dx::extension::rootWindow());
+        return root->findWindowByPoint(row, value->x() + 5, value->y() + 5, relativeX, relativeY) == value;
+    };
     dx::deusex::syncResolutionChoice(current, false, 720);
+    // Give the windows their places, which the clicks need.
+    LayoutCanvas canvas(1280, 720);
+    dx::extension::render(canvas);
+    CHECK(valueTakesClicks());
     CHECK(*dx::script::field<std::string>(frameChoice, "enumText", std::size(dx::settings::frameRates)) == "720");
     CHECK(shown() == "1600x900");
     CHECK(entry(3) == "1920x1080");
@@ -1361,6 +1389,9 @@ TEST_CASE("Screen Resolution follows the window between windowed and fullscreen"
     CHECK(shown() == "2560x1440");
     CHECK(entry(1).empty());
     CHECK_FALSE(sensitive());
+    // The value stays readable, in its usual color, but cannot be clicked.
+    CHECK(value->sensitive());
+    CHECK_FALSE(valueTakesClicks());
 
     // Back in a window, the windowed sizes return with the window's own selected.
     current = "1600x900";
@@ -1379,38 +1410,7 @@ TEST_CASE("Screen Resolution follows the window between windowed and fullscreen"
 
 TEST_CASE("on a slider row the gamepad changes the value with left and right, stopping at the ends, and leaves with up and down", "[gamepad][data]")
 {
-    class LayoutCanvas : public dx::Canvas2D {
-    public:
-        float width() const override
-        {
-            return 1280;
-        }
-
-        float height() const override
-        {
-            return 720;
-        }
-
-        void setClip(float, float, float, float) override
-        {
-        }
-
-        void clearClip() override
-        {
-        }
-
-        void drawTile(dx::UTexture*, float, float, float, float, float, float, float, float, dx::LinearColor, dx::BlendStyle, bool) override
-        {
-        }
-
-        void drawRect(float, float, float, float, dx::LinearColor, dx::BlendStyle) override
-        {
-        }
-
-        void drawLine(float, float, float, float, dx::LinearColor) override
-        {
-        }
-    } canvas;
+    LayoutCanvas canvas(1280, 720);
 
     std::unique_ptr<dx::World> world = freshWorld("01_NYC_UNATCOIsland");
     tick(*world, 5);
