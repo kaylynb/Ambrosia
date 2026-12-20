@@ -47,7 +47,7 @@ namespace dx {
         float textureRate = 0;
         bool ambientOcclusion = false;
         // Draws the light augmentation as a cone from the player's eyes.
-        bool modernFlashlight = false;
+        bool flashlightBeam = false;
     };
 
     // Every object pointer the renderer keeps between calls is a cache entry, so all of them are

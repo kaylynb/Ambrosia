@@ -21,10 +21,10 @@ namespace {
     constexpr int frameWidth = 640;
     constexpr int frameHeight = 480;
 
-    std::vector<uint8_t> render(dx::SceneRenderer& renderer, dx::World& world, const dx::Vector& eye, const dx::Rotator& rotation, bool modernFlashlight = false)
+    std::vector<uint8_t> render(dx::SceneRenderer& renderer, dx::World& world, const dx::Vector& eye, const dx::Rotator& rotation, bool flashlightBeam = false)
     {
         dx::RenderOptions options;
-        options.modernFlashlight = modernFlashlight;
+        options.flashlightBeam = flashlightBeam;
         renderer.setOptions(options);
         renderer.setTime(1.0);
         renderer.beginFrame(frameWidth, frameHeight);
@@ -104,9 +104,9 @@ TEST_CASE("a burning barrel lights the far wall of the Smuggler's basement while
     dx::objects::unloadPackage(dx::Name("02_NYC_Smug"));
 }
 
-TEST_CASE("the modern flashlight lights more of the player's view and leaves other views as they were", "[data]")
+TEST_CASE("the flashlight beam lights more of the player's view and leaves other views as they were", "[data]")
 {
-    dx::test::OffscreenContext gl("modern flashlight", frameWidth, frameHeight);
+    dx::test::OffscreenContext gl("flashlight beam", frameWidth, frameHeight);
     if (!gl.context) {
         SKIP("no OpenGL 3.3 context");
     }
@@ -149,9 +149,9 @@ TEST_CASE("the modern flashlight lights more of the player's view and leaves oth
         return count;
     };
     int original = brighter(render(renderer, world, eye, rotation));
-    int modern = brighter(render(renderer, world, eye, rotation, true));
-    INFO("pixels brightened by the original " << original << ", by the modern flashlight " << modern);
-    CHECK(modern > original * 10);
+    int beam = brighter(render(renderer, world, eye, rotation, true));
+    INFO("pixels brightened by the original " << original << ", by the flashlight beam " << beam);
+    CHECK(beam > original * 10);
 
     dx::Vector elsewhere = eye - forward * 60.0f;
     render(renderer, world, elsewhere, rotation);

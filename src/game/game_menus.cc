@@ -146,7 +146,7 @@ namespace dx::game {
         addSwitchChoice(screen, 4, "MenuChoice_SmoothLighting", "Smooth |&Lighting", "Softens the blocky edges of shadows.", dx::settings::smoothLightmaps);
         addEnumChoice(screen, 5, "MenuChoice_DetailDistance", "|&Detail Distance", "How far away fine texture detail is visible. Normal is the original distance.", dx::settings::detailDistance, { "Normal", "Far", "Very Far" });
         addEnumChoice(screen, 6, "MenuChoice_AmbientOcclusion", "Ambient |&Occlusion", "Adds soft shadows around objects and characters.", dx::settings::ambientOcclusion, { "Off", "On" });
-        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Original is a small spot where you aim. Modern lights what you are facing. Enemies notice both the same.", dx::settings::modernFlashlight, 88, { "Original", "Modern" });
+        addSwitchChoice(screen, 7, "MenuChoice_Flashlight", "Flashli|&ght", "How the Light augmentation looks. Original lights a spot where you aim. Beam also lights the way there. Enemies notice both the same.", dx::settings::flashlightBeam, 88, { "Original", "Beam" });
         if (screen) {
             sizeOptionsScreen(screen->defaultObject, 8);
         }

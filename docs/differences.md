@@ -65,7 +65,7 @@ None of these changes gameplay.
 |---|---|---|
 | `Actor.LastRenderTime` | Set by software span-buffer occlusion | GPU occlusion queries, a frame late; `bDisappear`, AI events and the light augmentation see it a frame late |
 | Conversation lights (`ConLight`) | Pulse on the speakers when brighter lights nearby outrank them | Stay on |
-| Light augmentation (optional, off by default) | A small spot of light where the player aims and a glow around them | Graphics' Flashlight row, Modern (`ModernFlashlight`): a cone of light from the player's eyes instead of the spot. Enemies still notice the spot, which is kept but not drawn. |
+| Light augmentation (optional, off by default) | A small spot of light where the player aims and a glow around them | Graphics' Flashlight row, Beam (`FlashlightBeam`): a beam from the player's eyes that joins the glow to the spot and goes on past it, so what is between is lit too and its length does not change with what they aim at. Enemies still notice the spot, which is kept but not drawn. |
 | Weapon in hand while poisoned, drunk or drugged | Not drawn, as the narrowed view is taken for a scope's | Drawn as usual |
 | Sound while another window is in use | Sound Settings has no choice | Muted; Sound Settings' Mute in Background row (`MuteInBackground`) turns that off |
 | Reverb | SSE or MMX filter by CPU, and EAX hardware reverb | SSE filter only; no EAX |

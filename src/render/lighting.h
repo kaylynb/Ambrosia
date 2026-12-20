@@ -51,7 +51,9 @@ namespace dx {
     int32_t lightIntensity(const PreparedLight& light, const Vector& point, const Vector& normal, float time, int32_t source);
     bool isLightSource(UObject* actor);
 
-    // The light augmentation's beam as a cone from the player's eyes (RenderOptions::modernFlashlight).
+    // The light augmentation's beam from the player's eyes (RenderOptions::flashlightBeam): its two
+    // lights, the glow around the player and the spot where they aim, joined into one that goes on
+    // past whatever they aim at, so it keeps its shape as they look about.
     struct Flashlight {
         Vector location;
         Vector direction;
@@ -60,6 +62,10 @@ namespace dx {
 
     // A little farther than the original, which aims up to 1024 units away, as this fades on the way.
     constexpr float FlashlightRange = 1400.0f;
+    // The beam's radius at the eyes, the glow's, and how much wider it is for each unit along it, as
+    // AugLight's script adds 25 to the spot's for about every 200 it is away.
+    constexpr float FlashlightStartRadius = 125.0f;
+    constexpr float FlashlightWidening = 0.12f;
     // How brightly it lights a point, up to about 1 in the middle of the beam. The surface shader has
     // its own copy (gl_shader.cc).
     float flashlightIllumination(const Flashlight& light, const Vector& point, const Vector& normal);

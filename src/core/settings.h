@@ -228,7 +228,7 @@ namespace dx::settings {
         inline constexpr Int frameRateLimit = integer(video, "FrameRateLimit", 0, { 0, std::size(frameRates) }, Live, AmbrosiaOnly);
         // Off, On. A number, so the 2 or 3 an ini has from when there were levels reads as On.
         inline constexpr Int ambientOcclusion = integer(video, "AmbientOcclusion", 0, { 0, 1 }, Live, AmbrosiaOnly);
-        inline constexpr Bool modernFlashlight = boolean(video, "ModernFlashlight", false, Live, AmbrosiaOnly);
+        inline constexpr Bool flashlightBeam = boolean(video, "FlashlightBeam", false, Live, AmbrosiaOnly);
         // Auto, 1x to 4x.
         inline constexpr Int uiScale = integer(video, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);
         // Small, Medium, Large, X-Large: 0 to 3 steps over the UI scale, for the text of the HUD's

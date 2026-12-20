@@ -80,7 +80,7 @@ namespace dx::game {
         render.detailDistance = detailDistances[dx::settings::get(dx::settings::detailDistance)];
         render.textureRate = dx::settings::get(dx::settings::frameTiming) == 0 ? dx::steadyTextureRate : 0.0f;
         render.ambientOcclusion = dx::settings::get(dx::settings::ambientOcclusion) != 0;
-        render.modernFlashlight = dx::settings::get(dx::settings::modernFlashlight);
+        render.flashlightBeam = dx::settings::get(dx::settings::flashlightBeam);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));
         dx::conversationfont::setTextSize(dx::settings::get(dx::settings::textSize));

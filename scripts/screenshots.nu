@@ -91,9 +91,9 @@ def radial-menu [run: record] {
 
 # The training level's dark room, with its light switch off and no Infolink message about it.
 def flashlight [run: record] {
-    let frames = [[label modern]; [Original False] [Modern True]] | each {|side|
+    let frames = [[label beam]; [Original False] [Beam True]] | each {|side|
         let shot = game $run "00_Training" [
-            "wait 60" "exec AllEnergy" $"($VIDEO) ModernFlashlight ($side.modern)"
+            "wait 60" "exec AllEnergy" $"($VIDEO) FlashlightBeam ($side.beam)"
             "press F12" "release F12" "camera at 4700 520 -140 0 16384" "wait 300"
         ] --name $side.label --options ["--no-mission-script" "--no-triggers"]
         ["(" $shot "-resize" "960x540" ...(label $side.label 34 "+0+12") ")"]

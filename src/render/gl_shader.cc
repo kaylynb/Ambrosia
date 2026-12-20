@@ -109,13 +109,12 @@ vec4 lightmap()
 // As flashlightIllumination in lighting.cc.
 float flashlight(vec3 delta, vec3 normal, vec3 back, float range)
 {
-    float s = min(dot(delta, delta) / (range * range), 1.0);
-    vec3 direction = normalize(delta);
-    float cosine = dot(direction, back);
-    float cone = 0.35 * smoothstep(0.788, 0.927, cosine) + 0.85 * smoothstep(0.927, 0.985, cosine);
-    float near = 0.45 + 0.55 * min(sqrt(s) * 3.5, 1.0);
-    float falloff = near * (1.0 - s) * (1.0 - s) / (1.0 + 1.5 * s);
-    return cone * falloff * (0.35 + 0.65 * abs(dot(direction, normal)));
+    float along = clamp(dot(delta, back), 0.0, range);
+    float across = length(delta - back * along) / (125.0 + 0.12 * along);
+    float near = 0.45 + 0.55 * smoothstep(0.0, 160.0, along);
+    float far = 1.0 - smoothstep(0.6, 1.0, along / range);
+    float facing = 0.7 + 0.3 * abs(dot(normalize(delta), normal));
+    return (1.0 - smoothstep(0.0, 1.0, across)) * near * far * facing;
 }
 vec3 dynamicLight()
 {

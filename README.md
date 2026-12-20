@@ -21,7 +21,7 @@ The original game data is required and is not included.
 - 3D headphone audio (HRTF) on 64-bit Windows and Linux.
 - Many effects are no longer tied to framerate ([texture animations, flickering lights, electrical arcs, etc.](#frame-timing)).
 - [Automatic login and keypad entry](#computers-and-keypads).
-- [Optional modern flashlight](#flashlight).
+- [Optional flashlight beam](#flashlight).
 - [A bunch of fixes](#other-fixes).
 
 ## Game Data
@@ -83,9 +83,10 @@ have a button to enter a code you already know.
 ## Flashlight
 
 **Settings -> Graphics -> Flashlight** can change the light augmentation from
-the original small spot to a wide cone of light. It's off by default.
+the original small spot to a beam that lights the way there too. It's off by
+default.
 
-<img src="docs/images/flashlight.webp" alt="The same dark room lit by the original flashlight, then by the modern one">
+<img src="docs/images/flashlight.webp" alt="The same dark room lit by the original flashlight, then by the beam">
 
 ## Frame timing
 

@@ -564,7 +564,6 @@ namespace dx {
         return appFloor(scaled) & 0xff;
     }
 
-    // Dimmer within 400 units, where with the glow around the player it would wash surfaces out.
     float flashlightIllumination(const Flashlight& light, const Vector& point, const Vector& normal)
     {
         auto smoothstep = [](float low, float high, float value) {
@@ -572,32 +571,24 @@ namespace dx {
             return t * t * (3.0f - 2.0f * t);
         };
         Vector delta = light.location - point;
-        float s = delta.sizeSquared() / (FlashlightRange * FlashlightRange);
-        if (s >= 1.0f) {
-            return 0;
-        }
-        Vector direction = delta.normal();
-        float cosine = -direction.dot(light.direction);
-        float cone = 0.35f * smoothstep(0.788f, 0.927f, cosine) + 0.85f * smoothstep(0.927f, 0.985f, cosine);
-        float near = 0.45f + 0.55f * std::min(std::sqrt(s) * 3.5f, 1.0f);
-        float falloff = near * (1.0f - s) * (1.0f - s) / (1.0f + 1.5f * s);
-        return cone * falloff * (0.35f + 0.65f * std::abs(direction.dot(normal)));
+        float along = std::clamp(-delta.dot(light.direction), 0.0f, FlashlightRange);
+        float across = (delta + light.direction * along).size() / (FlashlightStartRadius + FlashlightWidening * along);
+        // Dimmer within the glow around the player, with which it would wash surfaces out.
+        float near = 0.45f + 0.55f * smoothstep(0.0f, 160.0f, along);
+        float far = 1.0f - smoothstep(0.6f, 1.0f, along / FlashlightRange);
+        // Mostly as bright whichever way a surface faces, so the ground is brightest where the
+        // player looks, as with the original's spot, and not nearer them.
+        float facing = 0.7f + 0.3f * std::abs(delta.normal().dot(normal));
+        return (1.0f - smoothstep(0.0f, 1.0f, across)) * near * far * facing;
     }
 
     bool flashlightReaches(const Flashlight& light, const Vector& center, float radius)
     {
-        // The cone's edge, where flashlightIllumination reaches nothing.
-        constexpr float edgeCosine = 0.788f;
-        constexpr float edgeSine = 0.6157f;
         Vector delta = center - light.location;
-        float lengthSquared = delta.sizeSquared();
-        float reach = FlashlightRange + radius;
-        if (lengthSquared >= reach * reach) {
-            return false;
-        }
-        float along = delta.dot(light.direction);
-        float across = std::sqrt(std::max(lengthSquared - along * along, 0.0f));
-        return across * edgeCosine - along * edgeSine < radius;
+        float along = std::clamp(delta.dot(light.direction), 0.0f, FlashlightRange);
+        // As wide as the beam is at the far side of the sphere.
+        float reach = FlashlightStartRadius + FlashlightWidening * (along + radius) + radius;
+        return (delta - light.direction * along).sizeSquared() < reach * reach;
     }
 
     VolumetricLight prepareVolumetric(const Vector& relativeLocation, uint8_t volumeRadius, float brightness, uint8_t volumeBrightness)

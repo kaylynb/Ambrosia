@@ -48,7 +48,7 @@ namespace dx::settings {
             &vsync.setting,
             &frameRateLimit.setting,
             &ambientOcclusion.setting,
-            &modernFlashlight.setting,
+            &flashlightBeam.setting,
             &uiScale.setting,
             &textSize.setting,
             &centeredConversations.setting,
