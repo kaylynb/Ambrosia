@@ -84,6 +84,7 @@ namespace dx::game {
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));
         dx::conversationfont::setTextSize(dx::settings::get(dx::settings::textSize));
+        dx::conversationfont::setSharp(dx::settings::get(dx::settings::sharpFont));
         if (options.automated()) {
             return;
         }

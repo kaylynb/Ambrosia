@@ -66,6 +66,7 @@ namespace dx::extension {
         NavigationWrap navigationWrap;
         WindowBackdrop windowBackdrop;
         FontPixels fontPixels;
+        SmoothGlyphs smoothGlyphs;
         WindowFont windowFont;
         OverlayDrawer overlayDrawer;
         ButtonHook buttonHook;

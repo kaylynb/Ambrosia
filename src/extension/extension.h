@@ -67,6 +67,24 @@ namespace dx {
         // pixel of the font across, given those per root window unit, which is the usual answer.
         using FontPixels = std::function<int(UObject* font, int scale)>;
 
+        // A character drawn from an outline instead of the font's own pixels, all in framebuffer
+        // pixels: its place in a texture, where that goes from the pen position at the top of
+        // the line, and how far the pen moves on.
+        struct SmoothGlyph {
+            UTexture* texture = nullptr;
+            int u = 0;
+            int v = 0;
+            int width = 0;
+            int height = 0;
+            int left = 0;
+            int top = 0;
+            int advance = 0;
+        };
+
+        // Asked for each character windows measure and draw, with the font's FontPixels; null
+        // leaves the character to the font.
+        using SmoothGlyphs = std::function<const SmoothGlyph*(UObject* font, uint8_t character, int pixels)>;
+
         // Asked when a window is given a font, or its script sets one to draw with; returns the
         // one it is to use.
         using WindowFont = std::function<UObject*(UObject* window, UObject* font)>;
@@ -109,6 +127,7 @@ namespace dx {
         void setNavigationWrap(NavigationWrap wrap);
         void setWindowBackdrop(WindowBackdrop backdrop);
         void setFontPixels(FontPixels pixels);
+        void setSmoothGlyphs(SmoothGlyphs glyphs);
         void setWindowFont(WindowFont choose);
         // Drawn over every window, under the gamepad's focus outline and the cursor: for
         // screens drawn natively over a window of their own, as the controller diagram is.

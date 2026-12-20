@@ -22,6 +22,7 @@ The original game data is required and is not included.
 - Many effects are no longer tied to framerate ([texture animations, flickering lights, electrical arcs, etc.](#frame-timing)).
 - [Automatic login and keypad entry](#computers-and-keypads).
 - [Sharper graphics and a flashlight beam](#graphics), with a button for the original look.
+- Text Size and a sharp, easy to read font for conversations, in **Settings -> Display**.
 - [A bunch of fixes](#other-fixes).
 
 ## Game Data

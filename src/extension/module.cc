@@ -84,6 +84,11 @@ namespace dx::extension {
         state().fontPixels = std::move(pixels);
     }
 
+    void setSmoothGlyphs(SmoothGlyphs glyphs)
+    {
+        state().smoothGlyphs = std::move(glyphs);
+    }
+
     void setWindowFont(WindowFont choose)
     {
         state().windowFont = std::move(choose);

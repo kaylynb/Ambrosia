@@ -297,6 +297,8 @@ namespace dx::settings {
         // speech windows and the label of what the player looks at. Conversations, whose font is
         // larger, take one step less.
         inline constexpr Int textSize = integer(ambrosiaDisplay, "TextSize", 1, { 0, 3 }, NextUse, AmbrosiaOnly);
+        // Roboto for the same text (conversationfont::smoothGlyph) in place of the game's fonts.
+        inline constexpr Bool sharpFont = boolean(ambrosiaDisplay, "SharpFont", false, NextUse, AmbrosiaOnly);
         inline constexpr Bool centeredConversations = boolean(ambrosiaDisplay, "CenteredConversations", true, Live, AmbrosiaOnly);
 
         // The Graphics screen's are a modern look by default, with less of it on the Switch. Its

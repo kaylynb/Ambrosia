@@ -164,7 +164,8 @@ namespace dx::game {
             addEnumChoice(display, 9, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Limits the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
             addEnumChoice(display, 10, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto fits everything on screen. Larger sizes can push long conversations and some menus off it.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
             addEnumChoice(display, 11, "MenuChoice_TextSize", "|&Text Size", "Size of the text in conversations, speech around you and the names of things you look at.", dx::settings::textSize, { "Small", "Medium", "Large", "X-Large" });
-            sizeOptionsScreen(display->defaultObject, 12);
+            addSwitchChoice(display, 12, "MenuChoice_SharpFont", "Conversation Fo|&nt", "Font of conversations, speech around you and the names of things you look at. Sharp is plainer and easier to read.", dx::settings::sharpFont, 88, { "Original", "Sharp" });
+            sizeOptionsScreen(display->defaultObject, 13);
         }
 
         // On Controls, after the game's four rows.

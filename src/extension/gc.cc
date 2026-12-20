@@ -63,6 +63,7 @@ namespace dx::extension {
         struct Glyph {
             UTexture* texture = nullptr;
             const FontCharacter* cell = nullptr;
+            const SmoothGlyph* smooth = nullptr;
             // Framebuffer pixels to a pixel of the font.
             int pixels = 1;
             // In root window units.
@@ -83,6 +84,12 @@ namespace dx::extension {
                 result.pixels = fontPixels(font);
                 result.width = static_cast<float>(glyph->width * result.pixels) / virtualScale();
                 result.height = characterHeight(font, *glyph);
+                if (state().smoothGlyphs) {
+                    result.smooth = state().smoothGlyphs(font, static_cast<uint8_t>(c), result.pixels);
+                    if (result.smooth) {
+                        result.width = static_cast<float>(result.smooth->advance) / virtualScale();
+                    }
+                }
             }
             return result;
         }
@@ -567,6 +574,26 @@ namespace dx::extension {
         measureText(textContext(), destWidth, text, outWidth, outHeight);
     }
 
+    // One texel to a framebuffer pixel.
+    void UGC::drawSmoothGlyph(const SmoothGlyph& glyph, float x, float y, const Color& color)
+    {
+        Canvas2D* canvas = state().canvas;
+        if (!canvas || !glyph.texture || !gc::bDrawEnabled(this)) {
+            return;
+        }
+        float scale = virtualScale();
+        float glyphLeft = std::round(x * scale) + static_cast<float>(glyph.left);
+        float glyphTop = std::round(y * scale) + static_cast<float>(glyph.top);
+        float left = std::max(glyphLeft, std::round(clipLeft * scale));
+        float top = std::max(glyphTop, std::round(clipTop * scale));
+        float right = std::min(glyphLeft + static_cast<float>(glyph.width), std::round(clipRight * scale));
+        float bottom = std::min(glyphTop + static_cast<float>(glyph.height), std::round(clipBottom * scale));
+        if (right <= left || bottom <= top) {
+            return;
+        }
+        canvas->drawTile(glyph.texture, left, top, right - left, bottom - top, static_cast<float>(glyph.u) + left - glyphLeft, static_cast<float>(glyph.v) + top - glyphTop, right - left, bottom - top, toLinear(color), BlendStyle::Alpha, false);
+    }
+
     // A character at a size of its own, placed by the framebuffer pixel, where drawTile keeps to
     // whole units.
     void UGC::drawSizedGlyph(UTexture* texture, const FontCharacter& cell, int pixels, float x, float y, const Color& color)
@@ -596,7 +623,9 @@ namespace dx::extension {
         Glyph glyph = glyphOf(font, c);
         BlendStyle style = textStyle();
         if (glyph.texture && glyph.width > 0 && glyph.height > 0) {
-            if (glyph.pixels != static_cast<int>(virtualScale())) {
+            if (glyph.smooth) {
+                drawSmoothGlyph(*glyph.smooth, x, y, color);
+            } else if (glyph.pixels != static_cast<int>(virtualScale())) {
                 drawSizedGlyph(glyph.texture, *glyph.cell, glyph.pixels, x, y, color);
             } else {
                 drawTile(glyph.texture, std::trunc(x + 0.1f), std::trunc(y + 0.1f), glyph.width, glyph.height, static_cast<float>(glyph.cell->u), static_cast<float>(glyph.cell->v), glyph.width, glyph.height, color, style, false);

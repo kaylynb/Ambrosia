@@ -58,6 +58,7 @@ namespace dx::settings {
             &flashlightBeam.setting,
             &uiScale.setting,
             &textSize.setting,
+            &sharpFont.setting,
             &centeredConversations.setting,
             &originalFrameTiming.setting,
             &repeatMelee.setting,
