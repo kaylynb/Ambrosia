@@ -2,8 +2,10 @@
 #include "test_paths.h"
 #include "core/objects.h"
 #include "core/vm.h"
+#include "deusex/conversation_font.h"
 #include "deusex/deusex.h"
 #include "deusex/script.h"
+#include "deusex/ui.h"
 #include "deusex/startup.h"
 #include "deusex/text_entry.h"
 #include "engine/console.h"
@@ -2013,29 +2015,27 @@ TEST_CASE("A second click only counts as a double-click near the first", "[data]
     CHECK(dx::rootwindow::clickCount(root) == 1);
 }
 
-TEST_CASE("The root window keeps at least 600 virtual rows at 1080p and 4K", "[data]")
+TEST_CASE("The root window keeps at least 540 virtual rows at 1080p, 1440p and 4K", "[data]")
 {
     auto* root = static_cast<dx::extension::UWindow*>(makeRoot());
-    dx::extension::setViewportSize(1920, 1080);
-    layout(1920, 1080);
-    CHECK(root->width() == 1440.0f);
-    CHECK(root->height() == 1080.0f);
-
-    dx::extension::setViewportSize(3840, 2160);
-    layout(3840, 2160);
-    CHECK(root->width() == 960.0f);
-    CHECK(root->height() == 720.0f);
+    for (auto [width, height, rows] : { std::tuple { 1920.0f, 1080.0f, 540.0f }, std::tuple { 2560.0f, 1440.0f, 720.0f }, std::tuple { 3840.0f, 2160.0f, 540.0f }, std::tuple { 1280.0f, 720.0f, 720.0f } }) {
+        INFO(width << "x" << height);
+        dx::extension::setViewportSize(width, height);
+        layout(width, height);
+        CHECK(root->width() == rows * 4 / 3);
+        CHECK(root->height() == rows);
+    }
     dx::extension::setViewportSize(800, 600);
 }
 
-TEST_CASE("A forced UI scale overrides the automatic scale even below 600 virtual rows", "[data]")
+TEST_CASE("A forced UI scale overrides the automatic scale even below 540 virtual rows", "[data]")
 {
     auto* root = static_cast<dx::extension::UWindow*>(makeRoot());
-    dx::extension::setUIScale(2);
+    dx::extension::setUIScale(3);
     dx::extension::setViewportSize(1920, 1080);
     layout(1920, 1080);
-    CHECK(root->width() == 720.0f);
-    CHECK(root->height() == 540.0f);
+    CHECK(root->width() == 480.0f);
+    CHECK(root->height() == 360.0f);
 
     dx::extension::setUIScale(1);
     dx::extension::setViewportSize(3840, 2160);
@@ -2080,6 +2080,63 @@ TEST_CASE("Conversation letterbox bars cover an ultrawide screen while the conve
     dx::extension::setViewportSize(800, 600);
 }
 
+TEST_CASE("the HUD's speech windows wrap their text and grow with its size, and the rest of the HUD keeps its own", "[data]")
+{
+    auto* root = makeRoot("DeusEx.DeusExRootWindow");
+    voidCall(root, "DestroyAllChildren");
+    dx::test::atTestEnd([] {
+        dx::conversationfont::setTextSize(0);
+        dx::extension::setFontPixels(nullptr);
+        dx::extension::setWindowFont(nullptr);
+        dx::extension::setUIScale(0);
+        dx::extension::setViewportSize(800, 600);
+    });
+    dx::extension::setFontPixels(dx::conversationfont::pixels);
+    dx::extension::setWindowFont(dx::conversationfont::windowFont);
+    dx::extension::setUIScale(2);
+    dx::UObject* small = dx::ui::font("DeusExUI.FontMenuSmall_DS");
+    auto* other = newChild(root, "Extension.TextWindow");
+    dx::vm::Call(other, dx::Name("SetFont")).obj(small).run();
+    CHECK(dx::window::normalFont(other) == small);
+
+    // The selection label's script sets the font on the GC as it draws, beside bars of 50 units.
+    auto* label = newChild(root, "DeusEx.FrobDisplayWindow");
+    dx::conversationfont::setTextSize(2);
+    dx::UObject* labelFont = dx::conversationfont::windowFont(label, small);
+    CHECK(labelFont != small);
+    CHECK(dx::conversationfont::pixels(labelFont, 2) == 4);
+    CHECK(*dx::script::field<float>(label, "barLength") == 100.0f);
+
+    auto preferredHeight = [](dx::UObject* window, float width) {
+        dx::vm::Call call(window, dx::Name("QueryPreferredHeight"));
+        call.f(width).run();
+        return *reinterpret_cast<float*>(call.returnValue());
+    };
+    const std::string line = "Keep your eyes open near the docks and report anything that looks out of place before the next patrol comes by.";
+    for (const char* name : { "DeusEx.HUDConWindowFirst", "DeusEx.HUDBarkDisplay" }) {
+        INFO(name);
+        auto* panel = newChild(root, name);
+        // As the two scripts make the window of a line of speech.
+        auto* holder = dx::script::object(panel, "lowerConWindow");
+        if (!holder) {
+            holder = newChild(dx::script::object(panel, "winBarks"), "DeusEx.HUDBarkDisplayItem");
+        }
+        auto* speech = newChild(holder, "Extension.TextWindow");
+        dx::vm::Call(speech, dx::Name("SetFont")).obj(small).run();
+        dx::vm::Call(speech, dx::Name("SetText")).s(line).run();
+        CHECK(dx::window::normalFont(speech) != small);
+
+        dx::conversationfont::setTextSize(0);
+        float one = preferredHeight(speech, 5000);
+        float wrapped = preferredHeight(speech, 300);
+        CHECK(wrapped > one);
+        dx::conversationfont::setTextSize(2);
+        CHECK(preferredHeight(speech, 5000) > one);
+        // Twice the size takes about twice the lines, each twice as tall.
+        CHECK(preferredHeight(speech, 300) > wrapped * 3);
+    }
+}
+
 TEST_CASE("conversation choices wrap, scroll to focus and revert in the open conversation", "[data]")
 {
     auto* root = makeRoot("DeusEx.DeusExRootWindow");
@@ -2111,7 +2168,8 @@ TEST_CASE("conversation choices wrap, scroll to focus and revert in the open con
                                                   "they don't know anything about any of the things we take for granted.  A "
                                                   "gun is as much a part of their world as a car is to us, and a fire is as "
                                                   "mysterious as the sun.  They can learn, but slowly, and they can't be "
-                                                  "trusted with anything we depend on.").run();
+                                                  "trusted with anything we depend on.")
+        .run();
     layout(3840, 2160);
     CHECK(line->height() > shortHeight);
     CHECK(line->width() <= panel->width() - 12);
@@ -2170,8 +2228,7 @@ TEST_CASE("conversation choices wrap, scroll to focus and revert in the open con
     float barBottom = (panelY + panel->height()) * scale;
     bool scrollbar = false;
     for (const RecordedRect& rect : frame.rectangles) {
-        if (std::abs(rect.x - barX) <= 1.5f * scale && rect.w <= 4.0f * scale && rect.h >= 8.0f * scale &&
-            rect.y >= barTop && rect.y + rect.h <= barBottom) {
+        if (std::abs(rect.x - barX) <= 1.5f * scale && rect.w <= 4.0f * scale && rect.h >= 8.0f * scale && rect.y >= barTop && rect.y + rect.h <= barBottom) {
             scrollbar = true;
             break;
         }

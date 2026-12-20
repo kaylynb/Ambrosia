@@ -88,26 +88,7 @@ namespace dx::game {
         render.modernFlashlight = dx::settings::get(dx::settings::modernFlashlight);
         renderer->setOptions(render);
         dx::extension::setUIScale(dx::settings::get(dx::settings::uiScale));
-        int size = settings::get(settings::conversationTextSize);
-        bool large = size == 0 ? frameWidth > 800 : size == 2;
-        bool sharp = settings::get(settings::sharpConversationFont);
-        if (std::pair face { large, sharp }; face != appliedConversationFont) {
-            dx::extension::setSmoothGlyphs(sharp ? dx::extension::SmoothGlyphs(dx::conversationfont::glyph) : nullptr);
-            // ConPlay is spawned for each conversation. Its original resolution test
-            // falls back to the small font at 1280 and above. Both slots should use
-            // the chosen face so speech, names and replies measure what they draw.
-            if (UClass* cls = objects::findClass("DeusEx.ConPlay")) {
-                for (int i = 0; i < 2; i++) {
-                    if (auto* speech = script::field<UObject*>(cls->defaultObject, "ConversationSpeechFonts", i)) {
-                        *speech = ui::font(large ? "DeusExUI.FontConversationLarge" : "DeusExUI.FontConversation");
-                    }
-                    if (auto* name = script::field<UObject*>(cls->defaultObject, "ConversationNameFonts", i)) {
-                        *name = ui::font(large ? "DeusExUI.FontConversationLargeBold" : "DeusExUI.FontConversationBold");
-                    }
-                }
-            }
-            appliedConversationFont = face;
-        }
+        dx::conversationfont::setTextSize(dx::settings::get(dx::settings::textSize));
         if (options.automated()) {
             return;
         }

@@ -27,7 +27,8 @@ namespace dx::extension {
         if (state().uiScale > 0) {
             return static_cast<float>(state().uiScale);
         }
-        return std::max(std::floor(fittedHeight() / 600.0f), 1.0f);
+        // The least height every screen fits in with room to spare: 2x at 1080p, 4x at 2160p.
+        return std::max(std::floor(fittedHeight() / 540.0f), 1.0f);
     }
 
     float virtualHeight()
@@ -135,6 +136,17 @@ namespace dx::extension {
         return static_cast<float>(tex->height());
     }
 
+    int fontPixels(UFont* font)
+    {
+        int scale = static_cast<int>(virtualScale());
+        return state().fontPixels ? state().fontPixels(font, scale) : scale;
+    }
+
+    float characterHeight(UFont* font, const FontCharacter& character)
+    {
+        return std::ceil(static_cast<float>(character.height * fontPixels(font)) / virtualScale());
+    }
+
     float fontHeight(UObject* font)
     {
         UFont* value = cast<UFont>(font);
@@ -143,7 +155,7 @@ namespace dx::extension {
         }
         objects::ensureLoaded(value);
         const FontCharacter* glyph = value->glyph(static_cast<uint8_t>('X'), nullptr);
-        return glyph ? static_cast<float>(glyph->height) : 0;
+        return glyph ? characterHeight(value, *glyph) : 0;
     }
 
     // XGC::GetFontHeight: the taller of the normal and
@@ -159,7 +171,7 @@ namespace dx::extension {
             objects::ensureLoaded(value);
             const FontCharacter* glyph = value->glyph(static_cast<uint8_t>(' '), nullptr);
             if (glyph) {
-                height = std::max(height, static_cast<float>(glyph->height));
+                height = std::max(height, characterHeight(value, *glyph));
             }
         }
         return height;

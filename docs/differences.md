@@ -49,6 +49,7 @@ None of these changes gameplay.
 | Sliders | Page repeatedly while the track is held | Page once, take the mouse wheel, drag the thumb from its center |
 | Layout | Immediate | Once a frame, so script reads of `x`, `y`, `width` or `height` right after a change see the old values (delays `CreditsScrollWindow`'s end check by a frame) |
 | Conversations | Speech and replies start at the left edge of the lower letterbox, with no scrolling | Speech is centered as a short line or a limited-width column; replies share a left edge in a centered column, and the letterbox scrolls, with a slim scrollbar, to keep the focused reply visible without moving the 3D view. `CenteredConversations=False` in the video section, or `set ini:Engine.Engine.ViewportManager CenteredConversations False` in the console, restores the original layout |
+| Conversation text | The small font, or a separate large one at resolutions from 800x600 up to 1280x960 | Always the small font, enlarged by whole pixels. **Text Size** on the Display screen enlarges it, speech shown over the game and the selection label over the UI scale |
 | Right-click in lists | Doesn't select | Selects rows |
 | Default keys | 2000's layout | Modern layout; keys imported from the original are kept until Restore Defaults |
 | Console line (console, `Say`) | Typed only | Ctrl+V pastes the system clipboard as one line: line breaks and tabs become spaces, `~` and `` ` `` are dropped |

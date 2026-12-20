@@ -16,6 +16,7 @@
 #include "debugui/memory_tool.h"
 #include "debugui/performance_tool.h"
 #include "debugui/render_tool.h"
+#include "deusex/conversation_font.h"
 #include "deusex/deusex.h"
 #include "deusex/game_state.h"
 #include "deusex/gamepad_layout.h"
@@ -352,6 +353,7 @@ namespace dx::game {
         });
         DX_GPU_CONTEXT();
         loadDeusExClasses();
+        dx::conversationfont::install();
         // Before the menu changes: the Gamepad screen takes rows it makes.
         dx::padlayout::install();
         addFieldOfViewChoice();

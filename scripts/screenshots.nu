@@ -8,7 +8,7 @@
 const ROOT = path self ..
 const IMAGES = $ROOT | path join "docs" "images"
 # ImageMagick reads a backslash in a font's path as an escape.
-const FONT = $ROOT | path join "assets" "fonts" "Share-Bold.ttf" | str replace --all '\' '/'
+const FONT = $ROOT | path join "vendor" "imgui" "misc" "fonts" "Roboto-Medium.ttf" | str replace --all '\' '/'
 const VIDEO = "exec set ini:Engine.Engine.ViewportManager"
 # The belt and layout pictures: Liberty Island's dock, looking at the statue and the city.
 const ISLAND = "01_NYC_UNATCOIsland"

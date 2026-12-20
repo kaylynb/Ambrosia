@@ -231,9 +231,10 @@ namespace dx::settings {
         inline constexpr Bool modernFlashlight = boolean(video, "ModernFlashlight", false, Live, AmbrosiaOnly);
         // Auto, 1x to 4x.
         inline constexpr Int uiScale = integer(video, "UIScale", 0, { 0, 4 }, Live, AmbrosiaOnly);
-        // Auto, Small, Large.
-        inline constexpr Int conversationTextSize = integer(video, "ConversationTextSize", 0, { 0, 2 }, NextUse, AmbrosiaOnly);
-        inline constexpr Bool sharpConversationFont = boolean(video, "SharpConversationFont", false, NextUse, AmbrosiaOnly);
+        // Small, Medium, Large, X-Large: 0 to 3 steps over the UI scale, for the text of the HUD's
+        // speech windows and the label of what the player looks at. Conversations, whose font is
+        // larger, take one step less.
+        inline constexpr Int textSize = integer(video, "TextSize", 1, { 0, 3 }, NextUse, AmbrosiaOnly);
         inline constexpr Bool centeredConversations = boolean(video, "CenteredConversations", true, Live, AmbrosiaOnly);
         // Steady, Original.
         inline constexpr Int frameTiming = integer(video, "FrameTiming", 0, { 0, 1 }, Live, AmbrosiaOnly);

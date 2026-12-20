@@ -16,6 +16,7 @@
 namespace dx {
     class UTexture;
     class UFont;
+    struct FontCharacter;
 }
 
 namespace dx::extension {
@@ -64,7 +65,8 @@ namespace dx::extension {
         NavigationSkip ownFocusLook;
         NavigationWrap navigationWrap;
         WindowBackdrop windowBackdrop;
-        SmoothGlyphs smoothGlyphs;
+        FontPixels fontPixels;
+        WindowFont windowFont;
         OverlayDrawer overlayDrawer;
         ButtonHook buttonHook;
         MouseReleaseHook mouseReleaseHook;
@@ -102,6 +104,11 @@ namespace dx::extension {
     LinearColor toLinear(const Color& color);
     float textureWidth(UObject* texture);
     float textureHeight(UObject* texture);
+    // Framebuffer pixels to a pixel of the font.
+    int fontPixels(UFont* font);
+    // A character's height at the font's size, in whole root window units so that lines stay on
+    // the pixel grid.
+    float characterHeight(UFont* font, const FontCharacter& character);
     float fontHeight(UObject* font);
     float lineFontHeight(UObject* normalFont, UObject* boldFont);
     void playSound(UWindow* window, UObject* sound, float volume, float pitch);

@@ -160,9 +160,8 @@ namespace dx::game {
             addEnumChoice(display, 8, "MenuChoice_VSync", "|&Vertical Sync", "Waits for the display refresh. Adaptive skips the wait when a frame is late.", dx::settings::vsync, { "Off", "On", "Adaptive" });
             addEnumChoice(display, 9, "MenuChoice_FrameRateLimit", "Frame Rate L|&imit", "Caps the frame rate to save power and reduce heat.", dx::settings::frameRateLimit, { "Off" });
             addEnumChoice(display, 10, "MenuChoice_UIScale", "|&UI Scale", "Size of menus and the HUD. Auto keeps the whole interface on screen. Larger scales can push long conversations and some menus off the screen.", dx::settings::uiScale, { "Auto", "1x", "2x", "3x", "4x" });
-            addEnumChoice(display, 11, "MenuChoice_ConversationTextSize", "|&Conversation Text", "Size of speech, names and replies within the scaled UI. Applies to the next conversation.", dx::settings::conversationTextSize, { "Auto", "Small", "Large" });
-            addSwitchChoice(display, 12, "MenuChoice_ConversationFont", "Conversation Fo|&nt", "Font of speech, names and replies. Sharp is drawn at the full screen resolution. Applies to the next conversation.", dx::settings::sharpConversationFont, 88, { "Original", "Sharp" });
-            sizeOptionsScreen(display->defaultObject, 13);
+            addEnumChoice(display, 11, "MenuChoice_TextSize", "|&Text Size", "Size of conversations, what people say around you and the name of what you look at.", dx::settings::textSize, { "Small", "Medium", "Large", "X-Large" });
+            sizeOptionsScreen(display->defaultObject, 12);
         }
 
         // On Controls, after the game's four rows.

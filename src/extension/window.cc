@@ -398,6 +398,9 @@ namespace dx::extension {
 
     void UWindow::setFont(UObject* font)
     {
+        if (state().windowFont) {
+            font = state().windowFont(this, font);
+        }
         window::normalFont(this) = font;
         window::boldFont(this) = font;
     }

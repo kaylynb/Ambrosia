@@ -79,9 +79,14 @@ namespace dx::extension {
         state().windowBackdrop = std::move(backdrop);
     }
 
-    void setSmoothGlyphs(SmoothGlyphs glyphs)
+    void setFontPixels(FontPixels pixels)
     {
-        state().smoothGlyphs = std::move(glyphs);
+        state().fontPixels = std::move(pixels);
+    }
+
+    void setWindowFont(WindowFont choose)
+    {
+        state().windowFont = std::move(choose);
     }
 
     void setOverlayDrawer(OverlayDrawer drawer)
