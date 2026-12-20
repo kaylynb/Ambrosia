@@ -62,6 +62,7 @@ Gamepad options are in **Settings -> Gamepad**:
 - Button prompts (Xbox, PlayStation, Switch). Defaults to auto detect.
 - Auto pause on disconnect.
 - Aim Assist.
+- Turn Boost: the view turns faster while the Look stick is held all the way over (`GamepadTurnBoost` in `DeusEx.ini`, 0 to 10; 5 doubles the speed and 0 turns it off).
 - Remapping (Only via config file for now) with in-game layout UI.
 - Quickslots mapped to d-pad.
 - Radial menus to select items and augs, change ammo, and configure quickslots.

@@ -798,8 +798,10 @@ namespace dx::game {
         gamepad::Stick look;
         float lean = 0;
         if (menu || radial != Radial::None) {
-            // A flick held into a menu or radial starts afresh after it.
+            // A flick held into a menu or radial starts afresh after it, and so does the rim's
+            // extra turn.
             pad.flick.reset();
+            pad.boost.reset();
         }
         if (menu) {
             // How far an action's trigger is pulled, past the play at its rest.
@@ -831,10 +833,15 @@ namespace dx::game {
             float flickTurn = 0;
             if (flicking()) {
                 flickTurn = pad.flick.update(lookStick.x, lookStick.y, timerDelta);
+                pad.boost.reset();
             } else {
                 pad.flick.reset();
                 look = gamepad::shapeStick(lookStick.x, lookStick.y, sticks.lookDeadZone, sticks.lookCurve, sticks.lookOuterZone);
-                look.x *= sticks.lookSpeed;
+                // The stick's travel past its dead zone, whatever the curve makes of it.
+                gamepad::Stick travel = gamepad::shapeStick(lookStick.x, lookStick.y, sticks.lookDeadZone, 1.0f, sticks.lookOuterZone);
+                float boost = pad.boost.update(std::hypot(travel.x, travel.y), timerDelta);
+                // Only the turn left and right: looking up and down has no far way to go.
+                look.x *= sticks.lookSpeed * (1.0f + sticks.turnBoost * boost);
                 look.y *= sticks.lookSpeed;
             }
             lean = updateHolds(moveStick.x, timerDelta);

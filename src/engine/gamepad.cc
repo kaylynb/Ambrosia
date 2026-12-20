@@ -551,6 +551,19 @@ namespace dx {
             *this = {};
         }
 
+        float TurnBoost::update(float travel, float seconds)
+        {
+            held = travel >= (held ? release : rim);
+            ramp = held ? std::min(1.0f, ramp + std::max(seconds, 0.0f) / rampSeconds) : 0.0f;
+            // Eased in, so the turn gathers speed rather than jumping to it.
+            return ramp * ramp * (3.0f - 2.0f * ramp);
+        }
+
+        void TurnBoost::reset()
+        {
+            *this = {};
+        }
+
         bool triggerHeld(float value, bool wasHeld)
         {
             return wasHeld ? value > 0.3f : value > 0.5f;

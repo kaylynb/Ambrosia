@@ -67,6 +67,7 @@ namespace dx::game {
             .lookOuterZone = dx::settings::get(dx::settings::gamepadLookOuterZone),
             .lookCurve = dx::settings::get(dx::settings::gamepadLookCurve),
             .lookSpeed = static_cast<float>(dx::settings::get(dx::settings::gamepadLookSpeed)) / 5.0f,
+            .turnBoost = static_cast<float>(dx::settings::get(dx::settings::gamepadTurnBoost)) / 5.0f,
             .flickStick = dx::settings::get(dx::settings::gamepadFlickStick),
         });
         pad.setGyro(dx::settings::get(dx::settings::gamepadGyro), static_cast<float>(dx::settings::get(dx::settings::gamepadGyroSensitivity)), static_cast<dx::gyro::Space>(dx::settings::get(dx::settings::gamepadGyroSpace)));

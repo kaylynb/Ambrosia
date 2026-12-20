@@ -79,6 +79,9 @@ namespace dx::game {
             float lookOuterZone = 1.0f;
             float lookCurve = 2.0f;
             float lookSpeed = 1.0f;
+            // How much of its speed the Look stick's turn gains at the rim (gamepad::TurnBoost):
+            // 1 doubles it, 0 is none.
+            float turnBoost = 1.0f;
             bool flickStick = false;
         };
 
@@ -227,6 +230,7 @@ namespace dx::game {
             // The drift taken off each reading.
             gyro::Turn drift;
             gamepad::FlickStick flick;
+            gamepad::TurnBoost boost;
         };
 
         PadState pad;

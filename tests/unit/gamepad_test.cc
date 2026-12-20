@@ -170,6 +170,43 @@ TEST_CASE("crossing the back of the rim turns the short way", "[gamepad]")
     CHECK(std::abs(step) < pi * 0.1f);
 }
 
+TEST_CASE("the Look stick's turn speeds up while it is held at the rim", "[gamepad]")
+{
+    dx::gamepad::TurnBoost boost;
+    // Short of the rim there is none, however long it is held.
+    for (int i = 0; i < 60; i++) {
+        CHECK(boost.update(0.9f, 1.0f / 60.0f) == 0.0f);
+    }
+    // At the rim it eases in over rampSeconds, never backwards, and then stays.
+    float last = 0;
+    float halfway = 0;
+    int frames = static_cast<int>(dx::gamepad::TurnBoost::rampSeconds * 60.0f) + 2;
+    for (int i = 0; i < frames; i++) {
+        float now = boost.update(1.0f, 1.0f / 60.0f);
+        CHECK(now >= last);
+        last = now;
+        if (i == frames / 2 - 1) {
+            halfway = now;
+        }
+    }
+    CHECK(halfway > 0.2f);
+    CHECK(halfway < 0.8f);
+    CHECK(last == 1.0f);
+    CHECK(boost.update(1.0f, 1.0f) == 1.0f);
+    // A stick that wavers just inside the rim keeps it; one that comes off loses it at once,
+    // and has to ramp again.
+    CHECK(boost.update(0.92f, 1.0f / 60.0f) == 1.0f);
+    CHECK(boost.update(0.85f, 1.0f / 60.0f) == 0.0f);
+    CHECK(boost.update(0.92f, 1.0f / 60.0f) == 0.0f);
+    float again = boost.update(1.0f, 1.0f / 60.0f);
+    CHECK(again > 0.0f);
+    CHECK(again < 0.1f);
+    // A stalled frame's time counts for nothing going backwards.
+    CHECK(boost.update(1.0f, -1.0f) == again);
+    boost.reset();
+    CHECK(boost.update(0.0f, 0.1f) == 0.0f);
+}
+
 TEST_CASE("the remapping layout reads the ini's button names", "[gamepad]")
 {
     using namespace dx::gamepad;

@@ -60,6 +60,7 @@ namespace dx::settings {
             &gamepadGyroSpace.setting,
             &gamepadGyroSensitivity.setting,
             &gamepadLookSpeed.setting,
+            &gamepadTurnBoost.setting,
             &gamepadMoveDeadZone.setting,
             &gamepadMoveOuterZone.setting,
             &gamepadLookDeadZone.setting,

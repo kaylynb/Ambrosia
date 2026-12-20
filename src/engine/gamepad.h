@@ -266,6 +266,29 @@ namespace dx {
             float changeInterval = 0;
         };
 
+        // Extra turn speed at the rim, as console shooters have it: the Look stick turns at its
+        // own speed across its travel, and once it is held all the way over the turn left and
+        // right speeds up over rampSeconds. That leaves a speed slow enough to aim with and
+        // still turns the player round quickly. Coming back off the rim drops it at once, so a
+        // turn stops where the stick says.
+        class TurnBoost {
+        public:
+            // How far out the stick's travel (0 to 1, past its dead zone) must be, and how far
+            // back it may come before the boost lets go.
+            static constexpr float rim = 0.95f;
+            static constexpr float release = 0.9f;
+            static constexpr float rampSeconds = 0.35f;
+
+            // The stick's travel for a tick of `seconds`. Returns how much of the boost is in,
+            // 0 to 1.
+            float update(float travel, float seconds);
+            void reset();
+
+        private:
+            bool held = false;
+            float ramp = 0;
+        };
+
         // Trigger to button with hysteresis so a half-held trigger does not chatter.
         bool triggerHeld(float value, bool wasHeld);
     }

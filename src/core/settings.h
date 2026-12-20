@@ -254,6 +254,10 @@ namespace dx::settings {
         // How fast the Look stick turns the view, 1 to 10; 5 is the speed it always had, and
         // each step is a fifth of it.
         inline constexpr Int gamepadLookSpeed = integer(video, "GamepadLookSpeed", 5, { 1, 10 }, Live, AmbrosiaOnly);
+        // How much faster the Look stick turns left and right once it is held at its rim
+        // (gamepad::TurnBoost), in fifths of its speed: 5 doubles it, 0 is off. Set in the ini
+        // only: no screen has a row for it.
+        inline constexpr Int gamepadTurnBoost = integer(video, "GamepadTurnBoost", 5, { 0, 10 }, Live, AmbrosiaOnly);
         // Stick tuning, in the ini only. A dead zone is how far a stick moves before it counts,
         // the outer zone how far it must go to count as all the way, both as a part of its
         // travel; the curve raises the Look stick's push to that power, so a light push aims
