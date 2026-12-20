@@ -86,6 +86,12 @@ order, and take the first that holds `System/DeusEx.u`:
 - a `game-data` directory in each folder above it, up to the root, so a build in
   `build/<preset>/bin` finds `game-data` in the repo root
 
+When none has it, the game and the editor ask for the folder on screen, except in a hidden or
+automated run or with standard error redirected, which log the error and exit with 1. A development
+build (`AMBROSIA_DEV_BUILD`, the default) uses the chosen folder for that run only; a packaged one
+remembers it in `Ambrosia.ini` in the user data directory and looks there after
+`DEUSEX_GAME_DATA`.
+
 That keeps a build directory working when the checkout is mounted at another path, as in a
 container.
 

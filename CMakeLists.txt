@@ -164,13 +164,15 @@ else()
     set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
     # Parts of SDL the programs do not use: they draw with OpenGL through glad (ImGui's SDL backend
-    # only keeps an SDL_Renderer pointer), and use no camera, file dialog, tray, battery, haptics,
+    # only keeps an SDL_Renderer pointer), and use no camera, tray, battery, haptics,
     # sensors (a gamepad's gyro comes through the joystick drivers), asynchronous file reads or
     # KMS/DRM output. FriBidi and libthai only lay out text in SDL's own X11 message boxes.
-    foreach(option SDL_RENDER SDL_GPU SDL_VULKAN SDL_OPENGLES SDL_CAMERA SDL_DIALOG SDL_TRAY SDL_POWER
+    foreach(option SDL_RENDER SDL_GPU SDL_VULKAN SDL_OPENGLES SDL_CAMERA SDL_TRAY SDL_POWER
             SDL_HAPTIC SDL_SENSOR SDL_LIBURING SDL_KMSDRM SDL_FRIBIDI SDL_LIBTHAI)
         set(${option} OFF CACHE BOOL "" FORCE)
     endforeach()
+    # The folder dialog of the screen that asks for the game files (debugui/game_folder_screen.cc).
+    set(SDL_DIALOG ON CACHE BOOL "" FORCE)
     add_subdirectory(${CMAKE_SOURCE_DIR}/vendor/SDL3-3.4.20 SYSTEM)
 endif()
 

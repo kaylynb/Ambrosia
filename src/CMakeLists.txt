@@ -77,6 +77,10 @@ function(dx_program_icon target name)
   target_sources(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${name}_window_icon.cc)
   if(WIN32)
     target_sources(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/${name}.rc)
+    # MSVC's linker merges it with its own; MinGW takes it from the .rc.
+    if(MSVC)
+      target_sources(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/windows.manifest)
+    endif()
   endif()
 endfunction()
 

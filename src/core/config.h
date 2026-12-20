@@ -39,8 +39,16 @@ namespace dx {
     };
 
     namespace config {
-        // The first of platform::gameDataCandidates that holds System/DeusEx.u, or an empty path.
+        // The folder given to chooseGameRoot in this run, if any, or else the first of
+        // platform::gameDataCandidates that holds System/DeusEx.u, or an empty path.
         std::filesystem::path findGameRoot();
+        // Takes the Deus Ex folder the player chose (gamefolder::check) for this run and, where
+        // platform::remembersGameFolder, for later ones too.
+        void chooseGameRoot(const std::filesystem::path& root);
+        // Ambrosia.ini in the user directory, for the settings needed before the game is found,
+        // such as the chosen folder. Every other setting goes in DeusEx.ini or User.ini, which are
+        // first made from the game's own and so cannot be written before then.
+        std::filesystem::path startupFile();
         std::filesystem::path userDirectory();
         void initialize(const std::filesystem::path& systemDirectory);
         // The keyboard and mouse's default bindings, as [Engine.Input] keeps them. A key not here

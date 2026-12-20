@@ -7,6 +7,11 @@ namespace dx::platform {
         return { "sdmc:/switch/ambrosia/game-data" };
     }
 
+    bool remembersGameFolder()
+    {
+        return false;
+    }
+
     std::filesystem::path userDataDirectory()
     {
         return "sdmc:/switch/ambrosia/user";

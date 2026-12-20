@@ -28,12 +28,16 @@ The original game data is required and is not included.
 
 Game data is searched for in this order:
 - `DEUSEX_GAME_DATA` environment variable.
+- The folder you chose when Ambrosia last asked for it (see below).
 - `game-data` directory next to executable.
 - Windows: `%LOCALAPPDATA%\Ambrosia\game-data`, then `%PROGRAMDATA%\Ambrosia\game-data`
 - Linux: `$XDG_DATA_HOME/ambrosia/game-data` (`~/.local/share/ambrosia/game-data` when
   unset), then `ambrosia/game-data` in each folder of `$XDG_DATA_DIRS`.
   (`/usr/local/share` and `/usr/share` when unset).
 - Deus Ex in each Steam library (`steamapps/common/Deus Ex`).
+
+If it isn't in any of these, Ambrosia asks for your Deus Ex folder when it starts and remembers
+it in `Ambrosia.ini`, next to your other settings.
 
 The game data directory is never modified by Ambrosia.
 

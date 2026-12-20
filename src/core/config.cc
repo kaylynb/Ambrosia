@@ -1,6 +1,7 @@
 #include "core/config.h"
 
 #include "core/files.h"
+#include "core/game_folder.h"
 #include "core/log.h"
 #include "core/objects.h"
 #include "core/package.h"
@@ -264,10 +265,30 @@ namespace dx {
     }
 
     namespace config {
+        namespace {
+            // The folder chosen in this run, and the mutex it and findGameRoot's log line are
+            // read and written under.
+            struct ChosenRoot {
+                std::mutex mutex;
+                std::filesystem::path root;
+            };
+
+            ChosenRoot& chosenRoot()
+            {
+                static ChosenRoot instance;
+                return instance;
+            }
+        }
+
         std::filesystem::path findGameRoot()
         {
+            std::lock_guard lock(chosenRoot().mutex);
+            std::vector<std::filesystem::path> candidates = platform::gameDataCandidates();
+            if (!chosenRoot().root.empty()) {
+                candidates.insert(candidates.begin(), chosenRoot().root);
+            }
             std::filesystem::path found;
-            for (const std::filesystem::path& candidate : platform::gameDataCandidates()) {
+            for (const std::filesystem::path& candidate : candidates) {
                 std::error_code error;
                 if (std::filesystem::is_regular_file(candidate / "System" / "DeusEx.u", error)) {
                     found = candidate;
@@ -275,14 +296,28 @@ namespace dx {
                 }
             }
             // Said once per folder, so the log shows which copy of the game was read.
-            static std::mutex mutex;
             static std::filesystem::path said;
-            std::lock_guard lock(mutex);
             if (!found.empty() && found != said) {
                 said = found;
-                log::info("Config", "game data: {}", found.string());
+                log::info("Config", "game data: {}", files::utf8String(found));
             }
             return found;
+        }
+
+        void chooseGameRoot(const std::filesystem::path& root)
+        {
+            {
+                std::lock_guard lock(chosenRoot().mutex);
+                chosenRoot().root = root;
+            }
+            if (platform::remembersGameFolder() && !gamefolder::write(startupFile(), root)) {
+                log::warn("Config", "cannot write {}, so the game folder will be asked for again", files::utf8String(startupFile()));
+            }
+        }
+
+        std::filesystem::path startupFile()
+        {
+            return userDirectory() / "Ambrosia.ini";
         }
 
         std::filesystem::path userDirectory()

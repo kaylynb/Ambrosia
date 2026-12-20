@@ -1,6 +1,7 @@
 #pragma once
 
-#include <filesystem>
+#include "core/files.h"
+
 #include <istream>
 #include <sstream>
 #include <string>
@@ -59,15 +60,6 @@ namespace dx::editor {
         return readArg(input);
     }
 
-    // ImGui text is UTF-8; path::string() uses the ANSI code page on Windows and can throw.
-    inline std::filesystem::path utf8Path(const std::string& text)
-    {
-        return std::filesystem::path(std::u8string(text.begin(), text.end()));
-    }
-
-    inline std::string utf8String(const std::filesystem::path& path)
-    {
-        std::u8string text = path.u8string();
-        return std::string(text.begin(), text.end());
-    }
+    using files::utf8Path;
+    using files::utf8String;
 }

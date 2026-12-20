@@ -23,4 +23,16 @@ namespace dx::files {
     // in; false when it cannot be written.
     bool writeFile(const std::filesystem::path& path, std::string_view bytes);
     bool writeFile(const std::filesystem::path& path, std::span<const uint8_t> bytes);
+
+    // ImGui text is UTF-8; path::string() uses the ANSI code page on Windows and can throw.
+    inline std::filesystem::path utf8Path(const std::string& text)
+    {
+        return std::filesystem::path(std::u8string(text.begin(), text.end()));
+    }
+
+    inline std::string utf8String(const std::filesystem::path& path)
+    {
+        std::u8string text = path.u8string();
+        return std::string(text.begin(), text.end());
+    }
 }

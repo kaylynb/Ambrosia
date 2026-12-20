@@ -8,6 +8,7 @@
 #include "engine/savegame.h"
 #include "core/config.h"
 #include "core/platform.h"
+#include "debugui/game_folder_screen.h"
 #include "game/console_report.h"
 #include "game/platform.h"
 #include "extension/extension.h"
@@ -55,9 +56,11 @@ int main(int argc, char** argv)
     if (options.clearShaderCache) {
         dx::game::platform::clearShaderCache();
     }
-    // Said up front (the Switch says it in platform::start, with its own path): otherwise the
-    // first sign is the engine failing to load its Core package, which names no game files.
-    if (dx::config::findGameRoot().empty()) {
+    // Asked for on screen once there is a window, unless nobody is there to answer. Said up front
+    // (the Switch says it in platform::start, with its own path): otherwise the first sign is the
+    // engine failing to load its Core package, which names no game files.
+    const bool askForGame = dx::config::findGameRoot().empty();
+    if (askForGame && (options.hidden || options.automated() || dx::platform::consoleRedirected())) {
         return fail("The Deus Ex game files were not found. Copy the contents of your Deus Ex folder (System, Maps, Textures and the others) into a folder named game-data next to Ambrosia, or set the DEUSEX_GAME_DATA environment variable to your Deus Ex folder.", 1);
     }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD)) {
@@ -101,6 +104,10 @@ int main(int argc, char** argv)
     }
     dx::game::report::stage("OpenGL %s, %s, %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)), reinterpret_cast<const char*>(glGetString(GL_RENDERER)), reinterpret_cast<const char*>(glGetString(GL_VENDOR)));
     SDL_GL_SetSwapInterval(options.automated() ? 0 : 1);
+    if (askForGame && !dx::debugui::askForGameFolder(window, context.get())) {
+        dx::game::report::stage("quit without the game data");
+        return 0;
+    }
     dx::game::platform::startTextInput(window);
     SDL_HideCursor();
     dx::vm::setCriticalHandler([](const std::string& message) {

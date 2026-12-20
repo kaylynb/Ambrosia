@@ -1,6 +1,8 @@
 #include "core/platform.h"
 
 #ifndef AMBROSIA_DEV_BUILD
+#include "core/config.h"
+#include "core/game_folder.h"
 #include "core/steam.h"
 #endif
 
@@ -131,14 +133,20 @@ namespace dx::platform {
     // looks in every folder above the program, so a build under build/<preset>/bin finds the
     // checkout's game-data without a path compiled in, and nowhere else: not the system's data
     // folders nor Steam, so a missing or broken checkout copy is an error rather than a quiet
-    // switch to an installed (and perhaps modded) copy. A shipped build looks in the system's
-    // data folders (addDataFolders) and then in Steam's libraries.
+    // switch to an installed (and perhaps modded) copy. A shipped build looks first in the folder
+    // the player chose, if any, and after the one beside the program in the system's data folders
+    // (addDataFolders) and then in Steam's libraries.
     std::vector<std::filesystem::path> gameDataCandidates()
     {
         std::vector<std::filesystem::path> candidates;
         if (const char* value = std::getenv("DEUSEX_GAME_DATA")) {
             candidates.emplace_back(value);
         }
+#ifndef AMBROSIA_DEV_BUILD
+        if (std::filesystem::path chosen = gamefolder::read(config::startupFile()); !chosen.empty()) {
+            candidates.push_back(chosen);
+        }
+#endif
         if (const char* base = SDL_GetBasePath()) {
             std::filesystem::path directory = std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(base))).lexically_normal();
             if (!directory.has_filename()) {
@@ -162,6 +170,16 @@ namespace dx::platform {
         addSteamFolders(candidates);
 #endif
         return candidates;
+    }
+
+    // Not by a development build, for the same reason it looks in so few places.
+    bool remembersGameFolder()
+    {
+#ifdef AMBROSIA_DEV_BUILD
+        return false;
+#else
+        return true;
+#endif
     }
 
     // %LOCALAPPDATA%\Ambrosia on Windows, ~/.local/share/ambrosia elsewhere.

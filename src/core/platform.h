@@ -19,6 +19,9 @@ namespace dx::platform {
     Kind kind();
     // The places to look for the game data, in order, each a directory holding System/DeusEx.u.
     std::vector<std::filesystem::path> gameDataCandidates();
+    // Whether the game folder the player chose is kept for the next start
+    // (config::chooseGameRoot), as one of gameDataCandidates.
+    bool remembersGameFolder();
     // The directory for the player's settings and saves when XDG_DATA_HOME gives none.
     std::filesystem::path userDataDirectory();
     // Renames a file onto a path, replacing a file already there.

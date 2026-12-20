@@ -2,6 +2,7 @@
 #include "core/log.h"
 #include "core/platform.h"
 #include "core/random.h"
+#include "debugui/game_folder_screen.h"
 #include "debugui/imgui_setup.h"
 #include "editor/editor.h"
 
@@ -77,6 +78,16 @@ int main(int argc, char** argv)
         return 1;
     }
     SDL_GL_SetSwapInterval(options.automated() ? 0 : 1);
+    if (dx::config::findGameRoot().empty()) {
+        // As the game does: asked for on screen, unless nobody is there to answer.
+        if (options.hidden || options.automated() || dx::platform::consoleRedirected()) {
+            dx::log::error("Critical", "The Deus Ex game files were not found. Set the DEUSEX_GAME_DATA environment variable to your Deus Ex folder.");
+            return 1;
+        }
+        if (!dx::debugui::askForGameFolder(window, context)) {
+            return 0;
+        }
+    }
     dx::debugui::startImGui(window, context);
     ImFontConfig iconConfig;
     iconConfig.MergeMode = true;
