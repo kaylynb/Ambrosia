@@ -180,48 +180,53 @@ namespace dx::padlayout {
             return input == gamepad::Input::Press || input == gamepad::Input::LongPress || input == gamepad::Input::Hold;
         }
 
-        // What a row on a button shows: the press or hold of the role the button has now
-        // (gamepad::role), the first in the mapping, so play's before the radials'; else its
-        // long press, as Lean is on its own. A tap's long press goes in the note under it. A
-        // button with no role shows "None".
-        const gamepad::Mapping& rowMapping(const gamepad::Mapping& slot)
-        {
-            static constexpr gamepad::Mapping none { .action = gamepad::Action::Move, .label = "None" };
-            if (!pressedInput(slot.control.input)) {
-                return slot;
-            }
-            gamepad::Button role = gamepad::role(slot.control.button);
-            if (role == gamepad::ButtonCount) {
-                return none;
-            }
-            const gamepad::Mapping* longPress = nullptr;
-            for (const gamepad::Mapping& entry : gamepad::mappings()) {
-                if (!gamepad::playAction(entry.action) || entry.control.button != role || !pressedInput(entry.control.input)) {
-                    continue;
-                }
-                if (entry.control.input == gamepad::Input::LongPress) {
-                    longPress = longPress ? longPress : &entry;
-                    continue;
-                }
-                // A row with no name of its own, as a paddle's gyro off, shows its action's.
-                return entry.label ? entry : gamepad::mapping(entry.action);
-            }
-            return longPress ? *longPress : none;
-        }
+        // What a row says: its name, and the note under it.
+        struct RowText {
+            std::string label;
+            std::string detail;
+        };
 
-        // The note under a row: the action's own hint, or what holding its button does.
-        std::string detailOf(const gamepad::Mapping& mapping)
+        // What a row on a button shows: the play action bound to the button now, as a press or
+        // a hold, the first of them, so play's before the radials'; else its long press, as Lean
+        // is on its own. Under a tap goes what holding the button does, unless the action has a
+        // note of its own. A button with nothing bound shows "None". A row that is not a button's
+        // (a stick moved, the d-pad) shows its own action.
+        RowText rowText(const gamepad::Mapping& slot)
         {
-            if (mapping.hint) {
-                return mapping.hint;
+            auto text = [](const char* words) { return std::string(words ? words : ""); };
+            if (!pressedInput(slot.control.input)) {
+                return { text(slot.label), text(slot.hint) };
             }
-            const gamepad::Mapping* hold = mapping.control.input == gamepad::Input::Press ? gamepad::longPressOn(mapping.control.button) : nullptr;
-            if (!hold || !hold->label) {
-                return {};
+            actions::Control button = actions::padButton(slot.control.button);
+            const gamepad::Mapping* shown = nullptr;
+            bool tapped = false;
+            const gamepad::Mapping* held = nullptr;
+            for (gamepad::Set set : { gamepad::Set::Play, gamepad::Set::Radial }) {
+                for (const actions::Action& each : gamepad::context(set).actions()) {
+                    std::optional<gamepad::Action> action = gamepad::actionOf(&each);
+                    for (const actions::Binding& binding : each.bindings()) {
+                        if (!action || !binding.pressed() || binding.control != button) {
+                            continue;
+                        }
+                        if (binding.how == actions::How::LongPress) {
+                            held = held ? held : &gamepad::mapping(*action);
+                        } else if (!shown) {
+                            shown = &gamepad::mapping(*action);
+                            tapped = binding.how == actions::How::Press;
+                        }
+                    }
+                }
             }
-            std::string label = hold->label;
-            label[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(label[0])));
-            return "Hold: " + label;
+            if (!shown) {
+                return held ? RowText { text(held->label), text(held->hint) } : RowText { "None", {} };
+            }
+            RowText row { text(shown->label), text(shown->hint) };
+            if (row.detail.empty() && tapped && held && held->label) {
+                std::string label = held->label;
+                label[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(label[0])));
+                row.detail = "Hold: " + label;
+            }
+            return row;
         }
 
         // A rectangle grown to take in what is added, in the diagram's units.
@@ -656,12 +661,12 @@ namespace dx::padlayout {
             auto callout = [&](const Callout& entry, bool onRight) {
                 // Each row stays on its button, beside it on the art, and says what it does now.
                 const gamepad::Mapping& mapping = gamepad::mapping(entry.action);
-                const gamepad::Mapping& does = rowMapping(mapping);
+                RowText does = rowText(mapping);
                 struct {
                     gamepad::Button button;
-                    std::string_view label;
+                    std::string label;
                     std::string detail;
-                } row { mapping.control.button, does.label ? does.label : "", detailOf(does) };
+                } row { mapping.control.button, std::move(does.label), std::move(does.detail) };
                 float rowY = entry.y;
                 // Symmetric PlayStation sticks put its d-pad above, not below, the left stick.
                 if (previewStyle == glyphs::Style::PlayStation && !onRight) {
@@ -794,7 +799,8 @@ namespace dx::padlayout {
             // has them or a layout that gives them a role.
             bool remapped = false;
             for (gamepad::Button paddle : { gamepad::RightPaddle1, gamepad::LeftPaddle1, gamepad::RightPaddle2, gamepad::LeftPaddle2 }) {
-                remapped = remapped || gamepad::role(paddle) != paddle;
+                gamepad::Mapping slot { .action = gamepad::Action::GyroOff, .control = { paddle, gamepad::Input::Hold } };
+                remapped = remapped || rowText(slot).label != gamepad::mapping(gamepad::Action::GyroOff).label;
             }
             if (paddlesShown || remapped) {
                 struct Entry {
@@ -808,10 +814,10 @@ namespace dx::padlayout {
                 constexpr float entryGap = 18;
                 for (gamepad::Button paddle : { gamepad::LeftPaddle1, gamepad::LeftPaddle2, gamepad::RightPaddle1, gamepad::RightPaddle2 }) {
                     gamepad::Mapping slot { .action = gamepad::Action::GyroOff, .control = { paddle, gamepad::Input::Hold } };
-                    const gamepad::Mapping& does = rowMapping(slot);
-                    std::string label = does.label ? does.label : "";
-                    if (std::string note = detailOf(does); !note.empty()) {
-                        label += " (" + note + ")";
+                    RowText does = rowText(slot);
+                    std::string label = does.label;
+                    if (!does.detail.empty()) {
+                        label += " (" + does.detail + ")";
                     }
                     total += 16 + glyphGap + textWidth(font, label, 0, 1) + entryGap;
                     entries.push_back({ paddle, std::move(label) });

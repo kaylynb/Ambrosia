@@ -42,10 +42,11 @@ namespace dx::game {
             return owned;
         }
 
-        // The quick slot a d-pad direction uses or assigns, or -1.
-        int quickSlotOf(Action action, gamepad::Button button)
+        // The quick slot a d-pad direction uses or assigns when its press performs the action,
+        // or -1.
+        int quickSlotOf(Action action, gamepad::Button button, const actions::Press& pressed)
         {
-            return gamepad::triggers(action, button) ? gamepad::clockwise(button) : -1;
+            return gamepad::performs(pressed, action) ? gamepad::clockwise(button) : -1;
         }
 
         bool isArrowKey(uint8_t key)
@@ -65,8 +66,8 @@ namespace dx::game {
         // Gyro turns slower than this, in radians a second (about 2 degrees), fade out as drift.
         constexpr float gyroDrift = 0.035f;
 
-        // Analog keys the pad feeds, cleared when it goes.
-        constexpr std::array<uint8_t, 7> analogKeys { IK_JoyX, IK_JoyY, IK_JoyU, IK_JoyV, IK_JoyZ, IK_JoyR, gamepad::leanKey };
+        // The axes the pad feeds, cleared when it goes.
+        constexpr std::array<gamepad::AxisRate, 5> axes { gamepad::moveX, gamepad::moveY, gamepad::lookX, gamepad::lookY, gamepad::leanX };
 
         const char* const calibrationFile = "GyroCalibration.ini";
     }
@@ -83,7 +84,6 @@ namespace dx::game {
             }
         })
     {
-        pressedAs.fill(gamepad::ButtonCount);
         repeating.fill(IK_None);
     }
 
@@ -234,7 +234,7 @@ namespace dx::game {
     bool GamepadInput::gyroHeldOff() const
     {
         for (int which = 0; which < gamepad::ButtonCount; which++) {
-            if (held[static_cast<size_t>(which)] && gamepad::triggers(Action::GyroOff, static_cast<gamepad::Button>(which))) {
+            if (physicalDown[static_cast<size_t>(which)] && gamepad::triggers(Action::GyroOff, static_cast<gamepad::Button>(which))) {
                 return true;
             }
         }
@@ -420,58 +420,93 @@ namespace dx::game {
         return !extension::menuOpen() && host.player() && hud::shown();
     }
 
+    void GamepadInput::pushLayers()
+    {
+        router.begin();
+        if (extension::menuOpen()) {
+            router.push(gamepad::context(gamepad::Set::Menu), actions::Grip::Takes);
+            return;
+        }
+        if (radial != Radial::None) {
+            router.push(gamepad::context(gamepad::Set::Radial), actions::Grip::Takes);
+        }
+        router.push(gamepad::context(gamepad::Set::Play), actions::Grip::Binds);
+    }
+
     void GamepadInput::physical(gamepad::Button which, bool pressed)
     {
         if (which >= gamepad::ButtonCount || physicalDown[which] == pressed) {
             return;
         }
         physicalDown[which] = pressed;
+        actions::Control control = actions::padButton(which);
         if (!pressed) {
-            gamepad::Button as = std::exchange(pressedAs[which], gamepad::ButtonCount);
-            // A role another button still holds stays down.
-            if (std::find(pressedAs.begin(), pressedAs.end(), as) == pressedAs.end()) {
-                button(as, false);
+            router.released(control);
+            if (Release release = std::exchange(onRelease[which], nullptr)) {
+                release();
             }
             return;
         }
-        gamepad::Button as = extension::menuOpen() ? which : gamepad::role(which);
-        pressedAs[which] = as;
-        button(as, true);
+        // A button held while its layer went stays as it is: its Release undoes the press.
+        pushLayers();
+        router.orphaned();
+        onRelease[which] = press(which, router.pressed(control));
     }
 
-    void GamepadInput::button(gamepad::Button which, bool pressed)
+    void GamepadInput::command(gamepad::Action action, bool pressed)
     {
-        if (which >= gamepad::ButtonCount || held[which] == pressed) {
+        const char* commands = gamepad::mapping(action).command;
+        if (!commands) {
             return;
         }
-        held[which] = pressed;
-        if (pressed) {
-            onRelease[which] = press(which);
-        } else if (Release release = std::exchange(onRelease[which], nullptr)) {
-            release();
+        if (host.command) {
+            host.command(commands, pressed);
+        } else {
+            console::command(commands, pressed ? IST_Press : IST_Release);
         }
     }
 
-    // Does what pressing a role does now, and returns what letting go of it will do, so the
-    // release undoes the press whatever has changed since.
-    GamepadInput::Release GamepadInput::press(gamepad::Button which)
+    // Does what the actions a press went to do now, and returns what letting go of it will do,
+    // so the release undoes the press whatever has changed since.
+    GamepadInput::Release GamepadInput::press(gamepad::Button which, const actions::Press& pressed)
     {
-        if (radial != Radial::None) {
-            radialPress(which);
+        if (pressed.context == &gamepad::context(gamepad::Set::Radial)) {
+            radialPress(which, pressed);
             return {};
         }
+        if (pressed.context == &gamepad::context(gamepad::Set::Menu)) {
+            // In menus a button acts as its menu key unless the screen has a shortcut on it.
+            if (gamepadmenu::press(which)) {
+                return {};
+            }
+            if (host.editText && gamepad::performs(pressed, Action::MenuSelect) && host.editText()) {
+                return {};
+            }
+            uint8_t key = gamepad::menuKey(which);
+            if (isArrowKey(key)) {
+                menuNavigate(key);
+                repeating[which] = key;
+                repeat[which] = 0.4f;
+                return [this, which] { repeating[which] = IK_None; };
+            }
+            if (key == IK_None) {
+                return {};
+            }
+            host.sendKey(key, true);
+            return [this, key] { host.sendKey(key, false); };
+        }
         // Play controls need the game's HUD up, so the title map, the intro and cutscenes only
-        // get the buttons' plain bindings, as the keyboard does.
+        // get the buttons' plain commands, as the keyboard does.
         bool play = inGame();
-        if (int slot = quickSlotOf(Action::QuickSlots, which); play && slot >= 0) {
+        if (int slot = quickSlotOf(Action::QuickSlots, which, pressed); play && slot >= 0) {
             quickslots::use(host.player(), static_cast<quickslots::Slot>(slot));
             return {};
         }
-        if (play && gamepad::longPressOn(which)) {
-            return holdPress(which);
+        if (play && pressed.find(actions::How::LongPress)) {
+            return holdPress(which, pressed);
         }
-        bool belt = gamepad::triggers(Action::BeltRadial, which);
-        if (play && (belt || gamepad::triggers(Action::AugRadial, which))) {
+        bool belt = gamepad::performs(pressed, Action::BeltRadial);
+        if (play && (belt || gamepad::performs(pressed, Action::AugRadial))) {
             openRadial(belt ? Radial::Belt : Radial::Augs, which, -1);
             // Letting go of the bumper that opened it only closes it.
             return [this, which] {
@@ -480,40 +515,27 @@ namespace dx::game {
                 }
             };
         }
-        bool menu = extension::menuOpen();
-        if (!menu && gamepad::triggers(Action::Crouch, which)) {
+        if (gamepad::performs(pressed, Action::Crouch)) {
             crouch(true);
             return [this] { crouch(false); };
         }
-        // In menus a button acts as its menu key unless the screen has a shortcut on it; in
-        // play it sends its joystick key to the bindings.
-        if (menu && gamepadmenu::press(which)) {
+        // Its command, held for as long as the button is.
+        const actions::Hit* hit = pressed.find(actions::How::Press);
+        std::optional<Action> action = hit ? gamepad::actionOf(hit->action) : std::nullopt;
+        if (!action || !gamepad::mapping(*action).command) {
             return {};
         }
-        if (menu && host.editText && gamepad::triggers(Action::MenuSelect, which) && host.editText()) {
-            return {};
-        }
-        uint8_t key = menu ? gamepad::menuKey(which) : gamepad::buttonKey(which);
-        if (menu && isArrowKey(key)) {
-            menuNavigate(key);
-            repeating[which] = key;
-            repeat[which] = 0.4f;
-            return [this, which] { repeating[which] = IK_None; };
-        }
-        if (key == IK_None) {
-            return {};
-        }
-        host.sendKey(key, true);
-        return [this, key] { host.sendKey(key, false); };
+        command(*action, true);
+        return [this, action] { command(*action, false); };
     }
 
     // While a radial is open, RadialUse uses the highlighted entry and RadialAssign puts it on
     // a quick slot. SwitchAmmo in the belt radial switches the equipped weapon's ammo, even
     // when no slice is selected.
-    void GamepadInput::radialPress(gamepad::Button which)
+    void GamepadInput::radialPress(gamepad::Button which, const actions::Press& pressed)
     {
         UObject* player = host.player();
-        if (radial == Radial::Belt && gamepad::triggers(Action::SwitchAmmo, which)) {
+        if (radial == Radial::Belt && gamepad::performs(pressed, Action::SwitchAmmo)) {
             if (radial::canSwitchAmmo(player)) {
                 console::execute(player, "SwitchAmmo");
             }
@@ -524,19 +546,24 @@ namespace dx::game {
             return;
         }
         const radial::Entry& entry = entries[static_cast<size_t>(radialSelected)];
-        int quickSlot = quickSlotOf(Action::RadialAssign, which);
-        if (gamepad::triggers(Action::RadialUse, which) && !entry.command.empty() && player) {
+        int quickSlot = quickSlotOf(Action::RadialAssign, which, pressed);
+        if (gamepad::performs(pressed, Action::RadialUse) && !entry.command.empty() && player) {
             console::execute(player, entry.command);
         } else if (quickSlot >= 0 && !entry.id.empty()) {
             quickslots::assign(static_cast<quickslots::Slot>(quickSlot), entry.id);
         }
     }
 
-    // A tap-or-hold role: the hold runs in updateHolds, and letting go before it did is a tap,
-    // unless holdPending was cleared meanwhile.
-    GamepadInput::Release GamepadInput::holdPress(gamepad::Button which)
+    // A tap-or-hold button: the hold runs in updateHolds, and letting go before it did is a
+    // tap, unless holdPending was cleared meanwhile.
+    GamepadInput::Release GamepadInput::holdPress(gamepad::Button which, const actions::Press& pressed)
     {
         rememberEquippedItem();
+        const actions::Hit* hold = pressed.find(actions::How::LongPress);
+        const actions::Hit* tapped = pressed.find(actions::How::Press);
+        holdAction[which] = gamepad::actionOf(hold->action).value_or(Action::Move);
+        holdSeconds[which] = hold->binding.holdSeconds;
+        tapAction[which] = tapped ? gamepad::actionOf(tapped->action) : std::nullopt;
         holdPending[which] = true;
         holdUsed[which] = false;
         holdTime[which] = 0;
@@ -547,18 +574,32 @@ namespace dx::game {
         };
     }
 
-    // A tap of a tap-or-hold role sends its binding. With empty hands, Reload's draws again
-    // what was last put away.
+    // A tap of a tap-or-hold button runs its tap's command. With empty hands, Reload's draws
+    // again what was last put away.
     void GamepadInput::tap(gamepad::Button which)
     {
-        if (inGame() && gamepad::triggers(Action::Reload, which)) {
+        std::optional<Action> action = tapAction[which];
+        if (!action) {
+            return;
+        }
+        if (inGame() && *action == Action::Reload) {
             rememberEquippedItem();
             if (restoreEquippedItem()) {
                 return;
             }
         }
-        host.sendKey(gamepad::buttonKey(which), true);
-        host.sendKey(gamepad::buttonKey(which), false);
+        command(*action, true);
+        command(*action, false);
+    }
+
+    bool GamepadInput::leanPending() const
+    {
+        for (size_t which = 0; which < gamepad::ButtonCount; which++) {
+            if (holdPending[which] && holdAction[which] == Action::Lean) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The pad's crouch toggles, but not through the console's Toggle: that flips a high bit
@@ -621,33 +662,34 @@ namespace dx::game {
     {
         float lean = 0;
         UObject* player = host.player();
-        for (const gamepad::Mapping& hold : gamepad::mappings()) {
-            gamepad::Button which = hold.control.button;
-            if (hold.control.input != gamepad::Input::LongPress || !holdPending[which]) {
+        for (size_t which = 0; which < gamepad::ButtonCount; which++) {
+            if (!holdPending[which]) {
                 continue;
             }
+            Action action = holdAction[which];
             holdTime[which] += deltaSeconds;
-            if (hold.action == Action::Lean) {
+            if (action == Action::Lean) {
                 lean = gamepad::shapeStick(moveX, 0, 0.25f, 1.0f).x;
-                holdUsed[which] = holdUsed[which] || lean != 0 || holdTime[which] > hold.holdSeconds;
+                holdUsed[which] = holdUsed[which] || lean != 0 || holdTime[which] > holdSeconds[which];
                 continue;
             }
             // Gyro off follows the button itself (gyroHeldOff); held past the tap, the press
             // is only that.
-            if (hold.action == Action::GyroOff) {
-                holdUsed[which] = holdUsed[which] || holdTime[which] > hold.holdSeconds;
+            if (action == Action::GyroOff) {
+                holdUsed[which] = holdUsed[which] || holdTime[which] > holdSeconds[which];
                 continue;
             }
-            if (holdUsed[which] || holdTime[which] < hold.holdSeconds || !player) {
+            const char* held = gamepad::mapping(action).command;
+            if (holdUsed[which] || holdTime[which] < holdSeconds[which] || !player || !held) {
                 continue;
             }
             holdUsed[which] = true;
             // The title map is a level too, but there is no game to save.
-            bool save = hold.action == Action::QuickSave;
+            bool save = action == Action::QuickSave;
             if (save && hud::atTitleMap()) {
                 continue;
             }
-            console::execute(player, hold.command);
+            console::execute(player, held);
             // The game saves without a word, which leaves a pad player unsure the hold took.
             if (save && pawn::Health(player) > 0) {
                 vm::Call(player, Name("ClientMessage")).s("Quick saved").run();
@@ -671,7 +713,11 @@ namespace dx::game {
         bool hold = alwaysRun ? walking : push > 0 && !walking;
         if (hold != walkHeld) {
             walkHeld = hold;
-            console::key(gamepad::walkKey, hold ? IST_Press : IST_Release, 0);
+            if (host.command) {
+                host.command(gamepad::walkCommand, hold);
+            } else {
+                console::command(gamepad::walkCommand, hold ? IST_Press : IST_Release);
+            }
         }
     }
 
@@ -777,13 +823,7 @@ namespace dx::game {
         gyro::Turn gyroAngle = pad.gyroTurn.take(timerDelta);
         // The stick an action is mapped to, as it is pushed.
         auto stickOf = [&](Action action, Input input) {
-            gamepad::Button which = gamepad::control(action).button;
-            for (const gamepad::Mapping& entry : gamepad::mappings()) {
-                if (entry.action == action && entry.control.input == input) {
-                    which = entry.control.button;
-                    break;
-                }
-            }
+            gamepad::Button which = gamepad::stickFor(action, input);
             if (which == gamepad::LeftStick) {
                 return gamepad::Stick { leftX, leftY };
             }
@@ -812,8 +852,6 @@ namespace dx::game {
             };
             // On a security computer the stick that scrolls turns the camera instead.
             bool camera = terminals::steerCamera(extension::topModal(), stickOf(Action::PanCamera, Input::Stick), triggerOf(Action::ZoomIn) - triggerOf(Action::ZoomOut), timerDelta);
-            leftTrigger = 0;
-            rightTrigger = 0;
             updateMenu(stickOf(Action::MenuNavigate, Input::Stick), camera ? 0.0f : stickOf(Action::MenuScroll, Input::StickVertical).y, timerDelta);
         } else if (radial != Radial::None) {
             // Either stick picks a slice; the player stands still meanwhile.
@@ -845,7 +883,7 @@ namespace dx::game {
                 look.y *= sticks.lookSpeed;
             }
             lean = updateHolds(moveStick.x, timerDelta);
-            if (holdPending[gamepad::button(Action::Lean)]) {
+            if (leanPending()) {
                 move = {};
             }
             if (aimAssist) {
@@ -864,13 +902,11 @@ namespace dx::game {
             }
         }
         updateWalk(move);
-        console::analog(IK_JoyX, move.x);
-        console::analog(IK_JoyY, move.y);
-        console::analog(IK_JoyU, look.x);
-        console::analog(IK_JoyV, look.y);
-        console::analog(IK_JoyZ, leftTrigger);
-        console::analog(IK_JoyR, rightTrigger);
-        console::analog(gamepad::leanKey, lean);
+        console::axisRate(gamepad::moveX.variable, move.x * gamepad::moveX.rate);
+        console::axisRate(gamepad::moveY.variable, move.y * gamepad::moveY.rate);
+        console::axisRate(gamepad::lookX.variable, look.x * gamepad::lookX.rate);
+        console::axisRate(gamepad::lookY.variable, look.y * gamepad::lookY.rate);
+        console::axisRate(gamepad::leanX.variable, lean * gamepad::leanX.rate);
     }
 
     void GamepadInput::draw(Canvas2D& canvas, UObject* player)
@@ -925,17 +961,19 @@ namespace dx::game {
     {
         // A pad that goes lets go of its buttons without that counting as a tap.
         holdPending.fill(false);
-        for (int which = 0; which < gamepad::ButtonCount; which++) {
-            button(static_cast<gamepad::Button>(which), false);
+        for (Release& release : onRelease) {
+            if (Release held = std::exchange(release, nullptr)) {
+                held();
+            }
         }
+        router.forget();
         physicalDown.fill(false);
-        pressedAs.fill(gamepad::ButtonCount);
         updateWalk({});
         closeRadial();
         scrolling = false;
         stickDirection = IK_None;
-        for (uint8_t key : analogKeys) {
-            console::analog(key, 0);
+        for (const gamepad::AxisRate& axis : axes) {
+            console::axisRate(axis.variable, 0);
         }
     }
 
@@ -964,7 +1002,7 @@ namespace dx::game {
         } else if (verb == "pad") {
             // "pad x" taps a button by its gamepad::buttonName: a, b, x, y, lb, rb, lt, rt,
             // view, menu, the stick buttons ls and rs, the d-pad's up, down, left and right,
-            // or the back paddles r4, l4, r5 and l5. It goes through the remapping as a real
+            // or the back paddles r4, l4, r5 and l5. It goes through the bindings as a real
             // press does.
             if (gamepad::Button which = gamepad::buttonFromName(rest); which != gamepad::ButtonCount) {
                 markUsed();

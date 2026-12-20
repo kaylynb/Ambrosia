@@ -26,6 +26,12 @@
 #include <vector>
 
 namespace {
+    // The console command an action runs.
+    std::string commandOf(dx::gamepad::Action action)
+    {
+        return dx::gamepad::mapping(action).command;
+    }
+
     SDL_JoystickID attachPad(Uint16 vendor = 0, Uint16 product = 0)
     {
         SDL_VirtualJoystickDesc description {};
@@ -124,6 +130,7 @@ TEST_CASE("flick stick turns to face the way the stick points, then follows it a
 TEST_CASE("a steady turn about the rim turns the view evenly however the stick's reports fall on frames", "[gamepad]")
 {
     constexpr float pi = 3.14159265f;
+
     // A full turn a second, the stick reported at one rate and read at another: at 144 frames
     // a second and 125 reports some frames see no new report, at 60 frames and 250 reports
     // each frame sees several.
@@ -131,6 +138,7 @@ TEST_CASE("a steady turn about the rim turns the view evenly however the stick's
         float frames;
         float reports;
     };
+
     for (Rates rates : { Rates { 144, 125 }, Rates { 60, 250 }, Rates { 240, 66 }, Rates { 165, 1000 } }) {
         dx::gamepad::FlickStick flick;
         const float frame = 1.0f / rates.frames;
@@ -228,20 +236,23 @@ TEST_CASE("the remapping layout reads the ini's button names", "[gamepad]")
     CHECK(fromSdl(SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, false) == LeftPaddle1);
 }
 
-TEST_CASE("the back paddles hold gyro aiming off and send no key", "[gamepad]")
+TEST_CASE("the back paddles hold gyro aiming off and nothing else", "[gamepad]")
 {
     using namespace dx::gamepad;
+    dx::actions::Router router;
+    router.push(context(Set::Play), dx::actions::Grip::Binds);
     for (Button paddle : { RightPaddle1, LeftPaddle1, RightPaddle2, LeftPaddle2 }) {
         CHECK(triggers(Action::GyroOff, paddle));
-        CHECK(buttonKey(paddle) == dx::IK_None);
         CHECK(glyphName(paddle) != nullptr);
-    }
-    for (const Binding& binding : defaultBindings()) {
-        CHECK(binding.key != dx::IK_None);
+        dx::actions::Press press = router.pressed(dx::actions::padButton(paddle));
+        REQUIRE(press.hits.size() == 1);
+        CHECK(performs(press, Action::GyroOff));
+        CHECK(press.hits[0].binding.how == dx::actions::How::Hold);
+        CHECK_FALSE(press.hits[0].binding.shown);
     }
 }
 
-TEST_CASE("play prompts show the input that plays the role, menus keep their own", "[gamepad]")
+TEST_CASE("an old layout's roles become the play actions' bindings, and menus keep their own", "[gamepad]")
 {
     using namespace dx::gamepad;
     std::vector<std::string> values(ButtonCount);
@@ -249,18 +260,47 @@ TEST_CASE("play prompts show the input that plays the role, menus keep their own
     values[Y] = "a";
     values[RightPaddle1] = "x";
     values[X] = "none";
-    setLayout(parseLayout(values));
-    // Jump is Y's role, now on A; Interact A's, now on Y.
+    std::vector<std::string> problems;
+    applyLayout(parseLayout(values), problems);
+    CHECK(problems.empty());
+    // Jump was Y's role, now on A; Interact A's, now on Y.
     CHECK(shownControl(Action::Jump).button == A);
     CHECK(shownControl(Action::Interact).button == Y);
-    // Reload is X's role, now only on a paddle.
-    CHECK(playedBy(X) == RightPaddle1);
+    CHECK(triggers(Action::Jump, A));
+    CHECK_FALSE(triggers(Action::Jump, Y));
+    // The radial's use went with A's role as well.
+    CHECK(triggers(Action::RadialUse, Y));
+    // Reload and its long press were X's role, now only on a paddle, which no longer holds the
+    // gyro off.
     CHECK(shownControl(Action::Reload).button == RightPaddle1);
+    CHECK(longPressOn(RightPaddle1) == Action::PutAway);
+    CHECK_FALSE(longPressOn(X).has_value());
+    CHECK_FALSE(triggers(Action::GyroOff, RightPaddle1));
+    CHECK(triggers(Action::GyroOff, LeftPaddle1));
+    CHECK(dx::actions::text(entry(Action::Reload).bindings()) == "pad:r4");
+    CHECK(dx::actions::text(entry(Action::PutAway).bindings()) == "pad:r4 long 0.35");
     // Menus are not remapped.
     CHECK(shownControl(Action::MenuSelect).button == A);
-    CHECK(role(A) == Y);
-    setLayout(defaultLayout());
+    CHECK_FALSE(entry(Action::MenuSelect).rebound());
+
+    // The d-pad's directions are bound together, so a role of theirs is left and named.
+    values[DPadUp] = "lb";
+    values[LeftPaddle2] = "down";
+    applyLayout(parseLayout(values), problems);
+    CHECK(problems.size() == 2);
+    CHECK(triggers(Action::QuickSlots, DPadUp));
+    CHECK_FALSE(triggers(Action::BeltRadial, DPadUp));
+
+    problems.clear();
+    applyLayout(defaultLayout(), problems);
+    CHECK(problems.empty());
     CHECK(shownControl(Action::Jump).button == Y);
+    for (dx::actions::Context* each : contexts()) {
+        for (const dx::actions::Action& action : each->actions()) {
+            INFO(action.id);
+            CHECK_FALSE(action.rebound());
+        }
+    }
 }
 
 TEST_CASE("triggers press past half travel and release below a third", "[gamepad]")
@@ -299,12 +339,15 @@ TEST_CASE("Nintendo's A and B put A's actions on the right face button and B's o
     CHECK(placeOf(A, false) == A);
 }
 
-TEST_CASE("gamepad buttons map to the joystick keys and the d-pad to the POV hat", "[gamepad]")
+TEST_CASE("the 1999 joystick's keys are known, for hiding them from the key screen", "[gamepad]")
 {
-    CHECK(dx::gamepad::buttonKey(dx::gamepad::A) == dx::IK_Joy1);
-    CHECK(dx::gamepad::buttonKey(dx::gamepad::RightTrigger) == dx::IK_Joy1 + 11);
-    CHECK(dx::gamepad::buttonKey(dx::gamepad::DPadUp) == dx::IK_JoyPovUp);
-    CHECK(dx::gamepad::buttonKey(dx::gamepad::DPadRight) == dx::IK_JoyPovRight);
+    CHECK(dx::console::joystickKey(dx::IK_Joy1));
+    CHECK(dx::console::joystickKey(dx::IK_Joy1 + 15));
+    CHECK(dx::console::joystickKey(dx::IK_JoyX));
+    CHECK(dx::console::joystickKey(dx::IK_JoyV));
+    CHECK(dx::console::joystickKey(dx::IK_JoyPovRight));
+    CHECK_FALSE(dx::console::joystickKey(dx::IK_Space));
+    CHECK_FALSE(dx::console::joystickKey(dx::IK_LeftMouse));
 }
 
 TEST_CASE("every action is mapped to a button", "[gamepad]")
@@ -317,42 +360,60 @@ TEST_CASE("every action is mapped to a button", "[gamepad]")
     }
 }
 
-TEST_CASE("the default bindings come from the mapping", "[gamepad]")
+TEST_CASE("the actions' default bindings and commands come from the mapping", "[gamepad]")
 {
-    using namespace dx;
-    std::vector<std::pair<uint8_t, std::string>> expected {
-        { IK_JoyX, "Axis aStrafe Speed=+300.0" },
-        { IK_JoyY, "Axis aBaseY Speed=-300.0" },
-        { IK_JoyU, "Axis aBaseX Speed=+250.0" },
-        { IK_JoyV, "Axis aLookUp Speed=-150.0" },
-        { IK_JoyZ, "" },
-        { IK_JoyR, "" },
-        { IK_Joy1 + 0, "ParseRightClick" },
-        { IK_Joy1 + 1, "Toggle bDuck" },
-        { IK_Joy1 + 2, "ReloadWeapon" },
-        { IK_Joy1 + 3, "Jump" },
-        { IK_Joy1 + 4, "" },
-        { IK_Joy1 + 5, "" },
-        { IK_Joy1 + 6, "ShowInventoryWindow" },
-        { IK_Joy1 + 7, "ShowMainMenu" },
-        { IK_Joy1 + 8, "ToggleScope" },
-        { IK_Joy1 + 9, "ToggleLaser" },
-        { IK_Joy1 + 10, "" },
-        { IK_Joy1 + 11, "ParseLeftClick|Fire" },
-        { IK_JoyPovLeft, "" },
-        { IK_JoyPovRight, "" },
-        { IK_JoyPovUp, "" },
-        { IK_JoyPovDown, "" },
-        { gamepad::leanKey, "Axis aExtra0 Speed=+0.05" },
-        { gamepad::walkKey, "Button bRun" },
-    };
-    std::vector<std::pair<uint8_t, std::string>> actual;
-    for (const gamepad::Binding& binding : gamepad::defaultBindings()) {
-        actual.emplace_back(binding.key, binding.command);
+    using namespace dx::gamepad;
+    auto bound = [](Action action) { return dx::actions::text(entry(action).defaults()); };
+    CHECK(bound(Action::Move) == "stick:left");
+    CHECK(bound(Action::Look) == "stick:right");
+    CHECK(bound(Action::Interact) == "pad:a");
+    CHECK(bound(Action::Reload) == "pad:x");
+    CHECK(bound(Action::PutAway) == "pad:x long 0.35");
+    CHECK(bound(Action::QuickSave) == "pad:menu long 0.8");
+    CHECK(bound(Action::Lean) == "pad:lt long 0.4");
+    CHECK(bound(Action::BeltRadial) == "pad:lb hold");
+    CHECK(bound(Action::QuickSlots) == "dpad");
+    CHECK(bound(Action::GyroOff) == "pad:rs long 0.2, pad:r4 hold hidden, pad:l4 hold hidden, pad:r5 hold hidden, pad:l5 hold hidden");
+    CHECK(bound(Action::RadialAssign) == "dpad");
+    CHECK(bound(Action::MenuBack) == "pad:b, pad:view hidden, pad:menu hidden");
+    CHECK(bound(Action::MenuNavigate) == "stick:left, dpad");
+    CHECK(bound(Action::MenuScroll) == "stick:right vertical");
+    CHECK(bound(Action::PlaceItem) == "pad:a, pad:x");
+    CHECK(bound(Action::ZoomIn) == "pad:rt hold");
+
+    // Each is kept by its context and name.
+    CHECK(entry(Action::Jump).context().id == "Play");
+    CHECK(entry(Action::Jump).id == "Jump");
+    CHECK(entry(Action::RadialUse).context().id == "Radial");
+    CHECK(entry(Action::MenuSelect).context().id == "Menu");
+    CHECK(entry(Action::MoveItem).context().id == "Inventory");
+    CHECK(entry(Action::UpgradeAug).context().id == "Persona");
+    CHECK(entry(Action::PanCamera).context().id == "Camera");
+    CHECK(entry(Action::Autologin).context().id == "Computer");
+    CHECK(entry(Action::Look).reads == dx::actions::Reads::Look);
+    CHECK(entry(Action::MenuNavigate).reads == dx::actions::Reads::Stick);
+    for (int i = 0; i < actionCount; i++) {
+        auto action = static_cast<Action>(i);
+        CHECK(actionOf(&entry(action)) == action);
+        CHECK(&context(setOf(action)) == &entry(action).context());
     }
-    std::sort(expected.begin(), expected.end());
-    std::sort(actual.begin(), actual.end());
-    CHECK(actual == expected);
+
+    CHECK(commandOf(Action::Interact) == "ParseRightClick");
+    CHECK(commandOf(Action::Crouch) == "Toggle bDuck");
+    CHECK(commandOf(Action::Reload) == "ReloadWeapon");
+    CHECK(commandOf(Action::Jump) == "Jump");
+    CHECK(commandOf(Action::Inventory) == "ShowInventoryWindow");
+    CHECK(commandOf(Action::MainMenu) == "ShowMainMenu");
+    CHECK(commandOf(Action::Scope) == "ToggleScope");
+    CHECK(commandOf(Action::Laser) == "ToggleLaser");
+    CHECK(commandOf(Action::Fire) == "ParseLeftClick|Fire");
+    CHECK(mapping(Action::BeltRadial).command == nullptr);
+    // The sticks move the player's axes as the keys bound to them do.
+    CHECK(std::string(moveX.variable) == "aStrafe");
+    CHECK(moveY.rate == -300.0f);
+    CHECK(std::string(lookY.variable) == "aLookUp");
+    CHECK(std::string(leanX.variable) == "aExtra0");
+    CHECK(std::string(walkCommand) == "Button bRun");
 }
 
 TEST_CASE("every mapped control and button has a glyph in every controller style", "[gamepad][data]")
@@ -622,33 +683,73 @@ TEST_CASE("the joystick key codes match the names in the engine's input enum", "
     CHECK(dx::console::keyName(dx::IK_JoyPovRight) == "JoyPovRight");
 }
 
-TEST_CASE("the Xbox layout replaces the stock joystick bindings and is saved to the user ini", "[data]")
+TEST_CASE("the key screen is not told of the 1999 joystick's keys", "[data]")
 {
-    // Only while there is no User.ini of Ambrosia's own yet.
-    std::error_code ignored;
-    std::filesystem::remove(dx::config::userDirectory() / "User.ini", ignored);
     dx::engine::initialize(dx::test::gameData());
     dx::console::loadBindings();
-    CHECK(dx::console::binding(dx::IK_JoyX) == "Axis aStrafe Speed=+300.0");
-    CHECK(dx::console::binding(dx::gamepad::buttonKey(dx::gamepad::A)) == "ParseRightClick");
-    CHECK(dx::console::binding(dx::gamepad::buttonKey(dx::gamepad::X)) == "ReloadWeapon");
-    CHECK(dx::console::binding(dx::gamepad::buttonKey(dx::gamepad::Y)) == "Jump");
-    CHECK(dx::console::binding(dx::IK_Joy1 + 11) == "ParseLeftClick|Fire");
-    CHECK(dx::config::user().get("Engine.Input", "Joy4") == "Jump");
-    dx::Ini saved;
-    REQUIRE(saved.load(dx::config::user().path));
-    CHECK(saved.get("Engine.Input", "Joy4") == "Jump");
+    CHECK(dx::console::execute(nullptr, "keyname " + std::to_string(dx::IK_Joy1)).empty());
+    CHECK(dx::console::execute(nullptr, "keyname " + std::to_string(dx::IK_JoyPovUp)).empty());
+    CHECK(dx::console::execute(nullptr, "keyname " + std::to_string(dx::IK_Space)) == "Space");
 }
 
-TEST_CASE("a rebound gamepad button survives reloading the bindings", "[data]")
+TEST_CASE("the controller's bindings are kept in the ini and read back", "[gamepad][data]")
 {
+    using namespace dx::gamepad;
     dx::engine::initialize(dx::test::gameData());
-    dx::console::loadBindings();
-    std::string original = dx::console::binding(dx::IK_Joy1);
-    dx::console::execute(nullptr, "SET InputExt Joy1 ToggleCrosshair");
-    dx::console::loadBindings();
-    CHECK(dx::console::binding(dx::IK_Joy1) == "ToggleCrosshair");
-    dx::console::execute(nullptr, "SET InputExt Joy1 " + original);
+    dx::Ini& ini = dx::config::system();
+    auto kept = [&](const char* key) { return ini.get("Ambrosia.Bindings", key).value_or(""); };
+    std::vector<std::string> problems;
+    applyLayout(defaultLayout(), problems);
+    REQUIRE(saveBindings());
+    CHECK(kept("Play.Jump").empty());
+
+    REQUIRE(entry(Action::Jump).bind(std::vector<dx::actions::Binding> { { dx::actions::padButton(A) }, { dx::actions::padButton(LeftPaddle1) } }));
+    REQUIRE(entry(Action::Interact).bind(std::vector<dx::actions::Binding> { { dx::actions::padButton(Y) } }));
+    REQUIRE(saveBindings());
+    CHECK(kept("Play.Jump") == "pad:a, pad:l4");
+    CHECK(kept("Play.Interact") == "pad:y");
+    dx::Ini saved;
+    REQUIRE(saved.load(ini.path));
+    CHECK(saved.get("Ambrosia.Bindings", "Play.Jump") == "pad:a, pad:l4");
+
+    // Read back over whatever is bound now; what the ini does not name is at its defaults.
+    REQUIRE(entry(Action::Jump).bind(std::nullopt));
+    REQUIRE(entry(Action::Reload).bind(std::vector<dx::actions::Binding> {}));
+    CHECK(loadBindings().empty());
+    CHECK(triggers(Action::Jump, A));
+    CHECK(triggers(Action::Jump, LeftPaddle1));
+    CHECK_FALSE(triggers(Action::Jump, Y));
+    CHECK(shownControl(Action::Interact).button == Y);
+    CHECK_FALSE(entry(Action::Reload).rebound());
+
+    // What does not fit is left out and said.
+    ini.set("Ambrosia.Bindings", "Play.Move", "pad:a");
+    ini.set("Ambrosia.Bindings", "Play.Fly", "pad:b");
+    CHECK(loadBindings().size() == 2);
+    CHECK_FALSE(entry(Action::Move).rebound());
+    ini.set("Ambrosia.Bindings", "Play.Move", "");
+    ini.set("Ambrosia.Bindings", "Play.Fly", "");
+
+    // Back at the defaults, the ini's keys are emptied.
+    applyLayout(defaultLayout(), problems);
+    REQUIRE(saveBindings());
+    CHECK(kept("Play.Jump").empty());
+    CHECK(kept("Play.Interact").empty());
+
+    // An ini from before, with roles and no bindings, is carried over once.
+    ini.set("Ambrosia.Gamepad", "A", "y");
+    ini.set("Ambrosia.Gamepad", "Y", "a");
+    CHECK(loadBindings().empty());
+    CHECK(shownControl(Action::Jump).button == A);
+    CHECK(shownControl(Action::Interact).button == Y);
+    CHECK(kept("Play.Jump") == "pad:a");
+    CHECK(ini.get("Ambrosia.Gamepad", "A").value_or("") == "");
+    CHECK(loadBindings().empty());
+    CHECK(shownControl(Action::Jump).button == A);
+
+    applyLayout(defaultLayout(), problems);
+    REQUIRE(saveBindings());
+    CHECK(problems.empty());
 }
 
 namespace {
@@ -674,18 +775,18 @@ TEST_CASE("the lean axis leans a player standing still", "[data]")
         for (int i = 0; i < 10; i++) {
             world.tick(1.0f / 30.0f);
         }
-        dx::console::analog(dx::gamepad::leanKey, 1.0f);
+        dx::console::axisRate(dx::gamepad::leanX.variable, dx::gamepad::leanX.rate);
         for (int i = 0; i < 30; i++) {
             world.tick(1.0f / 30.0f);
         }
-        dx::console::analog(dx::gamepad::leanKey, 0.0f);
+        dx::console::axisRate(dx::gamepad::leanX.variable, 0.0f);
         CHECK(std::stof(playerProperty(player, "curLeanDist")) > 10.0f);
         dx::console::resetInput(player);
     }
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
 
-TEST_CASE("B toggles crouching on and off", "[data]")
+TEST_CASE("the crouch command toggles crouching on and off", "[data]")
 {
     dx::engine::initialize(dx::test::gameData());
     dx::console::loadBindings();
@@ -698,9 +799,9 @@ TEST_CASE("B toggles crouching on and off", "[data]")
         REQUIRE(world.loadMap("01_NYC_UNATCOIsland"));
         dx::UObject* player = world.player();
         auto tap = [&] {
-            dx::console::key(dx::gamepad::buttonKey(dx::gamepad::B), dx::IST_Press, 0);
+            dx::console::command(commandOf(dx::gamepad::Action::Crouch), dx::IST_Press);
             world.tick(1.0f / 30.0f);
-            dx::console::key(dx::gamepad::buttonKey(dx::gamepad::B), dx::IST_Release, 0);
+            dx::console::command(commandOf(dx::gamepad::Action::Crouch), dx::IST_Release);
             for (int i = 0; i < 15; i++) {
                 world.tick(1.0f / 30.0f);
             }
@@ -732,12 +833,12 @@ TEST_CASE("a fully pushed stick moves the player as fast as holding the forward 
         dx::console::key(forward, dx::IST_Release, 0);
 
         dx::console::resetInput(player);
-        dx::console::analog(dx::IK_JoyY, -1.0f);
+        dx::console::axisRate(dx::gamepad::moveY.variable, -1.0f * dx::gamepad::moveY.rate);
         dx::console::readInput(player, 0.1f);
         float stick = dx::playerpawn::aBaseY(player);
 
         dx::console::resetInput(player);
-        dx::console::analog(dx::IK_JoyY, -0.5f);
+        dx::console::axisRate(dx::gamepad::moveY.variable, -0.5f * dx::gamepad::moveY.rate);
         dx::console::readInput(player, 0.1f);
         float half = dx::playerpawn::aBaseY(player);
         dx::console::resetInput(player);
@@ -789,8 +890,8 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
         SDL_JoystickID id = SDL_AttachVirtualJoystick(&description);
         REQUIRE(id != 0);
         {
-            std::vector<std::pair<uint8_t, bool>> keys;
-            dx::game::GamepadInput pad({ .player = [&] { return player; }, .sendKey = [&](uint8_t key, bool down) { keys.emplace_back(key, down); }, .editText = nullptr });
+            std::vector<std::pair<std::string, bool>> keys;
+            dx::game::GamepadInput pad({ .player = [&] { return player; }, .sendKey = [](uint8_t, bool) {}, .command = [&](const std::string& commands, bool down) { keys.emplace_back(commands, down); }, .editText = nullptr });
             SDL_Event event {};
             event.type = SDL_EVENT_GAMEPAD_ADDED;
             event.gdevice.which = id;
@@ -803,15 +904,15 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 pad.handleEvent(event);
             };
 
-            SECTION("A sends its binding before release and never puts the item away")
+            SECTION("A runs its command before release and never puts the item away")
             {
                 button(SDL_GAMEPAD_BUTTON_SOUTH, true);
                 REQUIRE(keys.size() == 1);
-                CHECK(keys.front() == std::make_pair(dx::gamepad::buttonKey(dx::gamepad::A), true));
+                CHECK(keys.front() == std::make_pair(commandOf(dx::gamepad::Action::Interact), true));
                 pad.update(&world, 0.5f);
                 button(SDL_GAMEPAD_BUTTON_SOUTH, false);
                 REQUIRE(keys.size() == 2);
-                CHECK(keys.back() == std::make_pair(dx::gamepad::buttonKey(dx::gamepad::A), false));
+                CHECK(keys.back() == std::make_pair(commandOf(dx::gamepad::Action::Interact), false));
                 CHECK(dx::script::object(player, "inHand") == item);
             }
             SECTION("a short X press reloads without putting away")
@@ -823,8 +924,8 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 CHECK(keys.empty());
                 button(SDL_GAMEPAD_BUTTON_WEST, false);
                 REQUIRE(keys.size() == 2);
-                CHECK(keys.front() == std::make_pair(dx::gamepad::buttonKey(dx::gamepad::X), true));
-                CHECK(keys.back() == std::make_pair(dx::gamepad::buttonKey(dx::gamepad::X), false));
+                CHECK(keys.front() == std::make_pair(commandOf(dx::gamepad::Action::Reload), true));
+                CHECK(keys.back() == std::make_pair(commandOf(dx::gamepad::Action::Reload), false));
                 settle();
                 CHECK(dx::script::object(player, "inHand") == item);
             }
@@ -926,7 +1027,7 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 button(SDL_GAMEPAD_BUTTON_WEST, false);
                 settle();
                 CHECK(dx::script::object(player, "inHand") == weapon);
-                CHECK(std::none_of(keys.begin(), keys.end(), [](const auto& key) { return key.first == dx::gamepad::buttonKey(dx::gamepad::X) && key.second; }));
+                CHECK(std::none_of(keys.begin(), keys.end(), [](const auto& key) { return key.first == commandOf(dx::gamepad::Action::Reload) && key.second; }));
             }
             SECTION("a menu opening while X is held does not put away")
             {
@@ -943,13 +1044,13 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 pad.update(&world, 2.0f);
                 button(SDL_GAMEPAD_BUTTON_WEST, false);
                 REQUIRE(keys.size() == 2);
-                CHECK(keys.front() == std::make_pair(dx::gamepad::buttonKey(dx::gamepad::X), true));
+                CHECK(keys.front() == std::make_pair(commandOf(dx::gamepad::Action::Reload), true));
                 settle();
                 CHECK(dx::script::object(player, "inHand") == item);
             }
-            SECTION("a button let go while a radial is open releases its key")
+            SECTION("a button let go while a radial is open lets go of its command")
             {
-                uint8_t jump = dx::gamepad::buttonKey(dx::gamepad::A);
+                std::string jump = commandOf(dx::gamepad::Action::Interact);
                 button(SDL_GAMEPAD_BUTTON_SOUTH, true);
                 button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, true);
                 button(SDL_GAMEPAD_BUTTON_SOUTH, false);
@@ -961,14 +1062,14 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 CHECK(keys.back() == std::make_pair(jump, true));
                 button(SDL_GAMEPAD_BUTTON_SOUTH, false);
             }
-            SECTION("unplugging with a radial open releases the held keys")
+            SECTION("unplugging with a radial open lets go of the held commands")
             {
-                uint8_t jump = dx::gamepad::buttonKey(dx::gamepad::A);
+                std::string jump = commandOf(dx::gamepad::Action::Interact);
                 button(SDL_GAMEPAD_BUTTON_SOUTH, true);
                 button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, true);
                 pad.unplugged();
                 CHECK(std::count(keys.begin(), keys.end(), std::make_pair(jump, false)) == 1);
-                CHECK(std::none_of(keys.begin(), keys.end(), [](const auto& key) { return key.first == dx::IK_None; }));
+                CHECK(std::none_of(keys.begin(), keys.end(), [](const auto& key) { return key.first.empty(); }));
                 dx::vm::Call(dx::extension::rootWindow(), dx::Name("PopWindow")).run();
             }
             SECTION("another pad takes over a radial and an unplug without the main menu")
@@ -976,7 +1077,7 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
                 SDL_JoystickID other = attachPad();
                 REQUIRE(other != 0);
                 padEvent(pad, SDL_EVENT_GAMEPAD_ADDED, other);
-                uint8_t jump = dx::gamepad::buttonKey(dx::gamepad::A);
+                std::string jump = commandOf(dx::gamepad::Action::Interact);
                 button(SDL_GAMEPAD_BUTTON_SOUTH, true);
                 button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, true);
                 pad.update(&world, 0.1f);
@@ -1031,13 +1132,13 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
             }
             SECTION("a tap begun before a radial opened does not go off after it closes")
             {
-                uint8_t view = dx::gamepad::buttonKey(dx::gamepad::View);
+                std::string view = commandOf(dx::gamepad::Action::Inventory);
                 button(SDL_GAMEPAD_BUTTON_BACK, true);
                 button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, true);
                 pad.update(&world, 0.1f);
                 button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, false);
                 button(SDL_GAMEPAD_BUTTON_BACK, false);
-                CHECK(std::none_of(keys.begin(), keys.end(), [view](const auto& key) { return key.first == view; }));
+                CHECK(std::none_of(keys.begin(), keys.end(), [&view](const auto& key) { return key.first == view; }));
                 CHECK_FALSE(dx::extension::menuOpen());
             }
         }
@@ -1048,7 +1149,7 @@ TEST_CASE("A and LB act immediately while X reloads, puts away or switches ammo"
     dx::objects::unloadPackage(dx::Name("01_NYC_UNATCOIsland"));
 }
 
-TEST_CASE("the last pad used is the one in play and the other lets go of its keys", "[gamepad]")
+TEST_CASE("the last pad used is the one in play and the other lets go of its commands", "[gamepad]")
 {
     REQUIRE(SDL_InitSubSystem(SDL_INIT_GAMEPAD));
     SDL_JoystickID first = attachPad();
@@ -1059,21 +1160,21 @@ TEST_CASE("the last pad used is the one in play and the other lets go of its key
     dx::extension::reset();
     REQUIRE_FALSE(dx::extension::menuOpen());
     {
-        std::vector<std::pair<uint8_t, bool>> keys;
-        dx::game::GamepadInput pad({ .player = [] { return nullptr; }, .sendKey = [&](uint8_t key, bool down) { keys.emplace_back(key, down); }, .editText = nullptr });
+        std::vector<std::pair<std::string, bool>> keys;
+        dx::game::GamepadInput pad({ .player = [] { return nullptr; }, .sendKey = [](uint8_t, bool) {}, .command = [&](const std::string& commands, bool down) { keys.emplace_back(commands, down); }, .editText = nullptr });
         padEvent(pad, SDL_EVENT_GAMEPAD_ADDED, first);
         padEvent(pad, SDL_EVENT_GAMEPAD_ADDED, second);
         CHECK(pad.activeController() == first);
-        uint8_t jump = dx::gamepad::buttonKey(dx::gamepad::A);
-        uint8_t y = dx::gamepad::buttonKey(dx::gamepad::Y);
+        std::string jump = commandOf(dx::gamepad::Action::Interact);
+        std::string y = commandOf(dx::gamepad::Action::Jump);
         padEvent(pad, SDL_EVENT_GAMEPAD_BUTTON_DOWN, first, SDL_GAMEPAD_BUTTON_SOUTH);
-        REQUIRE(keys == std::vector<std::pair<uint8_t, bool>> { { jump, true } });
+        REQUIRE(keys == std::vector<std::pair<std::string, bool>> { { jump, true } });
 
         SECTION("a button press switches pads and releases what the old one held")
         {
             padEvent(pad, SDL_EVENT_GAMEPAD_BUTTON_DOWN, second, SDL_GAMEPAD_BUTTON_NORTH);
             CHECK(pad.activeController() == second);
-            CHECK(keys == std::vector<std::pair<uint8_t, bool>> { { jump, true }, { jump, false }, { y, true } });
+            CHECK(keys == std::vector<std::pair<std::string, bool>> { { jump, true }, { jump, false }, { y, true } });
             // The old pad's buttons no longer reach the game.
             padEvent(pad, SDL_EVENT_GAMEPAD_BUTTON_UP, first, SDL_GAMEPAD_BUTTON_SOUTH);
             padEvent(pad, SDL_EVENT_GAMEPAD_BUTTON_DOWN, second, SDL_GAMEPAD_BUTTON_NORTH);

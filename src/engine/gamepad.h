@@ -1,27 +1,31 @@
 #pragma once
 
 #include "core/platform.h"
+#include "engine/actions.h"
 #include "engine/gyro.h"
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace dx {
     namespace gamepad {
-        // The controller mapping. Everything that asks which button does what, or which glyph
-        // stands for an action, asks here: the bindings sent to the game, the native shortcuts
+        // The controller's actions. Everything that asks which button does what, or which glyph
+        // stands for an action, asks here: the commands sent to the game, the native shortcuts
         // (radials, quick slots, holds), the menus' shortcuts, the prompts and the layout
-        // diagram. No other code names a button for an action.
+        // diagram. No other code names a button for an action. Each is an action of the input
+        // system (engine/actions.h), bound by default as the table in gamepad.cc says and after
+        // that as the player has it.
 
         // Physical buttons, named by the Xbox layout and positional on every pad: A is the
-        // bottom face button. Face, shoulder, menu and stick buttons occupy IK_Joy1..IK_Joy10,
-        // the triggers act as IK_Joy11/IK_Joy12 when pulled, and the d-pad reports as the POV hat.
-        // The back paddles of pads that have them (Xbox Elite, DualSense Edge, Steam Deck) come
-        // last, in SDL's order and named as the Steam Deck's: R4 and L4 the upper pair (Elite P1
-        // and P3), R5 and L5 the lower (P2 and P4). They have no key and act only natively.
+        // bottom face button. The triggers count as buttons once pulled. The back paddles of
+        // pads that have them (Xbox Elite, DualSense Edge, Steam Deck) come last, in SDL's order
+        // and named as the Steam Deck's: R4 and L4 the upper pair (Elite P1 and P3), R5 and L5
+        // the lower (P2 and P4).
         enum Button : uint8_t {
             A,
             B,
@@ -46,19 +50,14 @@ namespace dx {
             ButtonCount,
         };
 
-        // Remapping, from [Ambrosia.Gamepad] in DeusEx.ini: the button whose role each button
-        // takes in play, or ButtonCount for none. By default each is itself. Menus do not
-        // follow it.
+        // Remapping as it was before the actions had bindings of their own, in [Ambrosia.Gamepad]
+        // of DeusEx.ini: the button whose role each button takes in play, or ButtonCount for
+        // none. Read only to carry an old ini over (loadBindings).
         using Layout = std::array<Button, ButtonCount>;
         Layout defaultLayout();
         // The layout from each button's ini value, in button order: a button's name (any
         // case), "none", or empty, or a name it does not know, for itself.
         Layout parseLayout(std::span<const std::string> values);
-        void setLayout(const Layout& layout);
-        Button role(Button button);
-        // The button that plays a role in play: itself where it keeps it, else the first that
-        // has it, or ButtonCount.
-        Button playedBy(Button role);
 
         // Everything the pad does, in play, in the radials and in menus.
         enum class Action : uint8_t {
@@ -122,6 +121,23 @@ namespace dx {
             Autologin,
         };
 
+        inline constexpr int actionCount = static_cast<int>(Action::Autologin) + 1;
+
+        // What actions are live together, each a context of the input system.
+        enum class Set : uint8_t {
+            Play,
+            // While a radial is open.
+            Radial,
+            // Every menu, and then the screens that have shortcuts of their own.
+            Menu,
+            Inventory,
+            Persona,
+            Camera,
+            Computer,
+        };
+
+        inline constexpr int setCount = static_cast<int>(Set::Computer) + 1;
+
         // How an action is performed with its button.
         enum class Input : uint8_t {
             // A press. A button with a LongPress as well does this on a tap.
@@ -143,12 +159,14 @@ namespace dx {
             Input input = Input::Press;
         };
 
-        // One way to perform an action. An action may have several; the first is its button,
-        // the second, if shown, is drawn beside it as an alternative ("A / X").
+        // One way to perform an action, as it is by default. An action may have several; the
+        // first is its button, the second, if shown, is drawn beside it as an alternative
+        // ("A / X").
         struct Mapping {
             Action action;
             Control control {};
-            // The console command a Press sends through the bindings, or a LongPress runs.
+            // The console command the action runs: pressed and let go as a key bound to it
+            // would be for a Press, once for a LongPress.
             const char* command = nullptr;
             float holdSeconds = 0;
             // The action's name on the controller layout diagram, and a note under it.
@@ -158,24 +176,51 @@ namespace dx {
             bool shown = true;
         };
 
+        // The defaults, and an action's first row of them: its name, note and command.
         std::span<const Mapping> mappings();
-        // An action's first, primary way.
         const Mapping& mapping(Action action);
+
+        // The actions as the input system has them.
+        Set setOf(Action action);
+        actions::Context& context(Set set);
+        // Every context, for saving and loading bindings.
+        std::vector<actions::Context*> contexts();
+        actions::Action& entry(Action action);
+        // The Action an input action is, or none when it is not one of these.
+        std::optional<Action> actionOf(const actions::Action* entry);
+        // The actions of a press's bindings.
+        bool performs(const actions::Press& press, Action action);
+        // Gives every action the bindings [Ambrosia.Bindings] in DeusEx.ini has for it (a key
+        // for each action rebound, as "Play.Jump=pad:a, pad:l4": see actions::text), and its
+        // defaults otherwise. An ini from before, with roles in [Ambrosia.Gamepad] and no
+        // bindings, is carried over and saved. Returns what was left out and why.
+        std::vector<std::string> loadBindings();
+        // Writes the bindings that differ from the defaults there, and clears the rest. False
+        // when the ini could not be saved.
+        bool saveBindings();
+        // An old layout as the bindings it stood for: each play action's presses on the buttons
+        // that had its buttons' roles. What cannot be said that way (a d-pad direction with
+        // another's role, or its role on another button) is left as it was by default and
+        // named in `problems`.
+        void applyLayout(const Layout& layout, std::vector<std::string>& problems);
+
+        // What follows answers from the bindings in effect.
+        // An action's first, primary way, with button ButtonCount when it has none.
         Control control(Action action);
         Button button(Action action);
         // Its second shown way, if any, with button ButtonCount otherwise.
         Control alternative(Action action);
-        // Whether an action is one of play's, the radials' included, which remapping moves.
+        // Whether an action is one of play's, the radials' included.
         bool playAction(Action action);
-        // The control as the prompts and the layout diagram draw it: for a play action's button,
-        // the button that plays that role now (playedBy).
-        Control shown(Action action, Control control);
+        // The control the prompts and the layout diagram draw for an action.
         Control shownControl(Action action);
         // Whether pressing this button performs the action: Press, LongPress, Hold, or any
         // d-pad direction for DPad. Moving a stick is not a press.
         bool triggers(Action action, Button button);
-        // The long press sharing a button with a tap, or null.
-        const Mapping* longPressOn(Button button);
+        // The play action that is this button's long press, sharing it with a tap, or none.
+        std::optional<Action> longPressOn(Button button);
+        // The stick that performs an action by being moved in this way, or ButtonCount.
+        Button stickFor(Action action, Input input);
 
         // Nintendo's convention for the two main face buttons: the one labelled A, on the right,
         // does what A does here (interact, menu select) and the one labelled B, at the bottom,
@@ -200,22 +245,24 @@ namespace dx {
         int clockwise(Button button);
         Button dpadClockwise(int index);
 
-        // The key a button sends to the bindings, IK_None for the paddles.
-        uint8_t buttonKey(Button button);
         // What a button sends while a menu is open: MenuSelect is Enter, MenuBack Escape and
         // MenuNavigate's d-pad the arrow keys. Returns IK_None for buttons with no UI role.
         uint8_t menuKey(Button button);
 
-        struct Binding {
-            uint8_t key;
-            const char* command;
+        // What the sticks move of the player's input, in its units a second at full travel
+        // (console::axisRate): the Move stick, the Look stick, and the Move stick as a lean
+        // while Lean is held. The walk input is held while the Move stick is only partly pushed.
+        struct AxisRate {
+            const char* variable;
+            float rate;
         };
 
-        std::span<const Binding> defaultBindings();
-        // Spare joystick keys: one carries the Move stick as a lean axis while Lean is held,
-        // the other the walk input while the Move stick is only partly pushed.
-        inline constexpr uint8_t leanKey = 200 + 12;
-        inline constexpr uint8_t walkKey = 200 + 13;
+        inline constexpr AxisRate moveX { "aStrafe", 300.0f };
+        inline constexpr AxisRate moveY { "aBaseY", -300.0f };
+        inline constexpr AxisRate lookX { "aBaseX", 250.0f };
+        inline constexpr AxisRate lookY { "aLookUp", -150.0f };
+        inline constexpr AxisRate leanX { "aExtra0", 0.05f };
+        inline constexpr const char* walkCommand = "Button bRun";
 
         struct Stick {
             float x = 0;

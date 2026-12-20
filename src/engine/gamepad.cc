@@ -1,29 +1,34 @@
 #include "engine/gamepad.h"
 
+#include "core/config.h"
+#include "core/log.h"
+#include "core/settings.h"
 #include "engine/input.h"
 
 #include <SDL3/SDL_gamepad.h>
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cctype>
 #include <cmath>
+#include <deque>
 #include <vector>
 
 namespace dx {
     namespace gamepad {
         namespace {
-            // The whole mapping. Each action's first row is its button; see Mapping.
+            // The whole mapping, as it is by default. Each action's first row is its button;
+            // see Mapping.
             constexpr Mapping table[] = {
-                // Play. A Press with a command is the default binding of the button's key, so
-                // a rebind in the controls menu changes what it does; the rest act natively.
+                // Play. A Press with a command runs it; the rest act natively.
                 { .action = Action::Move, .control = { LeftStick, Input::Stick }, .label = "Move" },
                 { .action = Action::Look, .control = { RightStick, Input::Stick }, .label = "Look" },
                 // Using things is the most common action, so it gets the main button; jumping
                 // is rare enough to sit on Y.
                 { .action = Action::Interact, .control = { A }, .command = "ParseRightClick", .label = "Interact" },
-                // Crouch stays on until B is pressed again. In play GamepadInput::crouch does it
-                // rather than this binding, whose Toggle can leave the player stuck crouched.
+                // Crouch stays on until B is pressed again. GamepadInput::crouch does it rather
+                // than this command, whose Toggle can leave the player stuck crouched.
                 { .action = Action::Crouch, .control = { B }, .command = "Toggle bDuck", .label = "Toggle crouch" },
                 // With empty hands, a tap draws again what was last put away.
                 { .action = Action::Reload, .control = { X }, .command = "ReloadWeapon", .label = "Reload / redraw" },
@@ -47,7 +52,7 @@ namespace dx {
                 { .action = Action::GyroOff, .control = { LeftPaddle1, Input::Hold }, .shown = false },
                 { .action = Action::GyroOff, .control = { RightPaddle2, Input::Hold }, .shown = false },
                 { .action = Action::GyroOff, .control = { LeftPaddle2, Input::Hold }, .shown = false },
-                // Held, the Move stick leans instead, as far as it is pushed; see leanKey.
+                // Held, the Move stick leans instead, as far as it is pushed; see leanX.
                 { .action = Action::Lean, .control = { LeftTrigger, Input::LongPress }, .holdSeconds = 0.4f, .label = "Lean", .hint = "Hold + left stick" },
                 { .action = Action::Fire, .control = { RightTrigger }, .command = "ParseLeftClick|Fire", .label = "Fire / use item" },
                 { .action = Action::BeltRadial, .control = { LeftShoulder, Input::Hold }, .label = "Belt Items", .hint = "Hold" },
@@ -138,24 +143,168 @@ namespace dx {
                 return clockwise(button) >= 0;
             }
 
-            constexpr uint8_t joy(Button button)
+            // Each action's name outside the code, which its bindings are kept by, and the set
+            // it is live in. In Action's order.
+            struct Info {
+                Action action;
+                const char* id;
+                Set set;
+            };
+
+            constexpr std::array<Info, actionCount> infos { {
+                { Action::Move, "Move", Set::Play },
+                { Action::Look, "Look", Set::Play },
+                { Action::Interact, "Interact", Set::Play },
+                { Action::Crouch, "Crouch", Set::Play },
+                { Action::Reload, "Reload", Set::Play },
+                { Action::PutAway, "PutAway", Set::Play },
+                { Action::Jump, "Jump", Set::Play },
+                { Action::Inventory, "Inventory", Set::Play },
+                { Action::QuickSave, "QuickSave", Set::Play },
+                { Action::MainMenu, "MainMenu", Set::Play },
+                { Action::QuickLoad, "QuickLoad", Set::Play },
+                { Action::Scope, "Scope", Set::Play },
+                { Action::Laser, "Laser", Set::Play },
+                { Action::Lean, "Lean", Set::Play },
+                { Action::Fire, "Fire", Set::Play },
+                { Action::BeltRadial, "BeltRadial", Set::Play },
+                { Action::AugRadial, "AugRadial", Set::Play },
+                { Action::QuickSlots, "QuickSlots", Set::Play },
+                { Action::GyroOff, "GyroOff", Set::Play },
+                { Action::RadialUse, "Use", Set::Radial },
+                { Action::RadialAssign, "Assign", Set::Radial },
+                { Action::SwitchAmmo, "SwitchAmmo", Set::Radial },
+                { Action::MenuSelect, "Select", Set::Menu },
+                { Action::MenuBack, "Back", Set::Menu },
+                { Action::MenuNavigate, "Navigate", Set::Menu },
+                { Action::MenuScroll, "Scroll", Set::Menu },
+                { Action::PreviousTab, "PreviousTab", Set::Menu },
+                { Action::NextTab, "NextTab", Set::Menu },
+                { Action::ChangeAmmo, "ChangeAmmo", Set::Inventory },
+                { Action::Equip, "Equip", Set::Inventory },
+                { Action::Drop, "Drop", Set::Inventory },
+                { Action::MoveItem, "MoveItem", Set::Inventory },
+                { Action::PlaceItem, "PlaceItem", Set::Inventory },
+                { Action::ClearSlot, "ClearSlot", Set::Inventory },
+                { Action::Sort, "Sort", Set::Inventory },
+                { Action::ActivateAug, "ActivateAug", Set::Persona },
+                { Action::UpgradeAug, "UpgradeAug", Set::Persona },
+                { Action::UseCell, "UseCell", Set::Persona },
+                { Action::UpgradeSkill, "UpgradeSkill", Set::Persona },
+                { Action::DowngradeSkill, "DowngradeSkill", Set::Persona },
+                { Action::HealAll, "HealAll", Set::Persona },
+                { Action::DeleteNote, "DeleteNote", Set::Persona },
+                { Action::PanCamera, "Pan", Set::Camera },
+                { Action::ZoomIn, "ZoomIn", Set::Camera },
+                { Action::ZoomOut, "ZoomOut", Set::Camera },
+                { Action::Hack, "Hack", Set::Computer },
+                { Action::Autologin, "Autologin", Set::Computer },
+            } };
+
+            struct SetInfo {
+                const char* id;
+                const char* label;
+            };
+
+            constexpr std::array<SetInfo, setCount> sets { {
+                { "Play", "Gameplay" },
+                { "Radial", "Radial menus" },
+                { "Menu", "Menus" },
+                { "Inventory", "Inventory" },
+                { "Persona", "Augmentations, skills and notes" },
+                { "Camera", "Security cameras" },
+                { "Computer", "Computers and keypads" },
+            } };
+
+            // A row of the table as a binding.
+            actions::Binding bindingOf(const Mapping& row)
             {
-                return static_cast<uint8_t>(IK_Joy1 + static_cast<int>(button));
+                actions::Binding binding;
+                binding.shown = row.shown;
+                uint8_t stick = row.control.button == RightStick ? actions::rightStick : actions::leftStick;
+                switch (row.control.input) {
+                case Input::Press:
+                    binding.control = actions::padButton(row.control.button);
+                    break;
+                case Input::LongPress:
+                    binding.control = actions::padButton(row.control.button);
+                    binding.how = actions::How::LongPress;
+                    binding.holdSeconds = row.holdSeconds;
+                    break;
+                case Input::Hold:
+                    binding.control = actions::padButton(row.control.button);
+                    binding.how = actions::How::Hold;
+                    break;
+                case Input::Stick:
+                    binding.control = actions::padStick(stick);
+                    binding.how = actions::How::Move;
+                    break;
+                case Input::StickVertical:
+                    binding.control = actions::padStick(stick);
+                    binding.how = actions::How::MoveVertical;
+                    break;
+                case Input::DPad:
+                    binding.control = actions::padDPad();
+                    break;
+                }
+                return binding;
             }
 
-            // Analog sticks feed Axis commands as value * deltaSeconds, the same scale as a held
-            // key, so Speed= matches the keyboard aliases at full deflection. The Move stick
-            // feeds JoyX/JoyY and the Look stick JoyU/JoyV; the triggers act as buttons.
-            constexpr std::array<Binding, 8> analogBindings { {
-                { IK_JoyX, "Axis aStrafe Speed=+300.0" },
-                { IK_JoyY, "Axis aBaseY Speed=-300.0" },
-                { IK_JoyU, "Axis aBaseX Speed=+250.0" },
-                { IK_JoyV, "Axis aLookUp Speed=-150.0" },
-                { IK_JoyZ, "" },
-                { IK_JoyR, "" },
-                { leanKey, "Axis aExtra0 Speed=+0.05" },
-                { walkKey, "Button bRun" },
-            } };
+            // A binding as the pad's control, with button ButtonCount for one that is not the
+            // pad's.
+            Control controlOf(const actions::Binding& binding)
+            {
+                switch (binding.control.kind) {
+                case actions::ControlKind::PadButton: {
+                    Input input = binding.how == actions::How::LongPress ? Input::LongPress : (binding.how == actions::How::Hold ? Input::Hold : Input::Press);
+                    return { static_cast<Button>(binding.control.code), input };
+                }
+                case actions::ControlKind::PadDPad:
+                    return { DPadUp, Input::DPad };
+                case actions::ControlKind::PadStick:
+                    return { binding.control.code == actions::rightStick ? RightStick : LeftStick, binding.how == actions::How::MoveVertical ? Input::StickVertical : Input::Stick };
+                default:
+                    return {};
+                }
+            }
+
+            // The contexts and their actions, made from the table the first time they are asked
+            // for.
+            struct Registry {
+                std::deque<actions::Context> contexts;
+                std::array<actions::Action*, actionCount> entries {};
+
+                Registry()
+                {
+                    for (const SetInfo& set : sets) {
+                        contexts.emplace_back(set.id, set.label);
+                    }
+                    for (size_t i = 0; i < infos.size(); i++) {
+                        const Info& info = infos[i];
+                        assert(static_cast<size_t>(info.action) == i);
+                        std::vector<actions::Binding> defaults;
+                        const Mapping* first = nullptr;
+                        for (const Mapping& row : table) {
+                            if (row.action == info.action) {
+                                first = first ? first : &row;
+                                defaults.push_back(bindingOf(row));
+                            }
+                        }
+                        assert(first);
+                        bool moved = first->control.input == Input::Stick || first->control.input == Input::StickVertical;
+                        actions::Reads reads = info.action == Action::Look ? actions::Reads::Look : (moved ? actions::Reads::Stick : actions::Reads::Button);
+                        entries[i] = &contexts[static_cast<size_t>(info.set)].add(info.id, first->label ? first->label : info.id, reads, std::move(defaults));
+                    }
+                }
+            };
+
+            Registry& registry()
+            {
+                static Registry instance;
+                return instance;
+            }
+
+            constexpr const char* bindingsSection = "Ambrosia.Bindings";
         }
 
         std::span<const Mapping> mappings()
@@ -178,9 +327,51 @@ namespace dx {
             return none;
         }
 
+        Set setOf(Action action)
+        {
+            return infos[static_cast<size_t>(action)].set;
+        }
+
+        actions::Context& context(Set set)
+        {
+            return registry().contexts[static_cast<size_t>(set)];
+        }
+
+        std::vector<actions::Context*> contexts()
+        {
+            std::vector<actions::Context*> out;
+            for (actions::Context& each : registry().contexts) {
+                out.push_back(&each);
+            }
+            return out;
+        }
+
+        actions::Action& entry(Action action)
+        {
+            return *registry().entries[static_cast<size_t>(action)];
+        }
+
+        std::optional<Action> actionOf(const actions::Action* which)
+        {
+            const std::array<actions::Action*, actionCount>& entries = registry().entries;
+            auto found = std::find(entries.begin(), entries.end(), which);
+            return found == entries.end() ? std::nullopt : std::optional(static_cast<Action>(found - entries.begin()));
+        }
+
+        bool performs(const actions::Press& press, Action action)
+        {
+            const actions::Action* which = &entry(action);
+            return std::any_of(press.hits.begin(), press.hits.end(), [which](const actions::Hit& hit) { return hit.action == which; });
+        }
+
         Control control(Action action)
         {
-            return mapping(action).control;
+            for (const actions::Binding& binding : entry(action).bindings()) {
+                if (Control found = controlOf(binding); found.button != ButtonCount) {
+                    return found;
+                }
+            }
+            return {};
         }
 
         Button button(Action action)
@@ -191,12 +382,13 @@ namespace dx {
         Control alternative(Action action)
         {
             bool first = true;
-            for (const Mapping& entry : table) {
-                if (entry.action != action) {
+            for (const actions::Binding& binding : entry(action).bindings()) {
+                Control found = controlOf(binding);
+                if (found.button == ButtonCount) {
                     continue;
                 }
-                if (!first && entry.shown) {
-                    return entry.control;
+                if (!first && binding.shown) {
+                    return found;
                 }
                 first = false;
             }
@@ -205,33 +397,32 @@ namespace dx {
 
         bool triggers(Action action, Button button)
         {
-            return std::any_of(std::begin(table), std::end(table), [action, button](const Mapping& entry) {
-                if (entry.action != action) {
-                    return false;
-                }
-                switch (entry.control.input) {
-                case Input::Press:
-                case Input::LongPress:
-                case Input::Hold:
-                    return entry.control.button == button;
-                case Input::DPad:
-                    return isDPad(button);
-                case Input::Stick:
-                case Input::StickVertical:
-                    break;
-                }
-                return false;
+            const std::vector<actions::Binding>& bindings = entry(action).bindings();
+            return std::any_of(bindings.begin(), bindings.end(), [button](const actions::Binding& binding) {
+                return binding.pressed() && actions::covers(binding.control, actions::padButton(button));
             });
         }
 
-        const Mapping* longPressOn(Button button)
+        std::optional<Action> longPressOn(Button button)
         {
-            for (const Mapping& entry : table) {
-                if (entry.control.input == Input::LongPress && entry.control.button == button) {
-                    return &entry;
+            for (const actions::Action& each : context(Set::Play).actions()) {
+                for (const actions::Binding& binding : each.bindings()) {
+                    if (binding.how == actions::How::LongPress && binding.control == actions::padButton(button)) {
+                        return actionOf(&each);
+                    }
                 }
             }
-            return nullptr;
+            return std::nullopt;
+        }
+
+        Button stickFor(Action action, Input input)
+        {
+            for (const actions::Binding& binding : entry(action).bindings()) {
+                if (Control found = controlOf(binding); found.input == input && found.button != ButtonCount) {
+                    return found.button;
+                }
+            }
+            return ButtonCount;
         }
 
         Button placeOf(Button button, bool nintendo)
@@ -292,14 +483,6 @@ namespace dx {
             }
         }
 
-        namespace {
-            Layout& currentLayout()
-            {
-                static Layout layout = defaultLayout();
-                return layout;
-            }
-        }
-
         Layout defaultLayout()
         {
             Layout layout {};
@@ -324,31 +507,97 @@ namespace dx {
             return layout;
         }
 
-        void setLayout(const Layout& layout)
+        void applyLayout(const Layout& layout, std::vector<std::string>& problems)
         {
-            currentLayout() = layout;
-        }
-
-        Button role(Button button)
-        {
-            return button < ButtonCount ? currentLayout()[button] : ButtonCount;
-        }
-
-        Button playedBy(Button which)
-        {
-            if (which >= ButtonCount) {
-                return ButtonCount;
-            }
-            // Itself where it keeps its role, so a role also given to another shows its own.
-            if (currentLayout()[which] == which) {
-                return which;
-            }
-            for (int i = 0; i < ButtonCount; i++) {
-                if (currentLayout()[static_cast<size_t>(i)] == which) {
-                    return static_cast<Button>(i);
+            for (int i = DPadUp; i <= DPadRight; i++) {
+                if (layout[static_cast<size_t>(i)] != i) {
+                    problems.push_back(std::string("the d-pad's ") + buttonName(static_cast<Button>(i)) + " keeps the quick slots: its directions are bound together");
                 }
             }
-            return ButtonCount;
+            for (int i = 0; i < ButtonCount; i++) {
+                Button role = layout[static_cast<size_t>(i)];
+                if (role != i && role != ButtonCount && isDPad(role)) {
+                    problems.push_back(std::string(buttonName(static_cast<Button>(i))) + " cannot take a d-pad direction's role: its directions are bound together");
+                }
+            }
+            for (Set set : { Set::Play, Set::Radial }) {
+                for (actions::Action& each : context(set).actions()) {
+                    std::vector<actions::Binding> bound;
+                    for (const actions::Binding& binding : each.defaults()) {
+                        if (binding.control.kind != actions::ControlKind::PadButton || isDPad(static_cast<Button>(binding.control.code))) {
+                            bound.push_back(binding);
+                            continue;
+                        }
+                        // The role's own button first where it keeps it, then the others with it.
+                        uint8_t role = binding.control.code;
+                        std::vector<uint8_t> takers;
+                        if (layout[role] == role) {
+                            takers.push_back(role);
+                        }
+                        for (uint8_t which = 0; which < ButtonCount; which++) {
+                            if (which != role && layout[which] == role && !isDPad(static_cast<Button>(which))) {
+                                takers.push_back(which);
+                            }
+                        }
+                        for (uint8_t which : takers) {
+                            actions::Binding moved = binding;
+                            moved.control = actions::padButton(which);
+                            bound.push_back(moved);
+                        }
+                    }
+                    each.bind(bound == each.defaults() ? std::nullopt : std::optional(std::move(bound)));
+                }
+            }
+        }
+
+        std::vector<std::string> loadBindings()
+        {
+            Ini& ini = config::system();
+            actions::Saved entries;
+            for (const auto& [key, value] : ini.section(bindingsSection)) {
+                if (!value.empty()) {
+                    entries.emplace_back(key, value);
+                }
+            }
+            std::vector<std::string> problems = actions::apply(contexts(), entries);
+            if (entries.empty()) {
+                std::vector<std::string> roles;
+                bool any = false;
+                for (const settings::String& input : settings::gamepadInputs) {
+                    roles.push_back(settings::get(input));
+                    any = any || !roles.back().empty();
+                }
+                if (any) {
+                    applyLayout(parseLayout(roles), problems);
+                    for (const settings::String& input : settings::gamepadInputs) {
+                        ini.set(settings::section(input.setting.section), input.setting.key, "");
+                    }
+                    saveBindings();
+                    log::info("DevInput", "carried the controller remapping in [Ambrosia.Gamepad] over to [{}]", bindingsSection);
+                }
+            }
+            for (const std::string& problem : problems) {
+                log::warn("DevInput", "controller bindings: {}", problem);
+            }
+            return problems;
+        }
+
+        bool saveBindings()
+        {
+            Ini& ini = config::system();
+            actions::Saved kept = actions::saved(contexts());
+            std::vector<settings::Entry> entries;
+            // A key the ini has for an action now back at its defaults is emptied.
+            for (const auto& [key, value] : ini.section(bindingsSection)) {
+                bool still = std::any_of(kept.begin(), kept.end(), [&](const auto& each) { return each.first == key; });
+                if (!still && !value.empty()) {
+                    entries.push_back({ bindingsSection, key, "" });
+                }
+            }
+            for (const auto& [key, value] : kept) {
+                entries.push_back({ bindingsSection, key, value });
+            }
+            return settings::write(ini, entries);
         }
 
         bool playAction(Action action)
@@ -356,19 +605,9 @@ namespace dx {
             return action <= Action::SwitchAmmo;
         }
 
-        Control shown(Action action, Control control)
-        {
-            bool pressed = control.input == Input::Press || control.input == Input::LongPress || control.input == Input::Hold;
-            if (!playAction(action) || !pressed || control.button >= ButtonCount) {
-                return control;
-            }
-            control.button = playedBy(control.button);
-            return control;
-        }
-
         Control shownControl(Action action)
         {
-            return shown(action, control(action));
+            return control(action);
         }
 
         const char* buttonName(Button button)
@@ -423,15 +662,6 @@ namespace dx {
             return index >= 0 && index < static_cast<int>(clockwiseDPad.size()) ? clockwiseDPad[static_cast<size_t>(index)] : ButtonCount;
         }
 
-        uint8_t buttonKey(Button button)
-        {
-            constexpr std::array<uint8_t, 4> pov { IK_JoyPovUp, IK_JoyPovRight, IK_JoyPovDown, IK_JoyPovLeft };
-            if (int direction = clockwise(button); direction >= 0) {
-                return pov[static_cast<size_t>(direction)];
-            }
-            return button < RightPaddle1 ? joy(button) : static_cast<uint8_t>(IK_None);
-        }
-
         uint8_t menuKey(Button button)
         {
             if (triggers(Action::MenuSelect, button)) {
@@ -445,31 +675,6 @@ namespace dx {
                 return arrows[static_cast<size_t>(clockwise(button))];
             }
             return IK_None;
-        }
-
-        std::span<const Binding> defaultBindings()
-        {
-            // Every button key is bound, to nothing when the button acts natively, so the
-            // stock joystick bindings never reach a pad.
-            static const std::vector<Binding> bindings = [] {
-                std::vector<Binding> out(analogBindings.begin(), analogBindings.end());
-                for (int i = 0; i < ButtonCount; i++) {
-                    auto which = static_cast<Button>(i);
-                    if (buttonKey(which) == IK_None) {
-                        continue;
-                    }
-                    const char* command = "";
-                    for (const Mapping& entry : table) {
-                        if (entry.control.input == Input::Press && entry.control.button == which && entry.command) {
-                            command = entry.command;
-                            break;
-                        }
-                    }
-                    out.push_back({ buttonKey(which), command });
-                }
-                return out;
-            }();
-            return bindings;
         }
 
         Stick shapeStick(float x, float y, float deadZone, float exponent, float outerZone)

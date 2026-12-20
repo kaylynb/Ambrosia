@@ -270,9 +270,10 @@ namespace dx::settings {
         // With gyro aiming on, the Look stick flicks and turns the view (gamepad::FlickStick)
         // and the gyro does the rest of the aiming.
         inline constexpr Bool gamepadFlickStick = boolean(video, "GamepadFlickStick", false, Live, AmbrosiaOnly);
-        // Controller remapping, in the ini only (gamepad::Layout): each button's key names the
-        // button whose role it takes in play, by gamepad::buttonName ("y", "lb", "up"), or
-        // "none". Empty keeps its own. In gamepad::Button's order.
+        // Controller remapping as it was before [Ambrosia.Bindings] (gamepad::Layout): each
+        // button's key names the button whose role it takes in play, by gamepad::buttonName
+        // ("y", "lb", "up"), or "none". Empty keeps its own. In gamepad::Button's order. Read
+        // once, to carry an old ini over (gamepad::loadBindings), and then emptied.
         inline constexpr Section gamepadLayout = fixed("Ambrosia.Gamepad");
         inline constexpr std::array<String, 20> gamepadInputs { {
             text(gamepadLayout, "A", "", Live, AmbrosiaOnly),

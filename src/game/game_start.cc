@@ -355,6 +355,8 @@ namespace dx::game {
         DX_GPU_CONTEXT();
         loadDeusExClasses();
         dx::conversationfont::install();
+        // The controller's bindings, where the player has changed them.
+        dx::gamepad::loadBindings();
         // Before the menu changes: the Gamepad screen takes rows it makes.
         dx::padlayout::install();
         addFieldOfViewChoice();

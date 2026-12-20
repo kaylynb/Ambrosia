@@ -13,7 +13,8 @@ namespace dx {
         void loadBindings();
         // The command bound to each key.
         using Bindings = std::array<std::string, 256>;
-        // The default bindings of the keyboard, mouse and controller.
+        // The default bindings of the keyboard and mouse. The controller's are its actions'
+        // (engine/gamepad.h).
         Bindings defaultBindings();
         // Runs `show` with these bindings in place of the player's, which come back after it.
         void previewBindings(const Bindings& bindings, const std::function<void()>& show);
@@ -27,6 +28,15 @@ namespace dx {
         // add up until a tick reads them, so a turn made over frames the world gathers into one
         // tick is neither lost nor counted twice.
         void heldAxis(const std::string& variable, float amount);
+        // Runs a binding's commands as a key bound to them would on IST_Press or IST_Release,
+        // for input that is not a key, such as a controller's button. The caller pairs them.
+        void command(const std::string& commands, uint8_t action);
+        // How fast an input axis of the player's (such as "aStrafe") moves, in its units a
+        // second, as an analog key bound to "Axis <variable> Speed=<rate>" at full travel would
+        // move it: added each tick that reads input until it is set to 0.
+        void axisRate(const std::string& variable, float rate);
+        // Whether a key is the 1999 joystick's (its buttons, axes or hat), which no device sends.
+        bool joystickKey(uint8_t key);
         void readInput(UObject* player, float deltaSeconds);
         void resetInput(UObject* player);
         std::string binding(uint8_t key);

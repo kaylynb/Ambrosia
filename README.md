@@ -63,7 +63,7 @@ Gamepad options are in **Settings -> Gamepad**:
 - Auto pause on disconnect.
 - Aim Assist.
 - Turn Boost: the view turns faster while the Look stick is held all the way over (`GamepadTurnBoost` in `DeusEx.ini`, 0 to 10; 5 doubles the speed and 0 turns it off).
-- Remapping (Only via config file for now) with in-game layout UI.
+- Remapping (only via config file for now: `[Ambrosia.Bindings]` in `DeusEx.ini`, such as `Play.Jump=pad:a, pad:l4`, read when the game starts) with in-game layout UI.
 - Quickslots mapped to d-pad.
 - Radial menus to select items and augs, change ammo, and configure quickslots.
 - Full inventory support (can move items, apply upgrades, etc. and autosort).

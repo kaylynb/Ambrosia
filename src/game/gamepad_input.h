@@ -4,6 +4,7 @@
 #include "core/object.h"
 #include "core/sdl_handles.h"
 #include "deusex/radial.h"
+#include "engine/actions.h"
 #include "engine/canvas.h"
 #include "engine/gamepad.h"
 #include "engine/gyro.h"
@@ -23,18 +24,23 @@ namespace dx {
 }
 
 namespace dx::game {
-    // The controller in play and in menus: buttons become the game's joystick keys, menu keys
-    // or the native shortcuts (radials, quick slots, holds, the pad's own menu shortcuts), and
-    // the sticks and triggers feed the game's axes, all as the mapping in engine/gamepad.h
-    // says. Whichever of the pad or the keyboard and mouse was used last decides which prompts
-    // are drawn.
+    // The controller in play and in menus. Its buttons are controls of the input system
+    // (engine/actions.h): each press goes through a router to the actions bound to it in the
+    // layer that is live (play, a radial over play, or a menu), and does what those actions do:
+    // a console command, a native shortcut (radials, quick slots, holds) or, in a menu, the
+    // menu's key or the screen's own shortcut. The sticks and triggers feed the game's axes.
+    // Which button does what is engine/gamepad.h's to say. Whichever of the pad or the keyboard
+    // and mouse was used last decides which prompts are drawn.
     class GamepadInput {
     public:
         struct Host {
             // The player of the world in play, or null.
             std::function<UObject*()> player;
-            // Sends a key through the usual keyboard path.
+            // Sends a key through the usual keyboard path, for a menu.
             std::function<void(uint8_t key, bool pressed)> sendKey;
+            // Runs an action's console command as a key bound to it would on a press or a
+            // release. Unset, the console does (console::command).
+            std::function<void(const std::string& commands, bool pressed)> command;
             // MenuSelect on the focused window: true when it was a text field and a system
             // keyboard took the press. Unset where the real keyboard types.
             std::function<bool()> editText;
@@ -162,19 +168,24 @@ namespace dx::game {
             Belt,
             Augs };
 
-        // What letting go of a role does, decided as it is pressed; empty for nothing.
+        // What letting go of a button does, decided as it is pressed; empty for nothing.
         using Release = std::function<void()>;
 
-        // A button as pressed on the pad, which presses the button whose role it has: its
-        // remapped one in play (gamepad::role), itself in menus.
+        // A button pressed or let go on the pad. A press is routed to the live layer's actions
+        // and keeps the Release doing them returns; letting go runs it, whatever opened or
+        // closed in between.
         void physical(gamepad::Button which, bool pressed);
-        // A role pressed or let go. A press keeps the Release it returns, and letting go runs
-        // it, whatever opened or closed in between.
-        void button(gamepad::Button which, bool pressed);
-        Release press(gamepad::Button which);
-        void radialPress(gamepad::Button which);
-        Release holdPress(gamepad::Button which);
+        // The layers as the game stands: a menu, which takes every button, or play, under a
+        // radial while one is open.
+        void pushLayers();
+        Release press(gamepad::Button which, const actions::Press& pressed);
+        void radialPress(gamepad::Button which, const actions::Press& pressed);
+        Release holdPress(gamepad::Button which, const actions::Press& pressed);
         void tap(gamepad::Button which);
+        // An action's console command pressed or let go.
+        void command(gamepad::Action action, bool pressed);
+        // Whether Lean's button is down with its tap still to come.
+        bool leanPending() const;
         void crouch(bool pressed);
         void markUsed();
         // Whether play controls act: the game's HUD is up, with no menu over it.
@@ -257,13 +268,12 @@ namespace dx::game {
         // connected or the keyboard or mouse is used.
         bool padLost = false;
 
-        // Each button's state on the pad, and the role it pressed, let go with it.
+        // Where each press goes, and who has each button until it is let go.
+        actions::Router router;
+        // Each button's state on the pad, and what letting go of it does.
         std::array<bool, gamepad::ButtonCount> physicalDown {};
-        std::array<gamepad::Button, gamepad::ButtonCount> pressedAs {};
-        // Each role's state, and what letting go of it does.
-        std::array<bool, gamepad::ButtonCount> held {};
         std::array<Release, gamepad::ButtonCount> onRelease {};
-        // The arrow key a held role steps a menu's focus with, and when it next repeats.
+        // The arrow key a held button steps a menu's focus with, and when it next repeats.
         std::array<uint8_t, gamepad::ButtonCount> repeating {};
         std::array<float, gamepad::ButtonCount> repeat {};
 
@@ -279,12 +289,16 @@ namespace dx::game {
         UObject* lastEquippedItem = nullptr;
         gc::ReleaseHook forgetReleased;
 
-        // Tap-or-hold roles: whether one is down with its tap still to come, whether its hold
+        // Tap-or-hold buttons: whether one is down with its tap still to come, whether its hold
         // already acted, and for how long. A radial opening or the pad going clears holdPending,
-        // which cancels both.
+        // which cancels both. With them, as the press found them: the action its long press
+        // is and after how long, and the action its tap is, if any.
         std::array<bool, gamepad::ButtonCount> holdPending {};
         std::array<bool, gamepad::ButtonCount> holdUsed {};
         std::array<float, gamepad::ButtonCount> holdTime {};
+        std::array<gamepad::Action, gamepad::ButtonCount> holdAction {};
+        std::array<float, gamepad::ButtonCount> holdSeconds {};
+        std::array<std::optional<gamepad::Action>, gamepad::ButtonCount> tapAction {};
 
         // Whether the left stick is pushed only lightly, and whether that holds the walk input.
         bool walking = false;

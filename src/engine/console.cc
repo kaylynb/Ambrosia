@@ -10,7 +10,6 @@
 #include "core/url.h"
 #include "core/vm.h"
 #include "engine/actor.h"
-#include "engine/gamepad.h"
 #include "engine/input.h"
 #include "engine/resources.h"
 #include "engine/savegame.h"
@@ -48,6 +47,7 @@ namespace dx {
                 std::array<bool, 256> down {};
                 std::array<float, 256> analog {};
                 std::vector<std::pair<std::string, float>> heldAxes;
+                std::vector<std::pair<std::string, float>> axisRates;
                 std::vector<Alias> aliases;
                 std::array<std::string, 256> keyNames;
                 uint8_t action = IST_None;
@@ -283,30 +283,6 @@ namespace dx {
                 }
                 return cls->defaultObject;
             }
-
-            // DefUser.ini ships bindings for 1999 joysticks; replace them with the Xbox layout
-            // while User.ini is still the game's copy, before Ambrosia has saved one of its own to
-            // the user directory (config::initialize). Once there is one, its bindings, rebinds
-            // included, are left as they are.
-            void applyGamepadDefaults()
-            {
-                InputState& state = input();
-                std::error_code missing;
-                if (std::filesystem::exists(config::user().path, missing)) {
-                    return;
-                }
-                std::vector<settings::Entry> entries;
-                for (const gamepad::Binding& entry : gamepad::defaultBindings()) {
-                    if (state.keyNames[entry.key].empty()) {
-                        return;
-                    }
-                    entries.push_back({ "Engine.Input", state.keyNames[entry.key], entry.command });
-                }
-                for (const gamepad::Binding& entry : gamepad::defaultBindings()) {
-                    state.bindings[entry.key] = entry.command;
-                }
-                settings::write(config::user(), entries);
-            }
         }
 
         Bindings defaultBindings()
@@ -314,9 +290,6 @@ namespace dx {
             Bindings bindings;
             for (const auto& [key, command] : config::defaultKeys()) {
                 bindings[keyFromName(key)] = command;
-            }
-            for (const gamepad::Binding& entry : gamepad::defaultBindings()) {
-                bindings[entry.key] = entry.command;
             }
             return bindings;
         }
@@ -687,7 +660,7 @@ namespace dx {
                 // The game's scripts list the keys bound to things with this. The controller's are
                 // not for its key screen to show or clear.
                 auto key = static_cast<uint8_t>(std::atoi(rest.c_str()));
-                return std::ranges::contains(gamepad::defaultBindings(), key, &gamepad::Binding::key) ? std::string() : keyName(key);
+                return joystickKey(key) ? std::string() : keyName(key);
             }
             if (iequals(word, "keybinding")) {
                 return binding(keyFromName(rest));
@@ -761,7 +734,6 @@ namespace dx {
                     state.bindings[code] = value;
                 }
             }
-            applyGamepadDefaults();
             state.loaded = true;
         }
 
@@ -798,6 +770,31 @@ namespace dx {
             input().heldAxes.emplace_back(variable, amount);
         }
 
+        void command(const std::string& commands, uint8_t action)
+        {
+            InputState& state = input();
+            ScopedValue<uint8_t> boundAction(state.action, action);
+            ScopedValue<float> boundDelta(state.delta, 0.0f);
+            execInputCommands(commands);
+        }
+
+        void axisRate(const std::string& variable, float rate)
+        {
+            std::vector<std::pair<std::string, float>>& rates = input().axisRates;
+            auto found = std::find_if(rates.begin(), rates.end(), [&](const auto& each) { return each.first == variable; });
+            if (found != rates.end()) {
+                found->second = rate;
+            } else if (rate != 0) {
+                rates.emplace_back(variable, rate);
+            }
+        }
+
+        bool joystickKey(uint8_t key)
+        {
+            return (key >= IK_Joy1 && key < IK_Joy1 + 16) || key == IK_JoyX || key == IK_JoyY || key == IK_JoyZ || key == IK_JoyR || key == IK_JoyU || key == IK_JoyV
+                || key == IK_JoyPovUp || key == IK_JoyPovDown || key == IK_JoyPovLeft || key == IK_JoyPovRight;
+        }
+
         void readInput(UObject* player, float deltaSeconds)
         {
             InputState& state = input();
@@ -820,6 +817,11 @@ namespace dx {
                         *reinterpret_cast<float*>(address) += amount;
                     }
                 }
+                for (const auto& [variable, rate] : state.axisRates) {
+                    if (uint8_t* address = rate != 0 ? findInputVariable(player, variable, PropType::Float) : nullptr) {
+                        *reinterpret_cast<float*>(address) += rate * deltaSeconds;
+                    }
+                }
             }
             state.heldAxes.clear();
             float scale = deltaSeconds != -1.0f ? 20.0f / deltaSeconds : 0.0f;
@@ -835,6 +837,7 @@ namespace dx {
             InputState& state = input();
             state.down.fill(false);
             state.analog.fill(0);
+            state.axisRates.clear();
             if (!player || !player->cls) {
                 return;
             }

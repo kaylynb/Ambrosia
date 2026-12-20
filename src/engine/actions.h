@@ -177,7 +177,7 @@ namespace dx {
         enum class Reads : uint8_t {
             // Down or up: a key, a mouse button, a controller button or the d-pad.
             Button,
-            // A direction and how far: a stick.
+            // A direction: a stick, as far as it is pushed, or the d-pad, a step at a time.
             Stick,
             // A turn: a stick, the mouse or the gyro.
             Look,

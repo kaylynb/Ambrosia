@@ -36,12 +36,6 @@ namespace dx::game {
         int detected = static_cast<int>(dx::glyphs::padStyle());
         dx::glyphs::setStyle(static_cast<dx::glyphs::Style>(buttonPromptStyle(available, chosen, detected)));
         pad.setAimAssist(dx::settings::get(dx::settings::gamepadAimAssist) && !dx::settings::get(dx::settings::gamepadGyro));
-        static_assert(dx::settings::gamepadInputs.size() == dx::gamepad::ButtonCount);
-        std::array<std::string, dx::settings::gamepadInputs.size()> layout;
-        for (size_t i = 0; i < layout.size(); i++) {
-            layout[i] = dx::settings::get(dx::settings::gamepadInputs[i]);
-        }
-        dx::gamepad::setLayout(dx::gamepad::parseLayout(layout));
         // The Calibrate Gyro button tells how its calibration is going.
         switch (pad.gyroCalibrationState()) {
         case dx::gyro::Calibration::State::Idle:

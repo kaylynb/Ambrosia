@@ -38,7 +38,7 @@ namespace dx::prompts {
                 if (!prompt.key.empty()) {
                     return 0.0f;
                 }
-                float extra = gamepad::shown(prompt.action, gamepad::alternative(prompt.action)).button == gamepad::ButtonCount ? 0.0f : size + slashWidth + alternativeGap * 2;
+                float extra = gamepad::alternative(prompt.action).button == gamepad::ButtonCount ? 0.0f : size + slashWidth + alternativeGap * 2;
                 return size + extra + gap;
             };
             float total = 0;
@@ -58,7 +58,7 @@ namespace dx::prompts {
             for (const Prompt& prompt : prompts) {
                 if (prompt.key.empty()) {
                     glyphs::draw(canvas, glyphs::image(prompt.action), x, y, size, theme.text);
-                    if (gamepad::Control alternative = gamepad::shown(prompt.action, gamepad::alternative(prompt.action)); alternative.button != gamepad::ButtonCount) {
+                    if (gamepad::Control alternative = gamepad::alternative(prompt.action); alternative.button != gamepad::ButtonCount) {
                         float slashX = x + size + alternativeGap;
                         drawText(canvas, font, "/", slashX, textY, theme.text, BlendStyle::Masked, 0, scale);
                         glyphs::draw(canvas, glyphs::image(alternative), slashX + slashWidth + alternativeGap, y, size, theme.text);

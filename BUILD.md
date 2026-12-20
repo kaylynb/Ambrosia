@@ -221,7 +221,7 @@ The game's own steps (the editor has its own, below):
 |`exec <command>`| Runs a console command and logs what it prints, such as `exec DebugOverlay perf-record-for 20`. |
 |`shot <file>.bmp`| Saves the next frame, such as `--do "wait 60; shot out.bmp; quit"`. |
 |`press <key>`, `release <key>`, `type <text>`, `mouse <dx> <dy>`| Presses or lets go of a key or mouse button by its input name (`Escape`, `LeftMouse`, `1`), types text, or moves the mouse as a player would. |
-|`pad <button>`, `paddown <button>`, `padup <button>`| `pad` presses a controller button (`a`, `b`, `lb`, `up`...) or back paddle (`r4`, `l4`, `r5`, `l5`) and lets go in the same frame; `paddown` and `padup` hold it from one frame to another. Both go through the remapping in `[Ambrosia.Gamepad]`, as a real press does. |
+|`pad <button>`, `paddown <button>`, `padup <button>`| `pad` presses a controller button (`a`, `b`, `lb`, `up`...) or back paddle (`r4`, `l4`, `r5`, `l5`) and lets go in the same frame; `paddown` and `padup` hold it from one frame to another. Both go through the bindings in `[Ambrosia.Bindings]`, as a real press does. |
 |`known <source>`| Treats a text or conversation as read, such as `known text:01_Datacube03`. |
 |`frob <actor>`| Uses an actor by name, such as `frob Keypad0`; computers open directly, bypassing remote animation and range checks. |
 |`menu <class>`| Opens a menu screen over the game, as its button would, such as `--do "wait 60; menu DeusEx.MenuScreenControls; wait 90; shot controls.bmp; quit"`. |

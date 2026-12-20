@@ -37,7 +37,8 @@ namespace dx {
             case Reads::Button:
                 return binding.pressed() && (binding.control.pressable() || binding.control.kind == ControlKind::PadDPad);
             case Reads::Stick:
-                return binding.control.kind == ControlKind::PadStick && !binding.pressed();
+                // The d-pad gives a direction too, a step at a time.
+                return (binding.control.kind == ControlKind::PadStick && !binding.pressed()) || (binding.control.kind == ControlKind::PadDPad && binding.how == How::Press);
             case Reads::Look:
                 return !binding.pressed() && (binding.control.kind == ControlKind::PadStick || binding.control.kind == ControlKind::MouseMotion || binding.control.kind == ControlKind::Gyro);
             }
