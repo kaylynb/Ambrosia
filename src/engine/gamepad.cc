@@ -61,11 +61,11 @@ namespace dx {
 
                 // While a radial is open: either stick picks a slice and letting go of the
                 // opening bumper closes it.
-                { .action = Action::RadialUse, .control = { A } },
+                { .action = Action::RadialUse, .control = { A }, .label = "Use slice" },
                 // A d-pad direction puts the slice on that quick slot.
-                { .action = Action::RadialAssign, .control = { DPadUp, Input::DPad } },
+                { .action = Action::RadialAssign, .control = { DPadUp, Input::DPad }, .label = "Assign to quick slot" },
                 // In the belt radial, for the equipped weapon whatever slice is highlighted.
-                { .action = Action::SwitchAmmo, .control = { X } },
+                { .action = Action::SwitchAmmo, .control = { X }, .label = "Switch ammo" },
 
                 // Every menu. The buttons that open menus also back out of them.
                 { .action = Action::MenuSelect, .control = { A } },
@@ -103,6 +103,8 @@ namespace dx {
                 // Once the Ice Breaker is through, Hack's button goes into the computer.
                 { .action = Action::Hack, .control = { Y } },
                 { .action = Action::Autologin, .control = { X } },
+
+                { .action = Action::ClearBinding, .control = { X } },
             };
 
             struct ButtonInfo {
@@ -199,6 +201,7 @@ namespace dx {
                 { Action::ZoomOut, "ZoomOut", Set::Camera },
                 { Action::Hack, "Hack", Set::Computer },
                 { Action::Autologin, "Autologin", Set::Computer },
+                { Action::ClearBinding, "ClearBinding", Set::Menu },
             } };
 
             struct SetInfo {
@@ -603,6 +606,144 @@ namespace dx {
         bool playAction(Action action)
         {
             return action <= Action::SwitchAmmo;
+        }
+
+        bool rebindable(Action action)
+        {
+            // One left without a button is what it is by default.
+            const actions::Action& which = entry(action);
+            const std::vector<actions::Binding>& bindings = which.bindings().empty() ? which.defaults() : which.bindings();
+            return playAction(action) && !bindings.empty() && bindings.front().control.kind == actions::ControlKind::PadButton && !isDPad(static_cast<Button>(bindings.front().control.code));
+        }
+
+        bool unbindable(Action action)
+        {
+            return rebindable(action) && action != Action::MainMenu;
+        }
+
+        bool unbind(Action action)
+        {
+            if (!unbindable(action) || entry(action).bindings().empty()) {
+                return false;
+            }
+            entry(action).bind(std::vector<actions::Binding> {});
+            return true;
+        }
+
+        bool oneShot(Action action)
+        {
+            return setOf(action) == Set::Play && mapping(action).command && action != Action::Fire && action != Action::Crouch;
+        }
+
+        float holdTime(Action action)
+        {
+            for (const Mapping& row : table) {
+                if (row.action == action && row.control.input == Input::LongPress) {
+                    return row.holdSeconds;
+                }
+            }
+            return 0.35f;
+        }
+
+        Rebound rebind(Action action, Button target, std::optional<bool> held, std::optional<Action>* displaced)
+        {
+            if (displaced) {
+                displaced->reset();
+            }
+            if (!rebindable(action) || target >= ButtonCount) {
+                return Rebound::NotRebindable;
+            }
+            if (isDPad(target)) {
+                return Rebound::DPad;
+            }
+            actions::Action& mine = entry(action);
+            auto longPress = [](const actions::Binding& binding) { return binding.how == actions::How::LongPress; };
+            actions::Control to = actions::padButton(target);
+            // With no button it starts from its default way.
+            bool unbound = mine.bindings().empty();
+            actions::Binding first = unbound ? mine.defaults().front() : mine.bindings().front();
+            bool wasLong = longPress(first);
+            bool nowLong = held && oneShot(action) ? *held : wasLong;
+            if (!unbound && first.control == to && nowLong == wasLong) {
+                return Rebound::Same;
+            }
+            // Worked out on copies, so a refusal changes nothing.
+            std::vector<std::pair<actions::Action*, std::vector<actions::Binding>>> changed;
+            std::optional<Action> lost;
+            for (actions::Action& each : mine.context().actions()) {
+                std::vector<actions::Binding> bound = each.bindings();
+                if (&each == &mine) {
+                    if (unbound) {
+                        bound.push_back(first);
+                    }
+                    bound.front().control = to;
+                    if (nowLong != wasLong) {
+                        bound.front().how = nowLong ? actions::How::LongPress : actions::How::Press;
+                        bound.front().holdSeconds = nowLong ? holdTime(action) : 0.0f;
+                    }
+                    // Another way of its own on that button gives way to this one.
+                    for (size_t i = bound.size(); i-- > 1;) {
+                        if (bound[i].control == to) {
+                            bound.erase(bound.begin() + static_cast<std::ptrdiff_t>(i));
+                        }
+                    }
+                } else {
+                    for (size_t i = bound.size(); i-- > 0;) {
+                        if (bound[i].control != to) {
+                            continue;
+                        }
+                        if (!bound[i].shown) {
+                            // A spare way, whatever kind of press it is.
+                            bound.erase(bound.begin() + static_cast<std::ptrdiff_t>(i));
+                        } else if (longPress(bound[i]) == nowLong) {
+                            // It goes without a button, spare ways and all.
+                            std::optional<Action> other = actionOf(&each);
+                            if (!other || !unbindable(*other)) {
+                                return Rebound::Needed;
+                            }
+                            lost = other;
+                            bound.clear();
+                            break;
+                        }
+                    }
+                }
+                changed.emplace_back(&each, std::move(bound));
+            }
+            bool lasting = false;
+            bool longPressed = false;
+            for (const auto& [each, bound] : changed) {
+                std::optional<Action> whose = actionOf(each);
+                for (const actions::Binding& binding : bound) {
+                    if (binding.control != to) {
+                        continue;
+                    }
+                    longPressed = longPressed || longPress(binding);
+                    lasting = lasting || binding.how == actions::How::Hold || (binding.how == actions::How::Press && !(whose && oneShot(*whose)));
+                }
+            }
+            if (lasting && longPressed) {
+                return Rebound::HoldWithLongPress;
+            }
+            for (auto& [each, bound] : changed) {
+                if (bound != each->bindings()) {
+                    each->bind(bound == each->defaults() ? std::nullopt : std::optional(std::move(bound)));
+                }
+            }
+            if (displaced) {
+                *displaced = lost;
+            }
+            return Rebound::Done;
+        }
+
+        void resetBindings()
+        {
+            for (Set set : { Set::Play, Set::Radial }) {
+                for (actions::Action& each : context(set).actions()) {
+                    if (each.rebound()) {
+                        each.bind(std::nullopt);
+                    }
+                }
+            }
         }
 
         Control shownControl(Action action)

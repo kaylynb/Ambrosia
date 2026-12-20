@@ -5,6 +5,7 @@
 #include "deusex/hud.h"
 #include "deusex/gamepad_layout.h"
 #include "deusex/glyphs.h"
+#include "deusex/pad_bindings.h"
 #include "deusex/script.h"
 #include "deusex/startup.h"
 #include "engine/console.h"
@@ -301,6 +302,156 @@ TEST_CASE("an old layout's roles become the play actions' bindings, and menus ke
             CHECK_FALSE(action.rebound());
         }
     }
+}
+
+TEST_CASE("a button pressed for an action is taken from the action that had it", "[gamepad]")
+{
+    using namespace dx::gamepad;
+    auto unbound = [] {
+        for (dx::actions::Context* each : contexts()) {
+            for (const dx::actions::Action& action : each->actions()) {
+                INFO(action.id);
+                CHECK_FALSE(action.rebound());
+            }
+        }
+    };
+    auto words = [](Action action) { return dx::actions::text(entry(action).bindings()); };
+    resetBindings();
+    CHECK(rebindable(Action::Jump));
+    CHECK(rebindable(Action::GyroOff));
+    CHECK(rebindable(Action::SwitchAmmo));
+    CHECK_FALSE(rebindable(Action::Move));
+    CHECK_FALSE(rebindable(Action::QuickSlots));
+    CHECK_FALSE(rebindable(Action::MenuSelect));
+
+    // Reload goes to Y and Jump, which had it, is left with no button. X's long press is
+    // another action and stays, as does the radial's use of X, which is another context's.
+    std::optional<Action> lost;
+    CHECK(rebind(Action::Reload, Y, std::nullopt, &lost) == Rebound::Done);
+    CHECK(lost == Action::Jump);
+    CHECK(button(Action::Reload) == Y);
+    CHECK(button(Action::Jump) == ButtonCount);
+    CHECK(words(Action::Jump) == "none");
+    CHECK(control(Action::PutAway).button == X);
+    CHECK(control(Action::PutAway).input == Input::LongPress);
+    CHECK(button(Action::SwitchAmmo) == X);
+    CHECK_FALSE(entry(Action::SwitchAmmo).rebound());
+    CHECK(rebind(Action::Reload, Y) == Rebound::Same);
+    CHECK(rebind(Action::Reload, DPadUp) == Rebound::DPad);
+    CHECK(rebind(Action::Move, A) == Rebound::NotRebindable);
+    CHECK(button(Action::Reload) == Y);
+    // Onto a button nothing has, nothing is lost.
+    CHECK(rebind(Action::Jump, X, std::nullopt, &lost) == Rebound::Done);
+    CHECK_FALSE(lost.has_value());
+    CHECK(button(Action::Jump) == X);
+
+    // A long press takes a long press, and leaves the button's tap where it is.
+    CHECK(rebind(Action::PutAway, Menu, std::nullopt, &lost) == Rebound::Done);
+    CHECK(lost == Action::QuickSave);
+    CHECK(words(Action::PutAway) == "pad:menu long 0.35");
+    CHECK(words(Action::QuickSave) == "none");
+    CHECK(button(Action::MainMenu) == Menu);
+    // Main menu cannot go without, so its button's tap is not taken.
+    CHECK(rebind(Action::Jump, Menu, std::nullopt, &lost) == Rebound::Needed);
+    CHECK_FALSE(lost.has_value());
+    CHECK(button(Action::Jump) == X);
+    CHECK(button(Action::MainMenu) == Menu);
+
+    // A hold acts as the button goes down, so it cannot share one with a long press: refused
+    // either way round, with nothing changed.
+    CHECK(rebind(Action::BeltRadial, View) == Rebound::HoldWithLongPress);
+    CHECK(button(Action::BeltRadial) == LeftShoulder);
+    CHECK(button(Action::Inventory) == View);
+    CHECK(rebind(Action::QuickLoad, LeftShoulder) == Rebound::HoldWithLongPress);
+    CHECK(button(Action::QuickLoad) == View);
+
+    // An action that runs once can be a tap or a long press; the rest keep their kind.
+    CHECK(oneShot(Action::Reload));
+    CHECK(oneShot(Action::QuickSave));
+    CHECK_FALSE(oneShot(Action::Fire));
+    CHECK_FALSE(oneShot(Action::Crouch));
+    CHECK_FALSE(oneShot(Action::Lean));
+    CHECK_FALSE(oneShot(Action::GyroOff));
+    CHECK_FALSE(oneShot(Action::SwitchAmmo));
+    resetBindings();
+    // Onto a free long press nothing is lost, and its tap's button is left empty.
+    CHECK(rebind(Action::Reload, Y, true, &lost) == Rebound::Done);
+    CHECK_FALSE(lost.has_value());
+    CHECK(words(Action::Reload) == "pad:y long 0.35");
+    CHECK(button(Action::Jump) == Y);
+    CHECK(control(Action::Jump).input == Input::Press);
+    CHECK(rebind(Action::Reload, Y, true) == Rebound::Same);
+    // And back, on its own button, to what it is by default.
+    CHECK(rebind(Action::Reload, X, false) == Rebound::Done);
+    CHECK_FALSE(entry(Action::Reload).rebound());
+    // A tap made the long press of a button takes it from the long press there; each long
+    // press keeps its own time.
+    CHECK(rebind(Action::Jump, Menu, true, &lost) == Rebound::Done);
+    CHECK(lost == Action::QuickSave);
+    CHECK(words(Action::Jump) == "pad:menu long 0.35");
+    CHECK(button(Action::MainMenu) == Menu);
+    CHECK(rebind(Action::QuickSave, Menu, true, &lost) == Rebound::Done);
+    CHECK(lost == Action::Jump);
+    CHECK(words(Action::QuickSave) == "pad:menu long 0.8");
+    CHECK_FALSE(entry(Action::QuickSave).rebound());
+    CHECK(rebind(Action::Jump, Y, false) == Rebound::Done);
+    unbound();
+    // What lasts as long as the button is down stays so, whatever is asked, and takes no long
+    // press beside it.
+    CHECK(rebind(Action::Crouch, B, true) == Rebound::Same);
+    CHECK(rebind(Action::Jump, B, true) == Rebound::HoldWithLongPress);
+    CHECK(rebind(Action::Crouch, X) == Rebound::HoldWithLongPress);
+    CHECK(button(Action::Crouch) == B);
+    CHECK(button(Action::Reload) == X);
+    unbound();
+    // An action that loses its button loses its spare ways with it.
+    CHECK(rebind(Action::Reload, RightStick, true, &lost) == Rebound::Done);
+    CHECK(lost == Action::GyroOff);
+    CHECK(words(Action::GyroOff) == "none");
+    CHECK(button(Action::Laser) == RightStick);
+    resetBindings();
+
+    // Any but Main menu can be left with no button, and still be given one after.
+    CHECK(unbindable(Action::Jump));
+    CHECK_FALSE(unbindable(Action::MainMenu));
+    CHECK_FALSE(unbindable(Action::Move));
+    CHECK_FALSE(unbind(Action::MainMenu));
+    CHECK(unbind(Action::Jump));
+    CHECK_FALSE(unbind(Action::Jump));
+    CHECK(button(Action::Jump) == ButtonCount);
+    CHECK(rebindable(Action::Jump));
+    CHECK(rebind(Action::Jump, LeftPaddle1) == Rebound::Done);
+    CHECK(words(Action::Jump) == "pad:l4");
+    CHECK(unbind(Action::Jump));
+    CHECK(rebind(Action::Jump, Menu) == Rebound::Needed);
+    CHECK(button(Action::Jump) == ButtonCount);
+    CHECK(rebind(Action::Jump, X) == Rebound::Done);
+    CHECK(button(Action::Jump) == X);
+    CHECK(button(Action::Reload) == ButtonCount);
+    CHECK(control(Action::PutAway).button == X);
+    // Gyro off's paddles go with it.
+    CHECK(unbind(Action::GyroOff));
+    CHECK_FALSE(triggers(Action::GyroOff, LeftPaddle2));
+    CHECK(rebind(Action::GyroOff, Y) == Rebound::Done);
+    CHECK(words(Action::GyroOff) == "pad:y long 0.2");
+    resetBindings();
+
+    // A paddle's gyro off is a spare way, which gives the paddle up to whatever is put on it,
+    // a long press included, and keeps the rest.
+    CHECK(rebind(Action::Jump, LeftPaddle1, std::nullopt, &lost) == Rebound::Done);
+    CHECK_FALSE(lost.has_value());
+    CHECK(button(Action::Jump) == LeftPaddle1);
+    CHECK_FALSE(triggers(Action::GyroOff, LeftPaddle1));
+    CHECK(triggers(Action::GyroOff, RightPaddle1));
+    CHECK(rebind(Action::QuickLoad, RightPaddle1) == Rebound::Done);
+    CHECK_FALSE(triggers(Action::GyroOff, RightPaddle1));
+    // Gyro off's own button onto a paddle it already held.
+    CHECK(rebind(Action::GyroOff, LeftPaddle2) == Rebound::Done);
+    CHECK(words(Action::GyroOff) == "pad:l5 long 0.2, pad:r5 hold hidden");
+    CHECK(button(Action::Laser) == RightStick);
+
+    resetBindings();
+    unbound();
 }
 
 TEST_CASE("triggers press past half travel and release below a third", "[gamepad]")
@@ -669,6 +820,197 @@ TEST_CASE("Controls opens the read-only gameplay diagram and Back returns to Con
             CHECK_FALSE(dx::padlayout::draw(canvas));
         }
     }
+}
+
+TEST_CASE("the Controller Bindings screen puts a row's action on the button pressed for it", "[gamepad][data]")
+{
+    class NullCanvas : public dx::Canvas2D {
+    public:
+        float width() const override
+        {
+            return 1280;
+        }
+
+        float height() const override
+        {
+            return 720;
+        }
+
+        void setClip(float, float, float, float) override
+        {
+        }
+
+        void clearClip() override
+        {
+        }
+
+        void drawTile(dx::UTexture*, float, float, float, float, float, float, float, float, dx::LinearColor, dx::BlendStyle, bool) override
+        {
+        }
+
+        void drawRect(float, float, float, float, dx::LinearColor, dx::BlendStyle) override
+        {
+        }
+
+        void drawLine(float, float, float, float, dx::LinearColor) override
+        {
+        }
+    };
+
+    using namespace dx::gamepad;
+    namespace padbindings = dx::padbindings;
+    dx::engine::initialize(dx::test::gameData());
+    dx::config::system().set("Engine.Engine", "Root", "DeusEx.DeusExRootWindow");
+    padbindings::install();
+    resetBindings();
+    REQUIRE(saveBindings());
+    auto kept = [](const char* key) { return dx::config::system().get("Ambrosia.Bindings", key).value_or(""); };
+    dx::World world;
+    REQUIRE(world.loadMap("01_NYC_UNATCOIsland"));
+    NullCanvas canvas;
+    dx::extension::render(canvas);
+    // Off the screen the pad's buttons and arrows are not its.
+    CHECK_FALSE(padbindings::press(A));
+    CHECK_FALSE(padbindings::navigate(dx::IK_Up));
+    dx::UClass* screen = dx::objects::findClass("DeusEx.MenuScreenControllerBindings");
+    REQUIRE(screen != nullptr);
+    dx::vm::Call(dx::extension::rootWindow(), dx::Name("InvokeMenuScreen")).obj(screen).run();
+    dx::extension::render(canvas);
+    dx::extension::useGamepad();
+    REQUIRE(padbindings::draw(canvas));
+    // The first row with a button to change: the sticks above it have none.
+    CHECK(padbindings::selectedAction() == Action::Interact);
+    CHECK(padbindings::navigate(dx::IK_Up));
+    CHECK(padbindings::selectedAction() == Action::Interact);
+    CHECK(padbindings::navigate(dx::IK_Down));
+    CHECK(padbindings::selectedAction() == Action::Crouch);
+    CHECK(padbindings::navigate(dx::IK_Down));
+    CHECK(padbindings::selectedAction() == Action::Reload);
+    // Across to the row level with it, and back.
+    CHECK(padbindings::navigate(dx::IK_Right));
+    CHECK(padbindings::selectedAction() == Action::AugRadial);
+    CHECK(padbindings::navigate(dx::IK_Right));
+    CHECK(padbindings::selectedAction() == Action::AugRadial);
+    // Down the second column the d-pad's row is passed over.
+    CHECK(padbindings::navigate(dx::IK_Down));
+    CHECK(padbindings::selectedAction() == Action::GyroOff);
+    CHECK(padbindings::navigate(dx::IK_Up));
+    CHECK(padbindings::navigate(dx::IK_Left));
+    CHECK(padbindings::selectedAction() == Action::Reload);
+
+    // Select awaits a button. The d-pad is not one, and arrows wait too.
+    CHECK(padbindings::press(A));
+    CHECK(padbindings::awaitingButton());
+    CHECK(padbindings::press(DPadUp));
+    CHECK(padbindings::navigate(dx::IK_Up));
+    CHECK(padbindings::awaitingButton());
+    CHECK(padbindings::selectedAction() == Action::Reload);
+    // A button for an action that runs once is settled as it is let go: a tap.
+    CHECK(padbindings::press(Y));
+    CHECK(padbindings::awaitingButton());
+    CHECK(button(Action::Reload) == X);
+    // The wait does not run out with it down.
+    padbindings::passTime(padbindings::holdToBind * 0.5f);
+    REQUIRE(padbindings::draw(canvas));
+    CHECK(padbindings::awaitingButton());
+    padbindings::release(Y);
+    CHECK_FALSE(padbindings::awaitingButton());
+    CHECK(button(Action::Reload) == Y);
+    CHECK(button(Action::Jump) == ButtonCount);
+    CHECK(kept("Play.Reload") == "pad:y");
+    CHECK(kept("Play.Jump") == "none");
+    // Its own button keeps it there.
+    REQUIRE(padbindings::draw(canvas));
+    CHECK(padbindings::press(A));
+    padbindings::release(A);
+    CHECK(padbindings::press(Y));
+    padbindings::release(Y);
+    CHECK_FALSE(padbindings::awaitingButton());
+    CHECK(button(Action::Reload) == Y);
+    // Held long enough it is a long press, without being let go, and letting go then is
+    // nothing more.
+    CHECK(padbindings::press(A));
+    padbindings::release(A);
+    CHECK(padbindings::press(Y));
+    padbindings::passTime(padbindings::holdToBind + 0.1f);
+    REQUIRE(padbindings::draw(canvas));
+    CHECK_FALSE(padbindings::awaitingButton());
+    padbindings::release(Y);
+    CHECK(kept("Play.Reload") == "pad:y long 0.35");
+    CHECK(control(Action::Reload).input == Input::LongPress);
+    CHECK(button(Action::Jump) == ButtonCount);
+    // And tapped again, a tap.
+    CHECK(padbindings::press(A));
+    padbindings::release(A);
+    CHECK(padbindings::press(Y));
+    padbindings::release(Y);
+    CHECK(kept("Play.Reload") == "pad:y");
+
+    // Escape stops the wait, and is the game's otherwise; so is Back.
+    CHECK(padbindings::press(A));
+    CHECK(padbindings::keyPressed(dx::IK_Escape));
+    CHECK_FALSE(padbindings::awaitingButton());
+    CHECK_FALSE(padbindings::keyPressed(dx::IK_Escape));
+    CHECK_FALSE(padbindings::press(B));
+
+    // A button that cannot be taken changes nothing and the row still waits.
+    CHECK(padbindings::navigate(dx::IK_Right));
+    CHECK(padbindings::navigate(dx::IK_Up));
+    CHECK(padbindings::selectedAction() == Action::BeltRadial);
+    CHECK(padbindings::press(A));
+    CHECK(padbindings::press(View));
+    CHECK(padbindings::awaitingButton());
+    CHECK(button(Action::BeltRadial) == LeftShoulder);
+    CHECK(padbindings::keyPressed(dx::IK_Escape));
+
+    // Clear leaves the row's action with no button, kept as none; Main menu's stays.
+    CHECK(padbindings::navigate(dx::IK_Left));
+    CHECK(padbindings::selectedAction() == Action::Crouch);
+    CHECK(padbindings::press(dx::gamepad::button(Action::ClearBinding)));
+    CHECK(button(Action::Crouch) == ButtonCount);
+    CHECK(kept("Play.Crouch") == "none");
+    for (int i = 0; i < 6; i++) {
+        CHECK(padbindings::navigate(dx::IK_Down));
+    }
+    CHECK(padbindings::selectedAction() == Action::MainMenu);
+    CHECK(padbindings::press(dx::gamepad::button(Action::ClearBinding)));
+    CHECK(button(Action::MainMenu) == Menu);
+    for (int i = 0; i < 6; i++) {
+        CHECK(padbindings::navigate(dx::IK_Up));
+    }
+    CHECK(padbindings::navigate(dx::IK_Right));
+
+    // Off the foot of the left column is the screen's Restore Defaults, where every button is
+    // the game's own; up goes back into the list.
+    CHECK(padbindings::navigate(dx::IK_Left));
+    CHECK(padbindings::selectedAction() == Action::Crouch);
+    for (int i = 0; i < 7; i++) {
+        CHECK(padbindings::navigate(dx::IK_Down));
+    }
+    CHECK(padbindings::selectedAction() == Action::QuickLoad);
+    CHECK_FALSE(padbindings::onActionBar());
+    CHECK(padbindings::navigate(dx::IK_Down));
+    CHECK(padbindings::onActionBar());
+    dx::UObject* reset = dx::extension::focusWindow();
+    REQUIRE(reset != nullptr);
+    CHECK_FALSE(padbindings::press(A));
+    CHECK_FALSE(padbindings::press(X));
+    CHECK_FALSE(padbindings::awaitingButton());
+    CHECK_FALSE(padbindings::navigate(dx::IK_Right));
+    CHECK(button(Action::Reload) == Y);
+    CHECK(padbindings::navigate(dx::IK_Up));
+    CHECK_FALSE(padbindings::onActionBar());
+    CHECK(padbindings::selectedAction() == Action::QuickLoad);
+    CHECK(button(Action::Reload) == Y);
+    CHECK(padbindings::navigate(dx::IK_Down));
+    CHECK(padbindings::buttonPressed(reset));
+    CHECK(padbindings::onActionBar());
+    CHECK(button(Action::Reload) == X);
+    CHECK(button(Action::Jump) == Y);
+    CHECK(kept("Play.Reload").empty());
+    dx::extension::keyEvent(dx::IK_Escape, dx::IST_Press, 0);
+    dx::extension::keyEvent(dx::IK_Escape, dx::IST_Release, 0);
+    CHECK_FALSE(padbindings::draw(canvas));
 }
 
 TEST_CASE("the joystick key codes match the names in the engine's input enum", "[data]")

@@ -119,9 +119,11 @@ namespace dx {
             // Computers and keypads.
             Hack,
             Autologin,
+            // The Controller Bindings screen: leaves the chosen row's action without a button.
+            ClearBinding,
         };
 
-        inline constexpr int actionCount = static_cast<int>(Action::Autologin) + 1;
+        inline constexpr int actionCount = static_cast<int>(Action::ClearBinding) + 1;
 
         // What actions are live together, each a context of the input system.
         enum class Set : uint8_t {
@@ -203,6 +205,52 @@ namespace dx {
         // another's role, or its role on another button) is left as it was by default and
         // named in `problems`.
         void applyLayout(const Layout& layout, std::vector<std::string>& problems);
+
+        // Changing a button, as the Controller Bindings screen does. An action has a button to
+        // change when it is one of play's or the radials' and its first way is a button pressed
+        // or held, not a stick or the d-pad.
+        bool rebindable(Action action);
+
+        // Whether an action runs once, so that it can be a tap or a long press alike: one of
+        // play's with a command. The rest last as long as the button is down (firing,
+        // crouching, leaning, a radial) or are not a button's, and keep the kind of press they
+        // have.
+        bool oneShot(Action action);
+        // How long an action is held for when it is a long press: its own time where it has
+        // one by default, as Quick save's, which is long so as not to go off by mistake.
+        float holdTime(Action action);
+
+        enum class Rebound : uint8_t {
+            Done,
+            // It is on that button, pressed that way, already.
+            Same,
+            NotRebindable,
+            // The d-pad's directions are bound together.
+            DPad,
+            // The button would have a long press together with a hold or an action that lasts
+            // as long as it is down: those act as the button goes down, before a long press can
+            // be told from a tap.
+            HoldWithLongPress,
+            // The action that has `target` cannot go without a button (unbindable).
+            Needed,
+        };
+        // Whether an action can be left with no button: any whose button changes but Main
+        // menu, without which a pad alone could not get back to the screen that binds it.
+        bool unbindable(Action action);
+        // Leaves an action with no way to perform it, spare ways included. Returns whether it
+        // had any and may go without.
+        bool unbind(Action action);
+
+        // Puts an action's button (its first way) on `target`. `held` says whether as a long
+        // press or a tap, for an action that can be either (oneShot); with none, or for the
+        // rest, it stays pressed as it was. Another action of the same context that had `target`
+        // for that kind of press (a tap or hold, or a long press) loses it and is left with no
+        // button, and is named in `displaced` when that is given; a way on `target` that is not
+        // drawn, as a paddle's gyro off, is only given up. Refused, changing nothing, as Rebound
+        // says.
+        Rebound rebind(Action action, Button target, std::optional<bool> held = std::nullopt, std::optional<Action>* displaced = nullptr);
+        // Puts play's and the radials' actions back on their default buttons.
+        void resetBindings();
 
         // What follows answers from the bindings in effect.
         // An action's first, primary way, with button ButtonCount when it has none.

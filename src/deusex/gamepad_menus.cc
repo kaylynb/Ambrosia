@@ -2,6 +2,7 @@
 
 #include "core/objects.h"
 #include "core/vm.h"
+#include "deusex/pad_bindings.h"
 #include "deusex/pad_inventory.h"
 #include "deusex/script.h"
 #include "deusex/terminals.h"
@@ -226,6 +227,7 @@ namespace dx::gamepadmenu {
 
     bool ownFocusLook(UObject* window)
     {
-        return script::isA(window, "ConChoiceWindow");
+        // The Controller Bindings screen outlines the row chosen in its list.
+        return script::isA(window, "ConChoiceWindow") || (padbindings::shown() && !padbindings::onActionBar());
     }
 }

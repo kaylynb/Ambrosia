@@ -25,6 +25,7 @@
 #include "deusex/hud.h"
 #include "deusex/menu_layout.h"
 #include "deusex/script.h"
+#include "deusex/pad_bindings.h"
 #include "deusex/pad_inventory.h"
 #include "deusex/startup.h"
 #include "deusex/terminals.h"
@@ -308,6 +309,7 @@ namespace dx::game {
         dx::extension::setWindowBackdrop(dx::deusex::currentTabBackdrop);
         dx::extension::setOverlayDrawer([](dx::Canvas2D& canvas) {
             dx::padlayout::draw(canvas);
+            dx::padbindings::draw(canvas);
             UObject* top = extension::topModal();
             if (!script::isA(top, "MenuSettings")) {
                 return;
@@ -329,9 +331,11 @@ namespace dx::game {
                 pad.startGyroCalibration();
                 return true;
             }
-            return dx::deusex::restoreKeysPressed(button) || dx::padlayout::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
+            return dx::deusex::restoreKeysPressed(button) || dx::padlayout::buttonPressed(button) || dx::padbindings::buttonPressed(button) || dx::padinventory::buttonPressed(button) || dx::terminals::buttonPressed(button);
         });
-        dx::extension::setMouseReleaseHook(dx::padinventory::mouseReleased);
+        dx::extension::setMouseReleaseHook([](dx::UObject* window, uint8_t button) {
+            return dx::padbindings::mouseReleased(window, button) || dx::padinventory::mouseReleased(window, button);
+        });
         dx::gamestate::install();
         dx::extension::setProjector([this](const dx::Vector& location, float& pixelX, float& pixelY) {
             return project(location, pixelX, pixelY);
@@ -359,6 +363,7 @@ namespace dx::game {
         dx::gamepad::loadBindings();
         // Before the menu changes: the Gamepad screen takes rows it makes.
         dx::padlayout::install();
+        dx::padbindings::install();
         addFieldOfViewChoice();
         addExtraOptions();
         addControllerOptions();

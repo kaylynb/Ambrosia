@@ -9,6 +9,7 @@
 #include "deusex/gamepad_layout.h"
 #include "deusex/gamepad_menus.h"
 #include "deusex/hud.h"
+#include "deusex/pad_bindings.h"
 #include "deusex/pad_inventory.h"
 #include "deusex/prompts.h"
 #include "deusex/quickslots.h"
@@ -58,7 +59,7 @@ namespace dx::game {
         // otherwise they move focus.
         void menuNavigate(uint8_t key)
         {
-            if (!padinventory::steer(key) && !gamepadmenu::adjust(key)) {
+            if (!padbindings::navigate(key) && !padinventory::steer(key) && !gamepadmenu::adjust(key)) {
                 extension::navigate(key);
             }
         }
@@ -475,6 +476,10 @@ namespace dx::game {
             return {};
         }
         if (pressed.context == &gamepad::context(gamepad::Set::Menu)) {
+            // The Controller Bindings screen tells a tap from a hold, so it is told of both ends.
+            if (padbindings::press(which)) {
+                return [which] { padbindings::release(which); };
+            }
             // In menus a button acts as its menu key unless the screen has a shortcut on it.
             if (gamepadmenu::press(which)) {
                 return {};
@@ -913,7 +918,7 @@ namespace dx::game {
     {
         // The diagram covers the HUD's parts; it is drawn under the cursor, as the extension's
         // overlay (game_start).
-        if (padlayout::shown()) {
+        if (padlayout::shown() || padbindings::shown()) {
             return;
         }
         bool menu = extension::menuOpen();

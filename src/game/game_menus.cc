@@ -5,6 +5,7 @@
 #include "core/objects.h"
 #include "deusex/deusex.h"
 #include "deusex/gamepad_layout.h"
+#include "deusex/pad_bindings.h"
 #include "game/platform.h"
 
 #include <algorithm>
@@ -200,11 +201,12 @@ namespace dx::game {
         // choice of them.
         const MenuOptions& available = platform::menuOptions();
         int added = controllerRows(available);
-        needProperties(patch, screen, { "choices" }, added + 2);
+        needProperties(patch, screen, { "choices" }, added + 3);
         needProperties(patch, patch.findClass("DeusEx.MenuUIChoiceEnum"), { "enumText" }, 4);
         patch.findClass("DeusEx.MenuChoice_DetailTextures");
         dx::UClass* layoutRow = patch.findClass(std::string("DeusEx.") + dx::padlayout::layoutChoice);
         dx::UClass* calibrateRow = patch.findClass(std::string("DeusEx.") + dx::padlayout::calibrateChoice);
+        dx::UClass* bindingsRow = patch.findClass(std::string("DeusEx.") + dx::padbindings::bindingsChoice);
         dx::UObject* settings = patch.defaults(patch.findClass("DeusEx.MenuSettings"));
         dx::UClass* keys = patch.findClass("DeusEx.MenuScreenCustomizeKeys");
         dx::UClass* controls = patch.findClass("DeusEx.MenuScreenControls");
@@ -227,6 +229,7 @@ namespace dx::game {
         addSwitchChoice(screen, row++, "MenuChoice_FlickStick", "|&Flick Stick", "With Gyro Aiming on, push the Look stick all the way to turn to face where it points, and turn it around its edge to keep turning. The gyro does the rest of the aiming.", dx::settings::gamepadFlickStick, infoWidth);
         defaultField<dx::UObject*>(defaults, "choices", row++) = calibrateRow;
         defaultField<dx::UObject*>(defaults, "choices", row++) = layoutRow;
+        defaultField<dx::UObject*>(defaults, "choices", row++) = bindingsRow;
         sizeOptionsScreen(defaults, row);
 
         // Controls, Gamepad, then Keyboard/Mouse.

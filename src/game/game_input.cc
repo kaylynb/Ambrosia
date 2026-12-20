@@ -2,6 +2,7 @@
 
 #include "core/sdl_handles.h"
 #include "core/vm.h"
+#include "deusex/pad_bindings.h"
 #include "deusex/pad_inventory.h"
 #include "deusex/text_entry.h"
 #include "deusex/text_input.h"
@@ -182,7 +183,7 @@ namespace dx::game {
         if (key == dx::IK_None) {
             return;
         }
-        if (pressed && dx::padinventory::keyPressed(key)) {
+        if (pressed && (dx::padinventory::keyPressed(key) || dx::padbindings::keyPressed(key))) {
             return;
         }
         uint8_t action = pressed ? dx::IST_Press : dx::IST_Release;
