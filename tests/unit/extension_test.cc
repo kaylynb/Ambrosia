@@ -2907,21 +2907,27 @@ TEST_CASE("the computer login's password and the ATM's PIN use the keyboard's pa
     }
 }
 
-TEST_CASE("GC DrawActor draws the actor in the GC's style, unlit, scaled and glowing, then restores it", "[data]")
+TEST_CASE("GC DrawActor draws the actor in the GC's style, unlit, scaled, glowing and skinned, then restores it", "[data]")
 {
     initializeEngine();
     dx::UClass* actorClass = dx::objects::findClass("Engine.Actor");
     REQUIRE(actorClass != nullptr);
     dx::UObject* actor = dx::objects::newObject(actorClass, dx::objects::packageObject(dx::Name("Transient")), dx::Name(), 0);
+    dx::UObject* skin = dx::objects::newObject(actorClass, dx::objects::packageObject(dx::Name("Transient")), dx::Name(), 0);
     dx::actor::Style(actor) = 1;
     dx::actor::bUnlit(actor) = 0;
     dx::actor::DrawScale(actor) = 1.5f;
     dx::actor::ScaleGlow(actor) = 0.5f;
+    dx::actor::Skin(actor) = actor;
+    for (int i = 0; i < 8; i++) {
+        dx::actor::MultiSkins(actor, i) = actor;
+    }
     dx::extension::ActorDrawRequest request;
     request.actor = actor;
     request.unlit = true;
     request.drawScale = 2.0f;
     request.scaleGlow = 2.0f;
+    request.skin = skin;
     bool drawn = false;
     // DSTY_Translucent, as the vision augmentation and the actor display's mesh view set it.
     dx::extension::drawActorAs(request, 3, [&] {
@@ -2930,12 +2936,30 @@ TEST_CASE("GC DrawActor draws the actor in the GC's style, unlit, scaled and glo
         CHECK(dx::actor::bUnlit(actor) == 1);
         CHECK(dx::actor::DrawScale(actor) == 3.0f);
         CHECK(dx::actor::ScaleGlow(actor) == 2.0f);
+        CHECK(dx::actor::Skin(actor) == skin);
+        for (int i = 0; i < 8; i++) {
+            CHECK(dx::actor::MultiSkins(actor, i) == skin);
+        }
     });
     CHECK(drawn);
     CHECK(dx::actor::Style(actor) == 1);
     CHECK(dx::actor::bUnlit(actor) == 0);
     CHECK(dx::actor::DrawScale(actor) == 1.5f);
     CHECK(dx::actor::ScaleGlow(actor) == 0.5f);
+    CHECK(dx::actor::Skin(actor) == actor);
+    for (int i = 0; i < 8; i++) {
+        CHECK(dx::actor::MultiSkins(actor, i) == actor);
+    }
+    // An actor that is unlit is drawn lit when the request does not ask for unlit.
+    dx::actor::bUnlit(actor) = 1;
+    request.unlit = false;
+    request.skin = nullptr;
+    dx::extension::drawActorAs(request, 3, [&] {
+        CHECK(dx::actor::bUnlit(actor) == 0);
+        CHECK(dx::actor::Skin(actor) == actor);
+        CHECK(dx::actor::MultiSkins(actor, 0) == actor);
+    });
+    CHECK(dx::actor::bUnlit(actor) == 1);
 }
 
 TEST_CASE("The root window draws window frames and statistics when ShowFrames and ShowStats turn them on", "[data]")

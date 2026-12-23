@@ -5,6 +5,7 @@
 #include "engine/resources.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstring>
@@ -799,25 +800,30 @@ namespace dx::extension {
     void drawActorAs(const ActorDrawRequest& request, uint8_t style, const std::function<void()>& draw)
     {
         // As GC.DrawActor draws: in the GC's style (the draw styles number as the render styles
-        // do), unlit if asked, at drawScale times its own size, with scaleGlow for its glow and
-        // the skin if one is given, leaving the actor as it was afterwards. The vision
-        // augmentation draws heat sources translucent through this, with a glow of 2 that it
-        // compares with the actor's own ScaleGlow, and the actor display's mesh view draws grid
-        // skins translucent over the actor.
+        // do), lit or unlit as asked, at drawScale times its own size, with scaleGlow for its
+        // glow and the skin over every slot if one is given, leaving the actor as it was
+        // afterwards. The vision augmentation draws heat sources translucent through this, with
+        // a glow of 2 that it compares with the actor's own ScaleGlow, and the actor display's
+        // mesh view draws grid skins translucent over the actor.
         UObject* drawn = request.actor;
         uint8_t oldStyle = actor::Style(drawn);
         uint32_t oldUnlit = actor::bUnlit(drawn);
         float oldDrawScale = actor::DrawScale(drawn);
         float oldScaleGlow = actor::ScaleGlow(drawn);
         UObject* oldSkin = actor::Skin(drawn);
-        actor::Style(drawn) = style;
-        if (request.unlit) {
-            actor::bUnlit(drawn) = 1;
+        std::array<UObject*, 8> oldMultiSkins;
+        for (int i = 0; i < 8; i++) {
+            oldMultiSkins[static_cast<size_t>(i)] = actor::MultiSkins(drawn, i);
         }
+        actor::Style(drawn) = style;
+        actor::bUnlit(drawn) = request.unlit ? 1 : 0;
         actor::DrawScale(drawn) = oldDrawScale * request.drawScale;
         actor::ScaleGlow(drawn) = request.scaleGlow;
         if (request.skin) {
             actor::Skin(drawn) = request.skin;
+            for (int i = 0; i < 8; i++) {
+                actor::MultiSkins(drawn, i) = request.skin;
+            }
         }
         draw();
         if (!drawn->destroyed && drawn->data) {
@@ -826,6 +832,9 @@ namespace dx::extension {
             actor::DrawScale(drawn) = oldDrawScale;
             actor::ScaleGlow(drawn) = oldScaleGlow;
             actor::Skin(drawn) = oldSkin;
+            for (int i = 0; i < 8; i++) {
+                actor::MultiSkins(drawn, i) = oldMultiSkins[static_cast<size_t>(i)];
+            }
         }
     }
 
