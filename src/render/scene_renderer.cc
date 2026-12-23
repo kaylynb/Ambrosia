@@ -223,6 +223,8 @@ namespace dx {
             gputimers::Scope postGpu(gputimers::Stage::PostChain);
             device->endScene(frameWidth, frameHeight, post && options.fxaa);
         }
+        device->setDepthWrite(true);
+        device->clear(false, true, 1.0f);
         device->useShader();
     }
 
