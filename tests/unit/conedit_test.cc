@@ -330,7 +330,8 @@ TEST_CASE("shipped conversations exported to .con round trip byte for byte throu
             }
         }
     }
-    for (int32_t type : { 0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }) {
+    // Shipped conversations have no Comment events; the authored conversation test covers those.
+    for (int32_t type : { 0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 18 }) {
         INFO(type);
         CHECK(types[type] > 0);
     }
