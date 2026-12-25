@@ -15,17 +15,18 @@ The original game data is required and is not included.
 
 ## Features
 
-- Borderless fullscreen.
-- Widescreen support with Hor+ field of view.
-- [Extensive gamepad support](#gamepads).
+- Modern resolution support with UI scaling and borderless fullscreen.
+- Ultrawide support with Hor+ field of view.
+- [Extensive gamepad support](#gamepads). Gamepad UI, remappable controls, gyro support.
+- [Conversation UI improvements](#conversation-text). Adjustable text size and font, centered, and overflow scrolling.
 - 3D headphone audio (HRTF) on 64-bit Windows and Linux.
 - Many effects are no longer tied to framerate ([texture animations, flickering lights, electrical arcs, etc.](#frame-timing)).
-- [Automatic login and keypad entry](#computers-and-keypads).
-- [Sharper graphics and a flashlight beam](#graphics), with a button for the original look.
-- Text Size and a sharp, easy to read font for conversations, in **Settings -> Display**.
+- [Tasteful graphics improvements](#graphics-enhancements). Easy to revert all to original look.
 - [A bunch of fixes](#other-fixes).
 
 ## Game Data
+
+You will need a copy of Deus Ex as this project does not contain any original game data.
 
 Game data is searched for in this order:
 - `DEUSEX_GAME_DATA` environment variable.
@@ -43,14 +44,18 @@ it in `Ambrosia.ini`, next to your other settings.
 The game data directory is never modified by Ambrosia.
 
 ### Deus Ex Versions & Mods
+
 I have only tested on the GOTY Steam release.
 Only partial and spot checks; not an entire playthrough.
 
-I've also tested with:
+I've also tested with the following mods:
 
 - [DXM's Deus Ex Maps Patch](https://www.dxm.be/navigator.php?lang=en&content=202)
 - [Confix/LDDP](https://www.moddb.com/mods/confix)
 
+Mods that are purely data and UnrealScript should work without any modifications.
+
+I have not tried Revision or GMDX, and they probably don't work due to some dll changes they ship that inject additional behavior into the original native code. I plan on adding compatibility.
 
 ## Settings and saves
 
@@ -63,12 +68,12 @@ Gamepad options are in **Settings -> Gamepad**:
 - Button prompts (Xbox, PlayStation, Switch). Defaults to auto detect.
 - Auto pause on disconnect.
 - Aim Assist.
-- Turn Boost: the view turns faster while the Look stick is held all the way over (`TurnBoost` under `[Ambrosia.Gamepad]` in `DeusEx.ini`, 0 to 10; 5 doubles the speed and 0 turns it off).
-- Remapping on the Controller Bindings screen: choose an action, then tap its new button, or hold the button to make the action a hold. The action that had the button is left without one; any action but Main menu can be. Kept in `[Ambrosia.Bindings]` in `DeusEx.ini`.
+- Remapping on the Controller Bindings screen.
 - Quickslots mapped to d-pad.
 - Radial menus to select items and augs, change ammo, and configure quickslots.
-- Full inventory support (can move items, apply upgrades, etc. and autosort).
-- Gyro controls: player or local gyro space & flick stick option.
+- Full UI support, including menus, inventory, cameras, notes, etc.
+- Added autosort and weapon mod installation confirmation to inventory.
+- Gyro controls: player or local gyro space & flick stick configurable.
 
 <img src="docs/images/radial-menu.webp" alt="The belt's radial menu, with the d-pad quickslots in the corner">
 
@@ -76,28 +81,43 @@ Gamepad options are in **Settings -> Gamepad**:
 
 ## Computers and keypads
 
-On a login screen, **Autologin** opens a window with known login info. Keypads
-have a button to enter a code you already know.
+Known logins and codes are tracked and can be autofilled at login screens or keypads.
+
+> [!NOTE]
+> This is not completely finished yet. The game doesn't track *where* each login/code is learned and so requires manual work to match datacubes/conversations/etc to known logins/codes. This is the only remaining area that prevents 100% controller support. This also means that mods cannot be automatically supported with this feature.
 
 <img src="docs/images/autologin.webp" alt="A login screen with an Autologin button"> <img src="docs/images/keypad.webp" alt="A keypad with a button that enters the known code">
 
-## Graphics
+## Conversation text
 
-Textures are sharper and shadows smoother than in 2000 by default.
-**Settings -> Graphics** has each option, and its **Original Look** button sets
-them all to how the game looked at release.
+Conversation text scales with UI and can also be adjusted independently. The original bitmap font can also be replaced with a sharper font for readability. It also stays centered for shorter lines and scrolls text and response selection if it doesn't fit on-screen.
 
-## Flashlight
+<img src="docs/images/conversation-text.webp" alt="The same conversation at its original size, at X-Large, and at X-Large with the sharp font">
 
-The light augmentation is a beam that lights the way to where you aim, not only
-a small spot there. **Settings -> Graphics -> Flashlight** has the original.
+## Graphics Enhancements
+
+**Settings -> Graphics**.
+
+Enabled by default:
+- Anisotropic filtering.
+- Trilinear filtering.
+- Increased detail texture distance.
+- Smoothed lightmap shadow edges.
+- Ambient Occlusion on dynamic objects and characters.
+- Beam flashlight
+
+MSAA and FXAA are also available.
+
+### Flashlight
+
+The original flashlight only lights around you and a spot in the distance where you are aiming. The updated "beam" look lights *roughly* the same area but also the area in-between. AI only reacts to the original light locations.
 
 <img src="docs/images/flashlight.webp" alt="The same dark room lit by the original flashlight, then by the beam">
 
 ## Frame timing
 
 In the original, many effects run faster the higher the framerate is. Ambrosia
-runs them at a steady rate.
+runs them at a steady rate. This also "restores" a number of effects that aren't even visible at high framerates, and should help reduce the number of irritating strobing effects.
 
 <img src="docs/images/frame-timing-water.webp" alt="Liberty Island's water at 144 fps, moving faster in the original than in Ambrosia">
 
@@ -112,13 +132,20 @@ playing with a controller and reduce the need to use a keyboard. The HRTF audio
 enhances the audio and improves directionality/awareness without changing the
 style of the original mixer.
 
+Anisotropic filtering, smoother lightmap sampling, & ambient occlusion are subtle
+improvements that don't change the artistic style.
+
 Bug fixes are mostly around stability and comfort. Bugs aren't kept just
-because they are used in speedruns, but many still do work (super jump, grenade
-climbing).
+because they are used in speedruns, but they also aren't being fixed merely
+because they are exploits. Some probably do still work like super jump & grenade
+climbing. Some like save/load exploits probably don't work due to bugfixes
+around level transition memory leaks.
 
 Some fixes require deviation from the original in ways that possibly change the
 "artistic intent". For example: texture animation speed, and the rate at which
-lights flicker.
+lights flicker, which don't have a "canonical" look due to being dependent on framerate.
+In these cases, for example, I based the timing on a combination of ~30FPS and 
+photosensitivity guidelines.
 
 ## Other Fixes
 
@@ -178,14 +205,3 @@ Khronos headers under Apache 2.0) and
 [Catch2](https://github.com/catchorg/Catch2) (Boost Software License, tests only).
 [Steam Audio](https://valvesoftware.github.io/steam-audio/) (Apache 2.0) is
 downloaded at configure time for the HRTF mode.
-
-## Thanks (from upstream OpenDE)
-
-This project would not be possible without the incredible work from these
-legends:
-
-- gildor
-- dpJudas
-- jmarshall
-- AnthraX
-- Marco888

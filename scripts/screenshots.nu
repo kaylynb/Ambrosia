@@ -9,6 +9,7 @@ const ROOT = path self ..
 const IMAGES = $ROOT | path join "docs" "images"
 # ImageMagick reads a backslash in a font's path as an escape.
 const FONT = $ROOT | path join "vendor" "imgui" "misc" "fonts" "Roboto-Medium.ttf" | str replace --all '\' '/'
+const DISPLAY = "exec set ini:Ambrosia.Display"
 const VIDEO = "exec set ini:Engine.Engine.ViewportManager"
 const GRAPHICS = "exec set ini:Ambrosia.Graphics"
 # The belt and layout pictures: Liberty Island's dock, looking at the statue and the city.
@@ -16,7 +17,7 @@ const ISLAND = "01_NYC_UNATCOIsland"
 const LOSSLESS = ["-define" "webp:lossless=true"]
 const LOSSY = ["-quality" "92"]
 
-const NAMES = [autologin controller-layout dented flashlight frame-timing-water keypad radial-menu]
+const NAMES = [autologin controller-layout conversation-text dented flashlight frame-timing-water keypad radial-menu]
 
 def main [
     --ambrosia: path    # the game
@@ -38,6 +39,7 @@ def main [
             match $name {
                 "autologin" => (autologin $run)
                 "controller-layout" => (controller-layout $run)
+                "conversation-text" => (conversation-text $run)
                 "dented" => (dented-street $run)
                 "flashlight" => (flashlight $run)
                 "frame-timing-water" => (frame-timing-water $run)
@@ -75,6 +77,19 @@ def controller-layout [run: record] {
         "wait 60" "pad ls" "wait 5" "menu DeusEx.MenuScreenControllerLayout" "wait 60"
     ]
     save-picture "controller-layout" [$shot "-gravity" "center" "-crop" "656x428+0+0" "+repage" ...$LOSSLESS]
+}
+
+# Paul Denton's first conversation on Liberty Island, at the original size, at X-Large and at
+# X-Large with the sharp Roboto font at the full screen resolution.
+def conversation-text [run: record] {
+    let sides = [[name label text sharp]; [original "Original size" 0 false] [xlarge "X-Large" 3 false] [sharp "X-Large, Sharp font" 3 true]] | each {|side|
+        let shot = game $run $ISLAND [
+            $"($DISPLAY) TextSize ($side.text)" $"($DISPLAY) SharpFont ($side.sharp)"
+            "wait 30" "frob PaulDenton0" "wait 150"
+        ] --name $"conversation-text-($side.name)"
+        ["(" $shot ...(label $side.label 34 "+0+12") ")"]
+    } | flatten
+    save-picture "conversation-text" ["-delay" "250" ...$sides "-loop" "0" ...$LOSSY]
 }
 
 # The belt's slices count from 0 at the top, clockwise, and a d-pad press assigns the open slice.
@@ -119,7 +134,7 @@ def frame-timing-water [run: record] {
         "(" ...$sides.0 "-background" "black" "-extent" "720x270" ")" "null:" "(" ...$sides.1 ")"
         # It is night there; lighter, the water shows.
         "-geometry" "+360+0" "-layers" "composite" "-level" "12%,50%"
-        ...(label "Original" 24 "-180+6") ...(label "Ambrosia" 24 "+180+6") "-loop" "0" "-quality" "25" "-define" "webp:method=6"
+        ...(label "Original" 24 "-180+6") ...(label "Ambrosia" 24 "+180+6") "-loop" "0" "-quality" "65" "-define" "webp:method=6"
     ]
 }
 
