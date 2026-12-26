@@ -27,6 +27,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # A written notes file is posted as the release body; otherwise GitHub generates the notes.
+      - name: Find the release notes
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes=".github/release-notes/$TAG.md"
+          file=""
+          if [[ -s "$notes" ]]; then
+            file="$notes"
+          fi
+          echo "file=$file" >> "$GITHUB_OUTPUT"
       - name: Find the tag's package build
         id: find
         shell: bash
@@ -95,6 +107,7 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.find.outputs.version }}
+          NOTES_FILE: ${{ steps.notes.outputs.file }}
         run: |
           set -euo pipefail
           files=("assets/ambrosia-$VERSION-windows-x64.zip" "assets/ambrosia-$VERSION-linux-x64.tar.gz"
@@ -105,5 +118,7 @@ jobs:
             "${files[2]}#Debug symbols - Windows")
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          notes=(--generate-notes)
+          if [[ -n "$NOTES_FILE" ]]; then notes=(--notes-file "$NOTES_FILE"); fi
           gh release create "$TAG" --verify-tag --title "Ambrosia $VERSION" \
-            --generate-notes "${flags[@]}" "${assets[@]}"
+            "${notes[@]}" "${flags[@]}" "${assets[@]}"

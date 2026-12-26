@@ -9,6 +9,7 @@
 #     nu x.nu format [--check]
 #     nu x.nu lint                        the rules in lint/, with ast-grep
 #     nu x.nu screenshots [name...]       the README's pictures (scripts/screenshots.nu)
+#     nu x.nu release-notes v0.0.5       draft the release notes (scripts/release-notes.nu)
 #     nu x.nu runner status               the Switch runner (scripts/switch-runner.py)
 #
 # `nu x.nu build --help` and so on list each command's options.
@@ -34,7 +35,7 @@ const MESA_IMAGE = "ambrosia-switch-mesa"
 const CCACHE_VOLUME = "ambrosia-ccache"
 
 def main [] {
-    print "usage: nu x.nu <build|package|verify-package|run|format|screenshots|runner> ...; nu x.nu <command> --help for its options"
+    print "usage: nu x.nu <build|package|verify-package|run|format|screenshots|release-notes|runner> ...; nu x.nu <command> --help for its options"
 }
 
 # Build the desktop distribution on its target OS. This build tree is independent of development.
@@ -247,6 +248,22 @@ def "main screenshots" [
     let dir = $dir | default (build-dir $preset (use-container $preset false false) {})
     let programs = [ambrosia dented] | each {|program| [$"--($program)" (built-program $program $dir $preset)] } | flatten
     exec-checked ([$nu.current-exe ($ROOT | path join "scripts" "screenshots.nu")] ++ $programs ++ $names)
+}
+
+# Write or print a draft of the release notes for a tag from the commits since the previous tag,
+# with scripts/release-notes.nu. The publish workflow reads .github/release-notes/<tag>.md.
+def "main release-notes" [
+    tag: string        # release tag, such as v0.0.5
+    --from: string     # previous tag (default: the latest tag before the target)
+    --stdout           # print the draft instead of writing it
+    --force            # replace an existing notes file
+] {
+    cd $ROOT
+    mut args = [$tag]
+    if $from != null { $args ++= ["--from" $from] }
+    if $stdout { $args ++= ["--stdout"] }
+    if $force { $args ++= ["--force"] }
+    exec-checked ([$nu.current-exe ($ROOT | path join "scripts" "release-notes.nu")] ++ $args)
 }
 
 # Format the C++ sources with clang-format 22 or newer ($CLANG_FORMAT, or clang-format on the PATH).

@@ -746,7 +746,12 @@ To publish a release:
    `v0.1.0-rc.1`) and push the tag. That push packages the version. The tag alone does
    not publish a release.
 2. Download the Linux and Windows archives from that run's artifacts and test them.
-3. Run **Publish verified desktop builds** on the default branch with the tag. The
+3. Optionally write the release notes in `.github/release-notes/vX.Y.Z.md` and commit them to the
+   default branch, before or after tagging. `nu x.nu release-notes vX.Y.Z` drafts the file from
+   the commits since the previous tag, with their subjects, bodies and changed-file stats; rewrite
+   it into a short overview, grouped changes and compare link. When the file exists for the tag,
+   the publish workflow posts it as the release body instead of GitHub's generated notes.
+4. Run **Publish verified desktop builds** on the default branch with the tag. The
    workflow checks that the tag is on the default branch, finds the tag's successful
    package build at the commit it points to, and downloads its three archives by their
    versioned names, failing if any digest does not match. It then publishes them without
