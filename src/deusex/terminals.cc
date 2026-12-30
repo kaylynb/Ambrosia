@@ -63,8 +63,11 @@ namespace dx::terminals {
             std::vector<Login> logins;
             if (script::isA(top, "HUDKeypadWindow")) {
                 UObject* keypad = script::object(top, "keypadOwner");
-                if (keypad && !knownlogins::knownAccounts(currentMap(), keypad->name.str()).empty()) {
-                    logins.push_back({ top, std::string(), script::string(keypad, "validCode"), true });
+                if (keypad) {
+                    std::string code = script::string(keypad, "validCode");
+                    if (knownlogins::keypadKnown(currentMap(), keypad->name.str(), code)) {
+                        logins.push_back({ top, std::string(), code, true });
+                    }
                 }
                 return logins;
             }
@@ -75,14 +78,19 @@ namespace dx::terminals {
                 return logins;
             }
             int32_t users = vm::Call(owner, Name("NumUsers")).result<int32_t>();
-            for (const std::string& account : knownlogins::knownAccounts(currentMap(), owner->name.str())) {
+            for (const knownlogins::Credential& credential : knownlogins::knownCredentials(currentMap(), owner->name.str())) {
                 for (int32_t i = 0; i < users; i++) {
                     std::string name = vm::Call(owner, Name(atm ? "GetAccountNumber" : "GetUserName")).i(i).result<std::string>();
                     // An account the table names may not be on this version of the map.
-                    if (iequals(name, account)) {
-                        logins.push_back({ screen, name, vm::Call(owner, Name(atm ? "GetPIN" : "GetPassword")).i(i).result<std::string>(), false });
-                        break;
+                    if (!iequals(name, credential.account)) {
+                        continue;
                     }
+                    std::string secret = vm::Call(owner, Name(atm ? "GetPIN" : "GetPassword")).i(i).result<std::string>();
+                    if (!credential.expected.empty() && secret != credential.expected) {
+                        continue;
+                    }
+                    logins.push_back({ screen, name, secret, false });
+                    break;
                 }
             }
             return logins;

@@ -84,7 +84,7 @@ Gamepad options are in **Settings -> Gamepad**:
 Known logins and codes are tracked and can be autofilled at login screens or keypads.
 
 > [!NOTE]
-> This is not completely finished yet. The game doesn't track *where* each login/code is learned and so requires manual work to match datacubes/conversations/etc to known logins/codes. This is the only remaining area that prevents 100% controller support. This also means that mods cannot be automatically supported with this feature.
+> This should be finished for GOTY, Mapfix/Retail, & Confix/LDDP. I've manually reviewed mapped logins/codes but I've probably missed a couple. *Deduced* PINs still need to be manually entered.
 
 <img src="docs/images/autologin.webp" alt="A login screen with an Autologin button"> <img src="docs/images/keypad.webp" alt="A keypad with a button that enters the known code">
 

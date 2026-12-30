@@ -19,13 +19,14 @@ namespace dx::knownlogins {
         struct Entry {
             std::string source;
             std::string account;
+            std::string expected;
         };
 
         // The rows for each map and machine, both lower case.
         using Table = std::map<std::pair<std::string, std::string>, std::vector<Entry>>;
 
-        // Only the rows that count: Likely ones, and others the review marked Y, less any
-        // marked N.
+        // The embedded table is the generated union of autofill rows: source-backed
+        // discoverable rows plus deduced computer logins, already deduplicated.
         Table load()
         {
             Table table;
@@ -43,19 +44,19 @@ namespace dx::knownlogins {
                         header = false;
                         continue;
                     }
-                    // source, source kind, map, machine, machine kind, account, confidence, verdict
+                    // source, source kind, map, machine, machine kind, account, expected, classification
                     std::vector<std::string> fields;
                     std::istringstream row(line);
                     for (std::string field; std::getline(row, field, '\t');) {
                         fields.push_back(field);
                     }
                     fields.resize(8);
-                    const std::string& confidence = fields[6];
-                    const std::string& verdict = fields[7];
-                    if (verdict == "N" || (confidence != "Likely" && verdict != "Y")) {
+                    const std::string& source = fields[0];
+                    if (source.empty()) {
                         continue;
                     }
-                    table[{ lowered(fields[2]), lowered(fields[3]) }].push_back({ lowered(fields[0]), fields[5] });
+                    table[{ lowered(fields[2]), lowered(fields[3]) }].push_back(
+                        { lowered(source), fields[5], fields[6] });
                 }
             }
             return table;
@@ -78,25 +79,50 @@ namespace dx::knownlogins {
         }
     }
 
-    std::vector<std::string> knownAccounts(const std::string& map, const std::string& machine)
+    std::vector<Credential> knownCredentials(const std::string& map, const std::string& machine)
     {
-        std::vector<std::string> accounts;
+        std::vector<Credential> credentials;
         auto found = table().find({ lowered(map), lowered(machine) });
         if (found == table().end()) {
-            return accounts;
+            return credentials;
         }
         for (const Entry& entry : found->second) {
             if (!gamestate::has(section, entry.source)) {
                 continue;
             }
             bool seen = false;
-            for (const std::string& account : accounts) {
-                seen = seen || iequals(account, entry.account);
+            for (const Credential& credential : credentials) {
+                seen = seen || (iequals(credential.account, entry.account) && credential.expected == entry.expected);
             }
             if (!seen) {
-                accounts.push_back(entry.account);
+                credentials.push_back({ entry.account, entry.expected });
+            }
+        }
+        return credentials;
+    }
+
+    std::vector<std::string> knownAccounts(const std::string& map, const std::string& machine)
+    {
+        std::vector<std::string> accounts;
+        for (const Credential& credential : knownCredentials(map, machine)) {
+            bool seen = false;
+            for (const std::string& account : accounts) {
+                seen = seen || iequals(account, credential.account);
+            }
+            if (!seen) {
+                accounts.push_back(credential.account);
             }
         }
         return accounts;
+    }
+
+    bool keypadKnown(const std::string& map, const std::string& machine, const std::string& code)
+    {
+        for (const Credential& credential : knownCredentials(map, machine)) {
+            if (credential.expected.empty() || credential.expected == code) {
+                return true;
+            }
+        }
+        return false;
     }
 }

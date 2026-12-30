@@ -15,6 +15,7 @@
 #include "audio/acoustic_scene.h"
 #include "deusex/startup.h"
 #include "engine/world.h"
+#include "ucc/dump_logins.h"
 
 #include <CLI11.hpp>
 
@@ -503,6 +504,10 @@ int main(int argc, char** argv)
     bakeCommand->add_option("maps", bakeMaps, "Maps to bake, or all")->required();
     bakeCommand->add_flag("--force", bakeForce, "Bake maps whose baked file is already valid too");
 
+    std::string dumpLoginsDirectory;
+    CLI::App* dumpLoginsCommand = command("dumplogindata", "Dump maps' machines, readable sources, texts and conversations");
+    dumpLoginsCommand->add_option("directory", dumpLoginsDirectory, "Directory to write into")->required();
+
     // On Windows argv is in the system's code page, which loses what is not in it; this fetches
     // the arguments again as UTF-8.
     argv = app.ensure_utf8(argv);
@@ -522,6 +527,14 @@ int main(int argc, char** argv)
             return bakeAcoustics(root, bakeMaps, bakeForce);
         } catch (const std::exception& error) {
             std::fprintf(stderr, "ucc bakeacoustics failed: %s\n", error.what());
+            return 1;
+        }
+    }
+    if (dumpLoginsCommand->parsed()) {
+        try {
+            return dumpLoginData(root, dx::files::utf8Path(dumpLoginsDirectory));
+        } catch (const std::exception& error) {
+            std::fprintf(stderr, "ucc dumplogindata failed: %s\n", error.what());
             return 1;
         }
     }
